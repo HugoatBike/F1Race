@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>F1 Race</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/script.js" defer></script>
+</head>
+
+<body>
+  <div id="menu">
+    <h1>F1 Race</h1>
+    <p>Choisis un mode de jeu</p>
+    <div class="lapPicker">
+      <label for="lapSelect">Nombre de tours</label>
+      <select id="lapSelect">
+        <option value="1">1</option>
+        <option value="3" selected>3</option>
+        <option value="5">5</option>
+      </select>
+    </div>
+    <div class="lapPicker">
+      <label for="weatherSelect">Ambiance</label>
+      <select id="weatherSelect">
+        <option value="day" selected>☀️ Jour</option>
+        <option value="rain">🌧️ Pluie</option>
+        <option value="night">🌙 Nuit</option>
+      </select>
+    </div>
+    <div class="lapPicker">
+      <label for="botSelect">Adversaires (bots)</label>
+      <select id="botSelect">
+        <option value="0">Aucun</option>
+        <option value="5">5</option>
+        <option value="10" selected>10</option>
+      </select>
+    </div>
+    <div class="lapPicker">
+      <label for="diffSelect">Niveau des bots</label>
+      <select id="diffSelect">
+        <option value="easy">Facile</option>
+        <option value="normal" selected>Normal</option>
+        <option value="hard">Difficile</option>
+      </select>
+    </div>
+    <button id="onePlayer">1 Joueur (contre le bot)</button>
+    <button id="twoPlayers">2 Joueurs</button>
+    <p id="menuError" hidden></p>
+    <p id="padInfo" class="help"></p>
+    <p class="help">
+      P1 : W (gaz) S (frein / marche arrière) A D (direction)<br />
+      P2 : flèches<br />
+      Pause : Échap ou P &nbsp;|&nbsp; Son : M<br />
+      DRS et aspiration automatiques derrière l'autre voiture<br />
+      Manette : stick gauche = direction, R2 = gaz, L2 = frein, Options = pause<br />
+      Circuit : Silverstone (5,89 km, échelle réelle)
+    </p>
+  </div>
+
+  <div id="game" hidden>
+    <canvas id="gameCanvas" width="1280" height="640"></canvas>
+
+    <div id="hudTop">
+      <div id="raceTime">0:00.000</div>
+      <div id="fps">-- FPS</div>
+    </div>
+
+    <div id="toasts"></div>
+
+    <div class="hud hudLeft" id="hudP1"></div>
+    <div class="hud hudRight" id="hudP2"></div>
+    <div class="hud hudRight board" id="board" hidden></div>
+
+    <div id="pauseOverlay" hidden>
+      <h2>Pause</h2>
+      <p>Échap ou P pour reprendre</p>
+    </div>
+  </div>
+
+  <div id="results" hidden></div>
+</body>
+
+</html>
