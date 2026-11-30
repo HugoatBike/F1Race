@@ -8,6 +8,9 @@
    ~30 fois/s au serveur (server.js), qui le relaie aux autres. Les voitures des autres joueurs
    sont lissées et extrapolées. Les collisions sont calculées localement par chaque PC.
    Le départ est synchronisé : chacun construit le circuit, dit "prêt", puis les feux démarrent.
+
+   Bots : l'hôte les fait rouler (vraie physique + cerveau des bots de script.js) et envoie leurs
+   états ~20 fois/s ; les autres PC les voient comme des voitures distantes.
    ========================================================= */
 (function () {
   const NET_SHARED = ["drs", "tyres", "penalties", "collisions"];   // réglages imposés par l'hôte (ils changent le jeu)
@@ -17,7 +20,7 @@
 
   const net = {
     ws: null, active: false, racing: false, id: 0, host: false, hostId: 0, room: "", name: "",
-    players: [], order: [], names: {}, cfg: null, goResolve: null, goReceived: false, gone: new Set()
+    players: [], order: [], names: {}, cfg: null, seed: 0, goResolve: null, goReceived: false, gone: new Set()
   };
 
   const $ = (s) => document.querySelector(s);
@@ -101,8 +104,7 @@
 
   function showLobby() {
     for (const sel of ["#onePlayer", "#twoPlayers", "#onlineBox"]) { const e = $(sel); if (e) e.hidden = true; }
-    $("#botSelect").parentElement.hidden = true;         // pas de bots en ligne
-    $("#diffSelect").parentElement.hidden = true;
+    // les réglages des bots (nombre, niveau) restent visibles : seul l'hôte peut les modifier
     menuError.hidden = true;
     el.lobby.hidden = false;
     renderLobby();
@@ -119,12 +121,12 @@
       li.append(dot, document.createTextNode((p.id === net.hostId ? "👑 " : "") + p.name + (p.id === net.id ? " (toi)" : "")));
       el.list.appendChild(li);
     });
-    // seul l'hôte choisit les réglages de la course
-    const ctrl = [lapSelect, weatherSelect, ...NET_SHARED.map((k) => $("#opt_" + k))];
+    // seul l'hôte choisit les réglages de la course (y compris les bots)
+    const ctrl = [lapSelect, weatherSelect, botSelect, diffSelect, ...NET_SHARED.map((k) => $("#opt_" + k))];
     for (const c of ctrl) if (c) c.disabled = !net.host;
     el.start.hidden = !net.host;
     let hint = net.host
-      ? "Tu es l'hôte : choisis les réglages ci-dessus, puis lance la course quand tout le monde est là."
+      ? "Tu es l'hôte : choisis les réglages ci-dessus (bots compris), puis lance la course quand tout le monde est là."
       : "En attente de l'hôte… (les réglages sont ceux de l'hôte)";
     if (net.host && servedByHttp) hint += " Les autres peuvent ouvrir " + location.origin + " puis rejoindre le salon " + net.room + ".";
     el.hint.textContent = hint;
@@ -135,13 +137,18 @@
     readOptions();
     const opts = {};
     for (const k of NET_SHARED) opts[k] = !!OPT[k];
-    return { laps: parseInt(lapSelect.value, 10) || 3, weather: weatherSelect.value, opts };
+    return {
+      laps: parseInt(lapSelect.value, 10) || 3, weather: weatherSelect.value, opts,
+      bots: parseInt(botSelect.value, 10) || 0, diff: diffSelect.value
+    };
   }
   function applyCfg(cfg) {
     if (!cfg) return;
     net.cfg = cfg;
     lapSelect.value = String(cfg.laps);
     weatherSelect.value = cfg.weather;
+    if (cfg.bots !== undefined) botSelect.value = String(cfg.bots);
+    if (cfg.diff) diffSelect.value = cfg.diff;
     for (const k of NET_SHARED) { const c = $("#opt_" + k); if (c && cfg.opts) c.checked = !!cfg.opts[k]; }
     syncOptionUI();
     updateRecordInfo();
@@ -156,16 +163,20 @@
     try { m = JSON.parse(ev.data); } catch (e) { return; }
     switch (m.t) {
       case "st": applyRemoteState(m); break;
+      case "bst": if (!net.host) applyBotStates(m.b); break;
       case "welcome":
         net.id = m.id; net.room = m.room; net.name = m.name || net.name; net.active = true;
         savePrefs();
         showLobby();
         break;
-      case "players":
+      case "players": {
+        const wasHost = net.host;
         net.players = m.players; net.hostId = m.host; net.host = m.host === net.id;
+        if (net.racing && net.host && !wasHost) takeOverBots();   // l'hôte est parti : on reprend les bots
         renderLobby();
         if (net.host) sendCfg();                          // les nouveaux arrivants reçoivent les réglages
         break;
+      }
       case "cfg": if (!net.host) applyCfg(m.cfg); break;
       case "start": startOnline(m); break;
       case "go":
@@ -188,10 +199,10 @@
     if (net.racing) return;
     net.racing = true;
     net.order = m.order;
+    net.seed = m.seed || 0;
     net.names = {};
     for (const p of m.players) net.names[p.id] = p.name;
-    applyCfg(m.cfg);                                      // tours, ambiance, options communes : identiques pour tous
-    $("#botSelect").value = "0";
+    applyCfg(m.cfg);                                      // tours, ambiance, bots, options communes : identiques pour tous
     $("#restartBtn").hidden = true;                       // pas de "Recommencer" en ligne
     pauseOverlay.querySelector("h2").textContent = "Menu";
     pauseOverlay.querySelector("p").textContent = "La course continue pour les autres joueurs";
@@ -200,32 +211,113 @@
   }
 
   /* ---------------------------------------------------------
-     Voitures distantes
+     Voitures distantes et bots
      --------------------------------------------------------- */
+  // Liste des bots, identique sur tous les PC (même graine) : nom, couleur, niveau
+  function botRoster(n, seed) {
+    const rnd = mulberry(seed || 1);
+    const names = BOT_NAMES.slice();
+    for (let i = names.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [names[i], names[j]] = [names[j], names[i]];
+    }
+    const list = [];
+    for (let i = 0; i < n; i++) {
+      const skill = clamp(1 - 0.75 * (n > 1 ? i / (n - 1) : 0) + (rnd() - 0.5) * 0.12, 0.1, 1);
+      list.push({ skill, name: names[i % names.length].slice(0, 3).toUpperCase(), color: BOT_COLORS[i % BOT_COLORS.length], key: skill + (rnd() - 0.5) * 0.1 });
+    }
+    list.sort((a, b) => b.key - a.key);
+    list.forEach((b, i) => { b.netId = -1 - i; });        // identifiants négatifs : pas de conflit avec les joueurs
+    return list;
+  }
+
   function createOnlineField() {
     cars = []; humans = [];
     const order = net.order.filter((id) => !net.gone.has(id));
-    order.forEach((id, k) => {
+    const bots = botRoster((net.cfg && net.cfg.bots) || 0, net.seed);
+    const diff = DIFFICULTY[net.cfg && net.cfg.diff] || DIFFICULTY.normal;
+    const humanPos = Math.min(HUMAN_GRID_POS, bots.length);       // les humains partent en milieu de grille
+    const total = order.length + bots.length;
+    let hi = 0, bi = 0;
+    for (let k = 0; k < total; k++) {
       const row = Math.floor(k / 2), col = k % 2;
       const spot = gridSpot(-32 - row * 40 - col * 20, col === 0 ? -12 : 12);
-      const mine = id === net.id;
-      const car = createPlayer(spot.x, spot.y, spot.angle, "img/car_2.png");
-      car.human = mine; car.bot = false; car.remote = !mine; car.netId = id;
-      car.name = mine ? net.name : (net.names[id] || "Joueur");
-      car.color = NET_COLORS[k % NET_COLORS.length];
+      let car;
+      if (k >= humanPos && hi < order.length) {
+        const id = order[hi], mine = id === net.id;
+        car = createPlayer(spot.x, spot.y, spot.angle, "img/car_2.png");
+        car.human = mine; car.bot = false; car.remote = !mine; car.netId = id;
+        car.name = mine ? net.name : (net.names[id] || "Joueur");
+        car.color = NET_COLORS[hi % NET_COLORS.length];
+        car.bay = k % 12;
+        car.comp = car.nextComp = mine ? startTyre : 1;
+        if (mine) { car.hudId = "p1"; humans.push(car); }
+        hi++;
+      } else {
+        const b = bots[bi++];
+        car = createPlayer(spot.x, spot.y, spot.angle, "img/car_2.png");
+        car.human = false; car.isBot = true; car.netId = b.netId; car.skill = b.skill;
+        car.name = b.name; car.color = b.color; car.bay = k;
+        car.bot = net.host;                                // seul l'hôte fait rouler les bots
+        car.remote = !net.host;                            // les autres PC reçoivent leur position
+        if (net.host) {
+          car.brain = makeBotBrain(b.skill, diff);
+          const r = Math.random();
+          car.comp = r < 0.35 ? 0 : r < 0.8 ? 1 : 2;
+          car.nextComp = car.comp === 0 ? 2 : car.comp === 2 ? 1 : 0;
+        } else {
+          car.comp = car.nextComp = 1;
+        }
+      }
       car.ti = spot.i;
-      car.bay = k;
-      car.comp = car.nextComp = mine ? startTyre : 1;
       car.tyreGrip = COMPOUNDS[car.comp].grip;
       car.tx = car.x; car.ty = car.y; car.ta = car.angle; car.since = 0;
       const paint = () => { car.sprite = makeLivery(car.img, car.color); };   // chaque pilote a sa couleur
       if (car.img.complete && car.img.width) paint(); else car.img.addEventListener("load", paint);
-      if (mine) { car.hudId = "p1"; humans.push(car); }
       cars.push(car);
-    });
+    }
     player1 = humans[0];
     player2 = null;
     computeStandings();
+  }
+
+  // L'hôte envoie l'état de tous ses bots (~20 fois/s)
+  function sendBots() {
+    const b = [];
+    for (const c of cars) {
+      if (!c.isBot || c.remote) continue;
+      b.push([c.netId, rd(c.x, 100), rd(c.y, 100), rd(c.angle, 1000), rd(c.vx, 1000), rd(c.vy, 1000), rd(c.yawRate, 10000),
+        rd(c.thr, 100), rd(c.brk, 100), rd(c.skid, 100), c.lap, c.sector, c.finished ? 1 : 0, Math.round(c.totalTime), c.penalty,
+        c.bestLap, c.lastLap, c.comp, rd(c.wear, 100), c.pitStops]);
+    }
+    if (b.length) send({ t: "bst", b });
+  }
+
+  function applyBotStates(rows) {
+    if (!Array.isArray(rows)) return;
+    for (const r of rows) {
+      const c = cars.find((q) => q.netId === r[0]);
+      if (!c || !c.isBot || !c.remote) continue;
+      applyRemoteState({
+        id: r[0], x: r[1], y: r[2], a: r[3], vx: r[4], vy: r[5], yr: r[6], th: r[7], bk: r[8], sk: r[9],
+        lap: r[10], sec: r[11], fin: r[12], tt: r[13], pen: r[14], bl: r[15], ll: r[16], cp: r[17], w: r[18], ps: r[19]
+      });
+    }
+  }
+
+  // L'hôte est parti : le nouvel hôte reprend la conduite des bots à l'endroit où ils sont
+  function takeOverBots() {
+    const diff = DIFFICULTY[net.cfg && net.cfg.diff] || DIFFICULTY.normal;
+    for (const c of cars) {
+      if (!c.isBot || !c.remote) continue;
+      c.remote = false; c.bot = true;
+      c.brain = makeBotBrain(c.skill, diff);
+      c.px = c.x; c.py = c.y; c.pa = c.angle;
+      c.lapStart = gameTime;
+      c.nextComp = c.comp === 0 ? 2 : c.comp === 2 ? 1 : 0;
+      c.tyreGrip = COMPOUNDS[c.comp].grip;
+    }
+    toast("Tu es le nouvel hôte : tu fais rouler les bots", "info", 3000);
   }
 
   function applyRemoteState(m) {
@@ -241,7 +333,7 @@
     c.lastLap = m.ll === undefined ? null : m.ll;
     if (m.cp !== undefined) c.comp = m.cp;
     c.wear = m.w || 0; c.pitStops = m.ps || 0;
-    if (m.fin && !c.finished) toast(c.name + " · Arrivé !", "info", 2200);
+    if (m.fin && !c.finished && !c.isBot) toast(c.name + " · Arrivé !", "info", 2200);
     c.finished = !!m.fin;
   }
 
@@ -341,11 +433,13 @@
   trackLimits = function (p) { if (!p.remote) o.trackLimits(p); };
   handleSectors = function (p, prefix) { if (!p.remote) o.handleSectors(p, prefix); };
 
-  // Appelée à la fin de chaque mise à jour physique : on envoie notre état 30 fois/s et on décide de la fin de course
+  // Appelée à la fin de chaque mise à jour physique : on envoie notre état 30 fois/s (et les bots 20 fois/s si on est l'hôte)
   checkRaceEnd = function () {
     if (!net.racing) return o.checkRaceEnd();
     if (stepCount % 2 === 0) sendState();
-    if (!raceOver && cars.every((c) => c.finished)) { raceOver = true; raceOverAt = gameTime; }   // on attend tous les pilotes
+    if (net.host && stepCount % 3 === 0) sendBots();
+    // la course se termine quand tous les pilotes humains sont arrivés (les bots n'ont pas à être attendus)
+    if (!raceOver && cars.every((c) => c.finished || c.isBot)) { raceOver = true; raceOverAt = gameTime; }
   };
 
   // En ligne, le menu n'arrête pas la course
@@ -378,7 +472,7 @@
       if (!c.remote) continue;
       ctx.fillStyle = c.color;
       ctx.beginPath();
-      ctx.arc(mx + miniInfo.ox + c.x * miniInfo.scale, my + miniInfo.oy + c.y * miniInfo.scale, 3.5, 0, Math.PI * 2);
+      ctx.arc(mx + miniInfo.ox + c.x * miniInfo.scale, my + miniInfo.oy + c.y * miniInfo.scale, c.isBot ? 2.5 : 3.5, 0, Math.PI * 2);
       ctx.fill();
     }
   };
@@ -405,7 +499,7 @@
   });
 
   // L'hôte renvoie ses réglages dès qu'il les change
-  for (const c of [lapSelect, weatherSelect, ...NET_SHARED.map((k) => $("#opt_" + k))]) {
+  for (const c of [lapSelect, weatherSelect, botSelect, diffSelect, ...NET_SHARED.map((k) => $("#opt_" + k))]) {
     if (c) c.addEventListener("change", sendCfg);
   }
   // "Tout activer / désactiver" : l'hôte partage le résultat, les autres reprennent les réglages de l'hôte

@@ -41,7 +41,7 @@ const PIT_BAY_GAP = 36;         // espace entre deux emplacements
 const PEN_WARN_COOLDOWN = 4000; // délai minimum entre deux avertissements de limites de piste
 
 // --- Physique F1 (unités : pixels et "par mise à jour", échelle réelle) ---
-const GRIP_BASE = 0.018;        // ~1,8 g d'adhérence mécanique
+const GRIP_BASE = 0.028;        // ~1,8 g d'adhérence mécanique
 const DOWNFORCE = 0.00144;      // adhérence en plus avec la vitesse² (appui aéro, ~5,5 g à 320 km/h)
 const ENGINE = 0.02;            // poussée moteur (patine à basse vitesse)
 const TOP_SPEED = 7;

@@ -4,7 +4,7 @@
    Serveur F1 Race
    - sert le jeu (index.html, css/, js/, img/)
    - gère les salons multijoueur (WebSocket) : il ne simule rien,
-     il relaie les positions des voitures et synchronise le départ.
+     il relaie les positions des voitures (et des bots de l'hôte) et synchronise le départ.
 
    Lancer :  npm install   puis   npm start     (port 3000, ou PORT=xxxx npm start)
    ========================================================= */
@@ -51,7 +51,7 @@ const server = http.createServer((req, res) => {
 });
 
 /* ---------- Salons ---------- */
-const wss = new WebSocketServer({ server, maxPayload: 8192 });
+const wss = new WebSocketServer({ server, maxPayload: 16384 });
 const rooms = new Map();
 
 const send = (ws, o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
@@ -76,10 +76,13 @@ function cleanCfg(c) {
   const o = c.opts && typeof c.opts === "object" ? c.opts : {};
   const opts = {};
   for (const k of ["drs", "tyres", "penalties", "collisions"]) opts[k] = o[k] !== false;
+  const bots = parseInt(c.bots, 10);
   return {
     laps: Math.min(20, Math.max(1, parseInt(c.laps, 10) || 3)),
     weather: ["day", "rain", "night"].includes(c.weather) ? c.weather : "day",
-    opts
+    opts,
+    bots: [0, 5, 10, 20].includes(bots) ? bots : 0,
+    diff: ["easy", "normal", "hard"].includes(c.diff) ? c.diff : "normal"
   };
 }
 
@@ -108,6 +111,7 @@ function leave(ws) {
 
 const ST_NUM = ["x", "y", "a", "vx", "vy", "yr", "th", "bk", "sk", "lap", "sec", "fin", "tt", "pen", "cp", "w", "ps"];
 const ST_NULLABLE = ["bl", "ll"];
+const BOT_ROW_LEN = 20;        // [id, x, y, a, vx, vy, yr, th, bk, sk, lap, sec, fin, tt, pen, bl, ll, cp, w, ps]
 
 function handle(ws, m) {
   const room = ws.room;
@@ -145,7 +149,10 @@ function handle(ws, m) {
       room.ready = new Set();
       clearTimeout(room.timer);
       room.timer = setTimeout(() => go(room), START_TIMEOUT);
-      broadcast(room, { t: "start", cfg: cleanCfg(m.cfg), order: [...room.clients.keys()], players: playersOf(room) });
+      broadcast(room, {
+        t: "start", cfg: cleanCfg(m.cfg), order: [...room.clients.keys()], players: playersOf(room),
+        seed: (Math.random() * 2147483647) | 0          // graine commune : mêmes noms/couleurs de bots partout
+      });
       break;
     case "ready":
       if (room && room.started) { room.ready.add(ws.pid); checkGo(room); }
@@ -156,6 +163,16 @@ function handle(ws, m) {
       for (const k of ST_NUM) if (typeof m[k] === "number" && isFinite(m[k])) out[k] = m[k];
       for (const k of ST_NULLABLE) out[k] = typeof m[k] === "number" && isFinite(m[k]) ? m[k] : null;
       broadcast(room, out, ws.pid);
+      break;
+    }
+    case "bst": {                      // états des bots : seul l'hôte a le droit de les envoyer
+      if (!room || !room.started || room.host !== ws.pid || !Array.isArray(m.b)) return;
+      const rows = [];
+      for (const r of m.b.slice(0, 30)) {
+        if (!Array.isArray(r) || r.length !== BOT_ROW_LEN) continue;
+        rows.push(r.map((v, i) => (typeof v === "number" && isFinite(v) ? v : (i === 15 || i === 16 ? null : 0))));
+      }
+      if (rows.length) broadcast(room, { t: "bst", b: rows }, ws.pid);
       break;
     }
     case "over":                       // la course est finie : le salon peut accueillir une nouvelle partie
