@@ -1,0 +1,195 @@
+"use strict";
+
+/* =========================================================
+   Serveur F1 Race
+   - sert le jeu (index.html, css/, js/, img/)
+   - gère les salons multijoueur (WebSocket) : il ne simule rien,
+     il relaie les positions des voitures et synchronise le départ.
+
+   Lancer :  npm install   puis   npm start     (port 3000, ou PORT=xxxx npm start)
+   ========================================================= */
+
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const os = require("os");
+const { WebSocketServer } = require("ws");
+
+const ROOT = __dirname;
+const PORT = parseInt(process.env.PORT, 10) || 3000;
+const MAX_PLAYERS = 12;
+const START_TIMEOUT = 30000;   // si un joueur ne répond pas, on lance quand même le départ
+
+/* ---------- Fichiers statiques ---------- */
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+  ".json": "application/json"
+};
+const PUBLIC = new Set(["index.html", "css", "js", "img"]);   // rien d'autre n'est servi (ni server.js, ni node_modules)
+
+const server = http.createServer((req, res) => {
+  let rel;
+  try { rel = decodeURIComponent(req.url.split("?")[0]); } catch (e) { res.writeHead(400); return res.end(); }
+  if (rel === "/") rel = "/index.html";
+  const file = path.normalize(path.join(ROOT, rel));
+  const top = path.relative(ROOT, file).split(path.sep)[0];
+  if (!file.startsWith(ROOT + path.sep) || !PUBLIC.has(top)) { res.writeHead(404); return res.end("Not found"); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end("Not found"); }
+    res.writeHead(200, {
+      "Content-Type": TYPES[path.extname(file).toLowerCase()] || "application/octet-stream",
+      "Cache-Control": "no-cache"
+    });
+    res.end(data);
+  });
+});
+
+/* ---------- Salons ---------- */
+const wss = new WebSocketServer({ server, maxPayload: 8192 });
+const rooms = new Map();
+
+const send = (ws, o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
+function broadcast(room, o, exceptId) {
+  const s = JSON.stringify(o);
+  for (const [id, c] of room.clients) if (id !== exceptId && c.readyState === 1) c.send(s);
+}
+const playersOf = (room) => [...room.clients].map(([id, c]) => ({ id, name: c.pname }));
+const sendPlayers = (room) => broadcast(room, { t: "players", players: playersOf(room), host: room.host });
+
+function cleanName(n) {
+  return String(n || "").replace(/[^\wÀ-ÿ \-]/g, "").trim().slice(0, 12) || "Joueur";
+}
+function uniqueName(room, base) {
+  const used = new Set([...room.clients.values()].map((c) => c.pname));
+  let name = base, i = 2;
+  while (used.has(name)) name = base.slice(0, 10) + i++;
+  return name;
+}
+function cleanCfg(c) {
+  c = c && typeof c === "object" ? c : {};
+  const o = c.opts && typeof c.opts === "object" ? c.opts : {};
+  const opts = {};
+  for (const k of ["drs", "tyres", "penalties", "collisions"]) opts[k] = o[k] !== false;
+  return {
+    laps: Math.min(20, Math.max(1, parseInt(c.laps, 10) || 3)),
+    weather: ["day", "rain", "night"].includes(c.weather) ? c.weather : "day",
+    opts
+  };
+}
+
+// Départ synchronisé : chacun construit le circuit puis dit "ready" ; quand tout le monde est prêt, "go"
+function go(room) {
+  if (room.went) return;
+  room.went = true;
+  clearTimeout(room.timer);
+  broadcast(room, { t: "go" });
+}
+function checkGo(room) {
+  if (room.started && !room.went && [...room.clients.keys()].every((id) => room.ready.has(id))) go(room);
+}
+
+function leave(ws) {
+  const room = ws.room;
+  if (!room) return;
+  ws.room = null;
+  room.clients.delete(ws.pid);
+  if (!room.clients.size) { clearTimeout(room.timer); rooms.delete(room.code); return; }
+  if (room.host === ws.pid) room.host = room.clients.keys().next().value;   // l'hôte part : le suivant prend le relais
+  broadcast(room, { t: "left", id: ws.pid });
+  sendPlayers(room);
+  checkGo(room);
+}
+
+const ST_NUM = ["x", "y", "a", "vx", "vy", "yr", "th", "bk", "sk", "lap", "sec", "fin", "tt", "pen", "cp", "w", "ps"];
+const ST_NULLABLE = ["bl", "ll"];
+
+function handle(ws, m) {
+  const room = ws.room;
+  switch (m.t) {
+    case "join": {
+      if (room) return;
+      const code = String(m.room || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+      if (!code) return send(ws, { t: "err", msg: "Code de salon invalide." });
+      let r = rooms.get(code);
+      if (!r) {
+        if (!m.create) return send(ws, { t: "err", msg: "Salon introuvable : vérifie le code (l'hôte doit d'abord le créer)." });
+        r = { code, clients: new Map(), host: null, started: false, went: false, ready: new Set(), nextId: 1, timer: null };
+        rooms.set(code, r);
+      } else if (m.create) {
+        return send(ws, { t: "err", msg: "Ce code de salon est déjà utilisé : choisis-en un autre ou clique sur « Rejoindre »." });
+      }
+      if (r.started) return send(ws, { t: "err", msg: "Une course est déjà en cours dans ce salon." });
+      if (r.clients.size >= MAX_PLAYERS) return send(ws, { t: "err", msg: "Salon complet (" + MAX_PLAYERS + " joueurs max)." });
+      ws.room = r;
+      ws.pid = r.nextId++;
+      ws.pname = uniqueName(r, cleanName(m.name));
+      r.clients.set(ws.pid, ws);
+      if (!r.host) r.host = ws.pid;
+      send(ws, { t: "welcome", id: ws.pid, room: code, name: ws.pname });
+      sendPlayers(r);
+      break;
+    }
+    case "cfg":
+      if (room && room.host === ws.pid && !room.started) broadcast(room, { t: "cfg", cfg: cleanCfg(m.cfg) }, ws.pid);
+      break;
+    case "start":
+      if (!room || room.host !== ws.pid || room.started) return;
+      room.started = true;
+      room.went = false;
+      room.ready = new Set();
+      clearTimeout(room.timer);
+      room.timer = setTimeout(() => go(room), START_TIMEOUT);
+      broadcast(room, { t: "start", cfg: cleanCfg(m.cfg), order: [...room.clients.keys()], players: playersOf(room) });
+      break;
+    case "ready":
+      if (room && room.started) { room.ready.add(ws.pid); checkGo(room); }
+      break;
+    case "st": {
+      if (!room || !room.started) return;
+      const out = { t: "st", id: ws.pid };
+      for (const k of ST_NUM) if (typeof m[k] === "number" && isFinite(m[k])) out[k] = m[k];
+      for (const k of ST_NULLABLE) out[k] = typeof m[k] === "number" && isFinite(m[k]) ? m[k] : null;
+      broadcast(room, out, ws.pid);
+      break;
+    }
+    case "over":                       // la course est finie : le salon peut accueillir une nouvelle partie
+      if (room && room.started) { room.started = false; room.went = false; clearTimeout(room.timer); }
+      break;
+  }
+}
+
+wss.on("connection", (ws) => {
+  ws.isAlive = true;
+  ws.on("pong", () => { ws.isAlive = true; });
+  ws.on("message", (raw) => {
+    let m;
+    try { m = JSON.parse(raw); } catch (e) { return; }
+    if (m && typeof m === "object") handle(ws, m);
+  });
+  ws.on("close", () => leave(ws));
+  ws.on("error", () => {});
+});
+
+// Coupe les connexions mortes (PC éteint, wifi perdu...)
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) { ws.terminate(); continue; }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, 15000);
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`\nF1 Race : serveur lancé sur le port ${PORT}`);
+  console.log(`  Sur ce PC       : http://localhost:${PORT}`);
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const i of list || []) if (i.family === "IPv4" && !i.internal) console.log(`  Sur le réseau   : http://${i.address}:${PORT}   (à donner aux autres joueurs)`);
+  }
+  console.log("");
+});

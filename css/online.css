@@ -1,0 +1,39 @@
+/* ---------- Multijoueur en ligne ---------- */
+.netField {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}
+.netField input {
+  flex: 1;
+  min-width: 0;
+  max-width: 62%;
+  background: #2a2d34;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+.netField input:focus-visible { outline: 2px solid var(--done); outline-offset: 1px; }
+#netRoom { text-transform: uppercase; letter-spacing: 2px; }
+#netMsg { min-height: 1.2em; margin: 6px 0 0; }
+
+#lobby { text-align: left; margin: 10px 0 0; }
+#lobby h2 { margin: 0 0 8px; font-size: 20px; letter-spacing: 2px; color: var(--done); text-align: center; }
+#lobbyList { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+#lobbyList li {
+  display: flex;
+  align-items: center;
+  background: #23262c;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 15px;
+}
+#lobby .help { text-align: center; }
+#lobbyStart:disabled { opacity: 0.5; cursor: wait; }
+#menu .opts select:disabled,
+.opt input:disabled { cursor: not-allowed; }
+.opt:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }

@@ -765,7 +765,7 @@ function makeNoise(w, base, spread, dots) {
 function patternFor(g, name) {
   if (!patterns) {
     patterns = {
-      grass: makeNoise(128, "#33c540", 70, 900),
+      grass: makeNoise(128, "#28662d", 70, 900),
       asphalt: makeNoise(128, "#3c3e43", 40, 700),
       gravel: makeNoise(128, "#bba982", 90, 900)
     };

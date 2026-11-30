@@ -6,7 +6,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>F1 Race</title>
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/online.css" />
   <script src="js/script.js" defer></script>
+  <script src="js/online.js" defer></script>
 </head>
 
 <body>
@@ -73,8 +75,28 @@
         <button type="button" id="optNone">Tout désactiver</button>
       </div>
     </details>
+    <details class="opts" id="onlineBox">
+      <summary>🌐 Multijoueur en ligne (plusieurs PC)</summary>
+      <div class="optGrid">
+        <label class="netField">Pseudo <input type="text" id="netName" maxlength="12" autocomplete="off" placeholder="Ton pseudo" /></label>
+        <label class="netField">Serveur <input type="text" id="netServer" autocomplete="off" /></label>
+        <label class="netField">Salon <input type="text" id="netRoom" maxlength="12" autocomplete="off" placeholder="code" /></label>
+      </div>
+      <div class="optBtns">
+        <button type="button" id="netCreate">Créer un salon</button>
+        <button type="button" id="netJoin">Rejoindre</button>
+      </div>
+      <p id="netMsg" class="help"></p>
+    </details>
     <button id="onePlayer">1 Joueur (contre le bot)</button>
     <button id="twoPlayers">2 Joueurs</button>
+    <div id="lobby" hidden>
+      <h2 id="lobbyTitle">Salon</h2>
+      <ul id="lobbyList"></ul>
+      <p id="lobbyHint" class="help"></p>
+      <button id="lobbyStart" hidden>🏁 Lancer la course</button>
+      <button id="lobbyLeave" class="ghostBtn">Quitter le salon</button>
+    </div>
     <p id="menuError" hidden></p>
     <p id="recordInfo" class="help"></p>
     <p id="padInfo" class="help"></p>
@@ -86,6 +108,7 @@
       Pour changer de pneus : entre dans la voie des stands (à droite) et arrête-toi dans ton emplacement<br />
       DRS et aspiration automatiques derrière l'autre voiture<br />
       Manette : stick gauche = direction, R2 = gaz, L2 = frein, Options = pause<br />
+      En ligne : WASD ou flèches pour conduire ; l'hôte choisit tours, ambiance et options communes<br />
       Circuit : Silverstone (5,89 km, échelle réelle)
     </p>
   </div>
