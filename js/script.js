@@ -219,7 +219,7 @@ function rumble(padIndex, strong, weak, ms) {
   const pad = getPad(padIndex);
   const act = pad && pad.vibrationActuator;
   if (act && act.playEffect) {
-    act.playEffect("dual-rumble", { duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch(() => {});
+    act.playEffect("dual-rumble", { duration: ms, strongMagnitude: strong, weakMagnitude: weak }).catch(() => { });
   }
 }
 
@@ -951,27 +951,27 @@ function drawTrackLayers(g) {
   g.fillStyle = patternFor(g, "asphalt"); g.fill(P.asphalt, "evenodd");
   g.fillStyle = "#d62828"; g.fill(P.kerbRed);
   if (OPT.tyres) {
-  // voie des stands, ligne jaune, emplacements numérotés et flèche d'entrée
-  g.fillStyle = patternFor(g, "asphalt"); g.fill(P.pitLane);
-  g.fillStyle = "rgba(255,255,255,0.05)"; g.fill(P.pitLane);
-  g.strokeStyle = "rgba(255,210,60,0.9)"; g.lineWidth = 1.8; g.stroke(P.pitOuter);
-  g.strokeStyle = "rgba(255,255,255,0.75)"; g.lineWidth = 1.5; g.font = "bold 11px Arial"; g.textAlign = "center";
-  track.bays.forEach((b, kb) => {
-    g.save();
-    g.translate(b.x, b.y); g.rotate(b.angle);
-    g.strokeRect(-16, -13, 32, 26);
-    g.fillStyle = "rgba(255,255,255,0.7)"; g.fillText(String(kb + 1), 0, 4);
-    g.restore();
-  });
-  {
-    const i = P.pitEntry, o = TRACK_HALF_W + 17;
-    g.save();
-    g.translate(track.x[i] + track.nx[i] * o, track.y[i] + track.ny[i] * o);
-    g.rotate(Math.atan2(track.ty[i], track.tx[i]));
-    g.fillStyle = "rgba(255,210,60,0.9)"; g.font = "bold 13px Arial"; g.textAlign = "left";
-    g.fillText("PIT ▶", 20, 5);
-    g.restore();
-  }
+    // voie des stands, ligne jaune, emplacements numérotés et flèche d'entrée
+    g.fillStyle = patternFor(g, "asphalt"); g.fill(P.pitLane);
+    g.fillStyle = "rgba(255,255,255,0.05)"; g.fill(P.pitLane);
+    g.strokeStyle = "rgba(255,210,60,0.9)"; g.lineWidth = 1.8; g.stroke(P.pitOuter);
+    g.strokeStyle = "rgba(255,255,255,0.75)"; g.lineWidth = 1.5; g.font = "bold 11px Arial"; g.textAlign = "center";
+    track.bays.forEach((b, kb) => {
+      g.save();
+      g.translate(b.x, b.y); g.rotate(b.angle);
+      g.strokeRect(-16, -13, 32, 26);
+      g.fillStyle = "rgba(255,255,255,0.7)"; g.fillText(String(kb + 1), 0, 4);
+      g.restore();
+    });
+    {
+      const i = P.pitEntry, o = TRACK_HALF_W + 17;
+      g.save();
+      g.translate(track.x[i] + track.nx[i] * o, track.y[i] + track.ny[i] * o);
+      g.rotate(Math.atan2(track.ty[i], track.tx[i]));
+      g.fillStyle = "rgba(255,210,60,0.9)"; g.font = "bold 13px Arial"; g.textAlign = "left";
+      g.fillText("PIT ▶", 20, 5);
+      g.restore();
+    }
   }
   // trajectoire (gomme)
   g.strokeStyle = "rgba(0,0,0,0.10)"; g.lineWidth = 16; g.stroke(P.centre);
@@ -1362,8 +1362,8 @@ function trackLimits(p) {
    Pilotes IA : de vrais bots qui conduisent avec la MÊME physique que toi
    (ils freinent, patinent, glissent, tapent les murs, s'aspirent, doublent...)
    ========================================================= */
-const BOT_NAMES = ["Rossi", "Kruger", "Dubois", "Okafor", "Tanaka", "Silva", "Novak", "Hansen", "Moreau", "Costa", "Weber", "Lindqvist"];
-const BOT_COLORS = ["#ffb703", "#2ec4b6", "#9b5de5", "#f15bb5", "#80ed99", "#ff7b00", "#00bbf9", "#e5e5e5", "#c1121f", "#8ac926", "#ff99c8", "#b08968"];
+const BOT_NAMES = ["Verstappen", "Leclerc", "Hamilton", "Norris", "Piastri", "Russell", "Antonelli", "Alonso", "Stroll", "Gasly", "Colapinto", "Sainz", "Albon", "Hulkenberg", "Bortoleto", "Ocon", "Bearman", "Hadjar", "Lawson", "Perez"];
+const BOT_COLORS = ["#200be4", "#d61010", "#d61010", "#e68a22", "#15d6dd", "#15d6dd", "#0e8855", "#116bbe", "#dfdfdf", "#5b7e16", "#504b4d", "#b08968"];
 const HUMAN_GRID_POS = 6;       // les humains partent en milieu de grille (pour avoir des dépassements à faire)
 const DIFFICULTY = {
   easy: { pace: 0.94, mistake: 0.10 },
