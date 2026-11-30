@@ -45,14 +45,45 @@
         <option value="hard">Difficile</option>
       </select>
     </div>
+    <div class="lapPicker">
+      <label for="tyreSelect">Pneus de départ</label>
+      <select id="tyreSelect">
+        <option value="0">🔴 Tendres</option>
+        <option value="1" selected>🟡 Médiums</option>
+        <option value="2">⚪ Durs</option>
+      </select>
+    </div>
+    <details class="opts">
+      <summary>⚙️ Fonctionnalités (tout activer / désactiver)</summary>
+      <div class="optGrid">
+      <label class="opt"><input type="checkbox" id="opt_sound" checked /> 🔊 Son (moteur V10, pneus, pluie)</label>
+      <label class="opt"><input type="checkbox" id="opt_radio" checked /> 📻 Messages radio</label>
+      <label class="opt"><input type="checkbox" id="opt_fx" checked /> ✨ Effets visuels (tremblements, vignette, poussière)</label>
+      <label class="opt"><input type="checkbox" id="opt_drs" checked /> 🚀 DRS et aspiration</label>
+      <label class="opt"><input type="checkbox" id="opt_tyres" checked /> 🛞 Pneus et arrêts aux stands</label>
+      <label class="opt"><input type="checkbox" id="opt_penalties" checked /> 🚩 Pénalités (limites de piste)</label>
+      <label class="opt"><input type="checkbox" id="opt_collisions" checked /> 💥 Collisions entre voitures</label>
+      <label class="opt"><input type="checkbox" id="opt_minimap" checked /> 🗺️ Minimap</label>
+      <label class="opt"><input type="checkbox" id="opt_board" checked /> 📊 Classement en direct</label>
+      <label class="opt"><input type="checkbox" id="opt_gearbox" checked /> ⚙️ Boîte de vitesses et voyants</label>
+      <label class="opt"><input type="checkbox" id="opt_ghost" checked /> 👻 Fantôme (contre-la-montre)</label>
+      </div>
+      <div class="optBtns">
+        <button type="button" id="optAll">Tout activer</button>
+        <button type="button" id="optNone">Tout désactiver</button>
+      </div>
+    </details>
     <button id="onePlayer">1 Joueur (contre le bot)</button>
     <button id="twoPlayers">2 Joueurs</button>
     <p id="menuError" hidden></p>
+    <p id="recordInfo" class="help"></p>
     <p id="padInfo" class="help"></p>
     <p class="help">
       P1 : W (gaz) S (frein / marche arrière) A D (direction)<br />
       P2 : flèches<br />
       Pause : Échap ou P &nbsp;|&nbsp; Son : M<br />
+      Pneus : 1 / 2 / 3 (P1) · 8 / 9 / 0 (P2) = prochains pneus, L1 / R1 sur manette<br />
+      Pour changer de pneus : entre dans la voie des stands (à droite) et arrête-toi dans ton emplacement<br />
       DRS et aspiration automatiques derrière l'autre voiture<br />
       Manette : stick gauche = direction, R2 = gaz, L2 = frein, Options = pause<br />
       Circuit : Silverstone (5,89 km, échelle réelle)
@@ -76,6 +107,11 @@
     <div id="pauseOverlay" hidden>
       <h2>Pause</h2>
       <p>Échap ou P pour reprendre</p>
+      <div class="pauseBtns">
+        <button class="btn" id="resumeBtn">Reprendre</button>
+        <button class="btn ghostBtn" id="restartBtn">Recommencer</button>
+        <button class="btn ghostBtn" id="menuBtn">Menu</button>
+      </div>
     </div>
   </div>
 

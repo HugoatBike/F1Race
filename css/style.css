@@ -244,3 +244,33 @@ canvas { display: block; width: 100%; height: auto; background: #000; }
 .tableWrap table { margin-bottom: 0; }
 #results tr.me td { background: rgba(255, 255, 255, 0.08); }
 #results td:nth-child(2), #results th:nth-child(2) { text-align: left; }
+
+/* ---------- Pneus, stands, boutons ---------- */
+.tyreRow { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+.tyre { width: 1.7em; height: 1.7em; border-radius: 50%; color: #000; display: grid; place-items: center; font: 800 0.85em Arial; flex: none; }
+.tyreRow .bar { flex: 1; }
+.tyreRow small { color: var(--muted); min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+.tyreRow .bar i { background: var(--pb); }
+.tyreRow .bar i.hot { background: #ff7a3d; }
+.ghostBtn { background: #2a2d34 !important; }
+.ghostBtn:hover { background: #3a3e47 !important; }
+.pauseBtns { display: flex; gap: 10px; margin-top: 14px; }
+#pauseOverlay { pointer-events: auto; }
+.recordLine { color: var(--done); margin: -8px 0 14px; font-weight: 700; }
+#results .btn + .btn { margin-left: 8px; }
+
+/* ---------- Menu : options des fonctionnalités ---------- */
+#menu { max-height: 94vh; overflow-y: auto; width: min(94vw, 440px); }
+.opts { text-align: left; margin: 8px 0 12px; background: #23262c; border-radius: 8px; padding: 8px 12px; }
+.opts summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.optGrid { display: grid; gap: 6px; margin: 10px 0 6px; }
+.opt { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.opt input { width: 17px; height: 17px; accent-color: #0a84ff; cursor: pointer; }
+#menu .optBtns button { display: inline-block; width: auto; margin: 6px 6px 2px 0; padding: 6px 12px; font-size: 13px; background: #2f333b; }
+#menu .optBtns button:hover { background: #3d424c; }
+.lapPicker select:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ---------- Interface masquée quand une fonctionnalité est désactivée ---------- */
+#game.no-drs [id$="_drs"], #game.no-drs [id$="_draft"] { display: none; }
+#game.no-tyres .tyreRow { display: none; }
+#game.no-gearbox .shift, #game.no-gearbox .gear { display: none; }
