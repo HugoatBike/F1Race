@@ -5,9 +5,31 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>F1 Race</title>
-  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/menu.css" />
+  <link rel="stylesheet" href="css/hud.css" />
+  <link rel="stylesheet" href="css/results.css" />
   <link rel="stylesheet" href="css/online.css" />
-  <script src="js/script.js" defer></script>
+
+  <!-- Scripts : l'ORDRE compte (tous partagent le même espace global) -->
+  <script src="js/config.js" defer></script>
+  <!-- Circuits : un fichier par circuit (il suffit d'en ajouter une ligne ici) -->
+  <script src="js/circuits/silverstone.js" defer></script>
+  <script src="js/circuits/speedway.js" defer></script>
+  <script src="js/utils.js" defer></script>
+  <script src="js/state.js" defer></script>
+  <script src="js/sound.js" defer></script>
+  <script src="js/input.js" defer></script>
+  <script src="js/ui.js" defer></script>
+  <script src="js/track.js" defer></script>
+  <script src="js/track-render.js" defer></script>
+  <script src="js/car.js" defer></script>
+  <script src="js/ai.js" defer></script>
+  <script src="js/race.js" defer></script>
+  <script src="js/render.js" defer></script>
+  <script src="js/game.js" defer></script>
   <script src="js/online.js" defer></script>
 </head>
 
@@ -15,6 +37,10 @@
   <div id="menu">
     <h1>F1 Race</h1>
     <p>Choisis un mode de jeu</p>
+    <div class="lapPicker">
+      <label for="circuitSelect">Circuit</label>
+      <select id="circuitSelect"></select>
+    </div>
     <div class="lapPicker">
       <label for="lapSelect">Nombre de tours</label>
       <select id="lapSelect">
@@ -111,7 +137,7 @@
       DRS et aspiration automatiques derrière l'autre voiture<br />
       Manette : stick gauche = direction, R2 = gaz, L2 = frein, Options = pause<br />
       En ligne : WASD ou flèches pour conduire ; l'hôte choisit tours, ambiance et options communes<br />
-      Circuit : Silverstone (5,89 km, échelle réelle)
+      <span id="circuitInfo"></span>
     </p>
   </div>
 

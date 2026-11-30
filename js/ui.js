@@ -1,0 +1,103 @@
+"use strict";
+
+/* =========================================================
+   Interface : messages radio, HUD des pilotes, classement en direct
+   ========================================================= */
+function toast(text, kind, ms) {
+  if (!toastsEl || !OPT.radio) return;
+  const el = document.createElement("div");
+  el.className = "toast " + (kind || "info");
+  el.textContent = text;
+  toastsEl.appendChild(el);
+  while (toastsEl.children.length > 3) toastsEl.removeChild(toastsEl.firstChild);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, ms || 2600);
+}
+
+function buildHud(prefix, name) {
+  const el = document.querySelector(`#${prefix === "p1" ? "hudP1" : "hudP2"}`);
+  el.id = `${prefix}_hud`;
+  el.innerHTML = `
+    <div class="hudHead"><h2>${name}</h2><span class="pos" id="${prefix}_pos">1/2</span></div>
+    <div class="shift">${"<i></i>".repeat(10)}</div>
+    <div class="gearRow">
+      <b class="gear" id="${prefix}_gear">N</b>
+      <span class="chip" id="${prefix}_drs">DRS</span>
+      <span class="chip" id="${prefix}_draft">ASPI</span>
+    </div>
+    <div class="tyreRow">
+      <b class="tyre" id="${prefix}_tyre">M</b>
+      <div class="bar"><i id="${prefix}_wear"></i></div>
+      <small id="${prefix}_wearTxt">0%</small>
+      <span class="chip" id="${prefix}_pit">PIT</span>
+    </div>
+    <div class="lap" id="${prefix}_lap">Tour 1 / ${totalLaps}</div>
+    <div class="speed">
+      <div class="bar"><i id="${prefix}_bar"></i></div>
+      <b id="${prefix}_kmh">0</b><small>km/h</small>
+    </div>
+    <div class="slipRow">Dérapage<div class="bar"><i id="${prefix}_slip"></i></div></div>
+    <div class="cur" id="${prefix}_cur">0:00.000</div>
+    <div class="sectors">
+      <span id="${prefix}_s1">S1 --</span>
+      <span id="${prefix}_s2">S2 --</span>
+      <span id="${prefix}_s3">S3 --</span>
+    </div>
+    <div class="row">Dernier <b id="${prefix}_last">---</b></div>
+    <div class="row">Meilleur <b id="${prefix}_best">---</b></div>
+  `;
+  hudLeds[prefix] = Array.from(el.querySelectorAll(".shift i"));
+}
+
+function renderHudFor(prefix, p, rank) {
+  const $ = (id) => document.querySelector(`#${prefix}_${id}`);
+  const shownLap = Math.min(p.lap + 1, totalLaps);
+  $("pos").textContent = `${rank}/${cars.length}`;
+  $("lap").textContent = p.finished ? "Arrivé !" : `Tour ${shownLap} / ${totalLaps}`;
+  $("kmh").textContent = Math.round(p.velocity * KMH_PER_PX);
+  $("gear").textContent = p.gear === 0 ? "R" : p.velocity < 0.03 && !p.thr ? "N" : p.gear;
+  const lit = Math.max(0, Math.min(10, Math.round(((p.rpm - 0.78) / 0.22) * 10)));
+  const leds = hudLeds[prefix];
+  if (leds) for (let i = 0; i < leds.length; i++) leds[i].classList.toggle("on", i < lit);
+  $("drs").className = "chip" + (p.drs ? " on" : p.drsAvail ? " ready" : "");
+  $("draft").className = "chip" + (p.draft > 0.25 ? " on" : "");
+  $("bar").style.width = Math.min(100, (p.velocity / TOP_REF) * 100) + "%";
+  $("slip").style.width = Math.round(p.skid * 100) + "%";
+  $("slip").classList.toggle("hot", p.skid > 0.6);
+  const cmp = COMPOUNDS[p.comp];
+  $("tyre").textContent = cmp.id;
+  $("tyre").style.background = cmp.color;
+  $("wear").style.width = Math.round(p.wear * 100) + "%";
+  $("wear").classList.toggle("hot", p.wear > 0.7);
+  $("wearTxt").textContent = Math.round(p.wear * 100) + "%";
+  $("pit").className = "chip" + (p.pitTimer > 0 ? " on" : p.pitMode ? " ready" : "");
+  $("pit").textContent = p.pitTimer > 0 ? `${Math.max(0, (PIT_TIME - p.pitTimer) / 1000).toFixed(1)}s` : "PIT";
+  $("cur").textContent = p.finished ? fmt(p.totalTime + p.penalty) : fmt(gameTime - p.lapStart);
+  $("last").textContent = fmt(p.lastLap);
+  $("best").textContent = fmt(p.bestLap);
+  for (let i = 0; i < 3; i++) {
+    $("s" + (i + 1)).classList.toggle("active", !p.finished && p.sector === i);
+  }
+}
+
+// Tableau du classement (mode 1 joueur : à la place du panneau P2)
+function renderBoard() {
+  if (!boardEl || !standings.length) return;
+  const rows = standings.map((c, i) => {
+    let txt;
+    if (c.finished) txt = "FIN";
+    else if (i === 0) txt = `T${Math.min(c.lap + 1, totalLaps)}`;
+    else {
+      const gap = progress(standings[i - 1]) - progress(c);
+      txt = gap > track.length ? `+${Math.floor(gap / track.length)}T` : `+${(gap / 210).toFixed(1)}`;
+    }
+    return `<div class="brow${c.human ? " me" : ""}"><b>${i + 1}</b><i style="background:${c.color}"></i><span>${c.name}</span><em>${txt}</em></div>`;
+  }).join("");
+  boardEl.innerHTML = `<h2>Classement</h2>${rows}`;
+}
+
+function renderHud() {
+  for (const h of humans) renderHudFor(h.hudId, h, h.rank || 1);
+  raceTimeEl.textContent = fmt(gameTime);
+  fpsEl.textContent = `${Math.round(fps)} FPS`;
+  if (botEnabled && OPT.board && frameCount % 6 === 0) renderBoard();
+}

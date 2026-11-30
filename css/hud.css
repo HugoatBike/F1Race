@@ -1,0 +1,160 @@
+/* ---------- Jeu : canvas et conteneur ---------- */
+#game {
+  position: relative;
+  width: min(100vw, 200vh);
+  margin: 0 auto;
+}
+canvas { display: block; width: 100%; height: auto; background: #000; }
+
+/* ---------- Chronomètre central ---------- */
+#hudTop {
+  z-index: 2;
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 16px;
+}
+#raceTime { font: 700 22px "Courier New", monospace; font-variant-numeric: tabular-nums; }
+#fps { font-size: 11px; color: var(--muted); }
+
+/* ---------- Panneaux des pilotes ---------- */
+.hud {
+  z-index: 2;
+  position: absolute;
+  top: 8px;
+  width: clamp(150px, 19%, 210px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--accent, #888);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: clamp(11px, 1.25vw, 14px);
+}
+.hudLeft { left: 8px; --accent: var(--p1); }
+.hudRight { right: 8px; --accent: var(--p2); }
+
+.hudHead { display: flex; justify-content: space-between; align-items: center; }
+.hudHead h2 { margin: 0; font-size: 1.25em; }
+.pos {
+  background: var(--accent);
+  color: #000;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 1px 7px;
+}
+.lap { margin: 4px 0; color: var(--muted); }
+.speed { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+.bar { flex: 1; height: 8px; background: rgba(255, 255, 255, 0.12); border-radius: 4px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+.speed b { font: 700 1.1em "Courier New", monospace; min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+.speed small { color: var(--muted); }
+.slipRow { display: flex; align-items: center; gap: 6px; margin: 4px 0; color: var(--muted); font-size: 0.85em; }
+.slipRow .bar i { background: var(--pb); }
+.slipRow .bar i.hot { background: #ff7a3d; }
+.cur { font: 700 1.5em "Courier New", monospace; font-variant-numeric: tabular-nums; margin: 4px 0; }
+.sectors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 0; }
+.sectors span {
+  text-align: center;
+  padding: 3px 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  font: 0.85em "Courier New", monospace;
+}
+.sectors span.active { outline: 1px solid var(--text); }
+.sectors span.done { background: var(--done); color: #000; }
+.sectors span.pb { background: var(--pb); color: #000; }
+.row { display: flex; justify-content: space-between; margin: 2px 0; color: var(--muted); }
+.row b { color: var(--text); font: 700 1em "Courier New", monospace; font-variant-numeric: tabular-nums; }
+.finished .cur { color: var(--pb); }
+
+/* ---------- Boîte de vitesses, shift lights, DRS ---------- */
+.shift { display: flex; gap: 3px; margin: 6px 0 4px; }
+.shift i { flex: 1; height: 7px; border-radius: 2px; background: rgba(255, 255, 255, 0.1); }
+.shift i.on:nth-child(-n+4) { background: #3ddc84; box-shadow: 0 0 6px #3ddc84; }
+.shift i.on:nth-child(n+5):nth-child(-n+8) { background: #ff4d4d; box-shadow: 0 0 6px #ff4d4d; }
+.shift i.on:nth-child(n+9) { background: #4da6ff; box-shadow: 0 0 6px #4da6ff; }
+.gearRow { display: flex; align-items: center; gap: 8px; margin: 2px 0 4px; }
+.gear { font: 800 2em "Courier New", monospace; min-width: 1.1ch; text-align: center; }
+.chip {
+  font-size: 0.75em;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+}
+.chip.ready { background: #b58900; color: #000; }
+.chip.on { background: var(--pb); color: #000; }
+
+/* ---------- Pneus ---------- */
+.tyreRow { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+.tyre { width: 1.7em; height: 1.7em; border-radius: 50%; color: #000; display: grid; place-items: center; font: 800 0.85em Arial; flex: none; }
+.tyreRow .bar { flex: 1; }
+.tyreRow small { color: var(--muted); min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+.tyreRow .bar i { background: var(--pb); }
+.tyreRow .bar i.hot { background: #ff7a3d; }
+
+/* ---------- Classement en direct ---------- */
+.board { width: clamp(150px, 17%, 190px); padding: 8px 8px 6px; }
+.board h2 { margin: 0 0 6px; font-size: 1.05em; }
+.brow { display: grid; grid-template-columns: 1.4em 10px 1fr auto; gap: 6px; align-items: center; padding: 2px 4px; border-radius: 4px; font-size: 0.92em; }
+.brow b { text-align: right; color: var(--muted); }
+.brow i { width: 10px; height: 10px; border-radius: 2px; display: block; }
+.brow em { font-style: normal; font: 0.9em "Courier New", monospace; color: var(--muted); }
+.brow.me { background: rgba(255, 255, 255, 0.14); font-weight: 700; }
+.brow.me em, .brow.me b { color: var(--text); }
+
+/* ---------- Messages radio ---------- */
+#toasts {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  z-index: 2;
+  pointer-events: none;
+}
+.toast {
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: rgba(12, 13, 16, 0.86);
+  border: 1px solid var(--line);
+  font-weight: 700;
+  font-size: clamp(12px, 1.5vw, 17px);
+  white-space: nowrap;
+  animation: toastIn 0.25s ease-out, toastOut 0.4s ease-in 2.2s forwards;
+}
+.toast.good { border-color: var(--pb); color: var(--pb); }
+.toast.warn { border-color: #ff7a3d; color: #ff9a6b; }
+.toast.purple { border-color: #c77dff; color: #dcb0ff; }
+@keyframes toastIn { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes toastOut { to { opacity: 0; transform: translateY(-6px); } }
+
+/* ---------- Pause ---------- */
+#pauseOverlay {
+  z-index: 3;
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+#pauseOverlay h2 { font-size: 48px; margin: 0; }
+#pauseOverlay p { color: var(--muted); }
+.pauseBtns { display: flex; gap: 10px; margin-top: 14px; }
+
+/* ---------- Interface masquée quand une fonctionnalité est désactivée ---------- */
+#game.no-drs [id$="_drs"], #game.no-drs [id$="_draft"] { display: none; }
+#game.no-tyres .tyreRow { display: none; }
+#game.no-gearbox .shift, #game.no-gearbox .gear { display: none; }

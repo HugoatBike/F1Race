@@ -1,0 +1,51 @@
+/* ---------- Menu principal ---------- */
+#menu {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 380px);
+  background: #1b1d22;
+  padding: 28px;
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
+}
+#menu h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: 1px; }
+#menu p { margin: 6px 0 14px; color: var(--muted); }
+#menu button {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 12px 18px;
+  font-size: 16px;
+  cursor: pointer;
+  border-radius: 6px;
+  border: 0;
+  background: #0a84ff;
+  color: #fff;
+  transition: background 0.15s;
+}
+#menu button:hover { background: #3a9bff; }
+#menu button:focus-visible { outline: 3px solid var(--done); outline-offset: 2px; }
+.lapPicker { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.lapPicker label { color: var(--text); }
+.lapPicker select {
+  background: #2a2d34; color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 10px; font-size: 15px;
+}
+#menu .help { font-size: 13px; line-height: 1.5; margin: 16px 0 0; }
+#menuError { color: #ff6b6b !important; }
+
+#menu h1 { font-style: italic; letter-spacing: 2px; border-bottom: 4px solid #d62828; display: inline-block; padding: 0 10px 4px; }
+
+/* ---------- Options des fonctionnalités ---------- */
+#menu { max-height: 94vh; overflow-y: auto; width: min(94vw, 440px); }
+.opts { text-align: left; margin: 8px 0 12px; background: #23262c; border-radius: 8px; padding: 8px 12px; }
+.opts summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.optGrid { display: grid; gap: 6px; margin: 10px 0 6px; }
+.opt { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.opt input { width: 17px; height: 17px; accent-color: #0a84ff; cursor: pointer; }
+#menu .optBtns button { display: inline-block; width: auto; margin: 6px 6px 2px 0; padding: 6px 12px; font-size: 13px; background: #2f333b; }
+#menu .optBtns button:hover { background: #3d424c; }
+.lapPicker select:disabled { opacity: 0.45; cursor: not-allowed; }

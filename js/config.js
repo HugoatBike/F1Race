@@ -1,0 +1,97 @@
+"use strict";
+
+/* =========================================================
+   Réglages et constantes du jeu (aucune logique ici)
+   ========================================================= */
+const STEP = 1 / 60;            // la physique tourne TOUJOURS à 60 mises à jour/seconde
+const MAX_FRAME_TIME = 0.1;
+const PX_PER_M = 3.6;           // échelle réelle : 1 m = 3,6 px  ->  1 px/mise à jour = 60 km/h
+const KMH_PER_PX = 60;
+const TOP_REF = 5.4;            // vitesse de référence pour la barre du HUD
+const CAR_LENGTH = 20;          // 5,6 m de long
+const COLORS = { p1: "#ff4d4d", p2: "#4da6ff" };
+
+// --- Caméra ---
+// Zoom : plus la valeur est PETITE, plus la caméra est LOIN (on voit plus de circuit).
+const CAM_ZOOM_SLOW = 1.35;     // zoom quand la voiture est à l'arrêt / lente
+const CAM_ZOOM_FAST = 0.90;     // zoom à pleine vitesse
+const CAM_LEAD = 14;            // la caméra regarde devant la voiture (0 = centrée sur la voiture)
+
+// --- Ambiance et gameplay ---
+const WET_GRIP = 0.72;          // adhérence sur piste mouillée (pluie)
+const GEARS = 8;                // nombre de rapports (boîte F1)
+const DRS_DRAG = 0.6;           // traînée avec l'aileron ouvert (DRS)
+
+// --- Stratégie : pneus, stands, pénalités ---
+const COMPOUNDS = [
+  { id: "S", name: "Tendres", color: "#ff3b3b", grip: 1.07, wear: 1.5 },   // plus d'adhérence, s'usent vite
+  { id: "M", name: "Médiums", color: "#ffd23f", grip: 1.00, wear: 1.0 },
+  { id: "H", name: "Durs", color: "#f2f2f2", grip: 0.94, wear: 0.65 }      // moins d'adhérence, durent longtemps
+];
+const WEAR_BASE = 1.6e-5;       // usure normale par mise à jour
+const WEAR_SLIP = 8.0e-5;       // usure en plus quand ça glisse / patine
+const WEAR_LAT = 1.2e-5;        // usure en plus dans les virages rapides
+const PIT_W = 34;               // largeur de la voie des stands (px)
+const PIT_LIMIT = 1.3;          // limiteur de vitesse dans la voie (~78 km/h)
+const PIT_TIME = 2600;          // durée d'un arrêt (ms)
+// Repères de la voie des stands : valeurs par défaut, remplacées par applyCircuit() selon le circuit choisi
+let PIT_S0 = -620;              // début de la voie des stands (px avant la ligne d'arrivée)
+let PIT_S1 = 700;               // fin de la voie des stands (px après la ligne)
+let PIT_BAY0 = -300;            // position du premier emplacement
+let PIT_BAY_GAP = 36;           // espace entre deux emplacements
+const PEN_WARN_COOLDOWN = 4000; // délai minimum entre deux avertissements de limites de piste
+
+// --- Physique F1 (unités : pixels et "par mise à jour", échelle réelle) ---
+const GRIP_BASE = 0.028;        // ~1,8 g d'adhérence mécanique
+const DOWNFORCE = 0.00144;      // adhérence en plus avec la vitesse² (appui aéro, ~5,5 g à 320 km/h)
+const ENGINE = 0.02;            // poussée moteur (patine à basse vitesse)
+const TOP_SPEED = 7;
+const BRAKE = 0.05;             // ~5 g de freinage
+const REVERSE_ENGINE = 0.01;
+const REVERSE_TOP = 0.8;
+const ENGINE_BRAKE = 0.003;
+const DRAG = 0.00016;           // traînée aéro (limite la vitesse max à ~318 km/h)
+const ROLL = 0.0004;
+const WHEELBASE = 12.6;         // 3,5 m
+const SLIP_PEAK = 0.12;         // angle de dérive (rad) où le pneu donne son adhérence maximale
+const SLIDE_RATIO = 0.8;        // adhérence restante quand le pneu glisse franchement
+
+// --- Circuit ---
+const TRACK_HALF_W = 52;        // piste de ~18 m de large
+const DS = 6;                   // distance entre deux points de la ligne centrale
+const CH = 256;                 // taille d'un morceau pré-dessiné du circuit
+const CELL = 128;               // grille de recherche pour les collisions
+const WORLD_MARGIN = 420;
+
+// --- Pilotes IA ---
+const BOT_NAMES = ["Verstappen", "Leclerc", "Hamilton", "Norris", "Piastri", "Russell", "Antonelli", "Alonso", "Stroll", "Gasly", "Colapinto", "Sainz", "Albon", "Hulkenberg", "Bortoleto", "Ocon", "Bearman", "Hadjar", "Lawson", "Perez"];
+const BOT_COLORS = ["#200be4", "#d61010", "#d61010", "#e68a22", "#15d6dd", "#15d6dd", "#0e8855", "#116bbe", "#dfdfdf", "#5b7e16", "#504b4d", "#b08968"];
+const HUMAN_GRID_POS = 6;       // les humains partent en milieu de grille (pour avoir des dépassements à faire)
+const DIFFICULTY = {
+  easy: { pace: 0.94, mistake: 0.10 },
+  normal: { pace: 1.0, mistake: 0.07 },
+  hard: { pace: 1.025, mistake: 0.04 }
+};
+
+// --- Thème visuel par défaut (un circuit ne redéfinit que les couleurs qui changent : champ "theme") ---
+const DEFAULT_THEME = {
+  ground: "#28662d",            // herbe autour de la piste
+  gravel: "#bba982",            // zone de dégagement (gravier)
+  asphalt: "#3c3e43",
+  wall: "#454a52",
+  kerbBase: "#ececec",
+  kerbRed: "#d62828",
+  pitBuilding: "#d3d8de",
+  trees: ["#1d4a28", "#245c32", "#2d6e3b"],   // 3 teintes d'arbres
+  treeDensity: 1,               // 1 = forêt comme Silverstone, 0 = aucun arbre
+  bg: "#24472a",                // couleur hors du monde dessiné
+  dustGravel: "196,178,138",    // poussière (R,G,B) quand on roule dans le gravier
+  dustGround: "78,120,64"       // poussière (R,G,B) quand on roule sur l'herbe / le sable
+};
+
+// --- Circuits : chaque fichier de js/circuits/ s'enregistre ici (CIRCUITS.<id> = {...}) ---
+const CIRCUITS = {};
+const DEFAULT_CIRCUIT = "silverstone";
+
+// --- Stockage local ---
+const SETTINGS_KEY = "f1race.settings", RECORDS_KEY = "f1race.records", AUTO_KEY = "f1race.auto";

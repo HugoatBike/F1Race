@@ -1,0 +1,215 @@
+"use strict";
+
+/* =========================================================
+   Course : classement, secteurs, tours, fin de course, boucle de physique
+   ========================================================= */
+
+/* ---------- Classement en direct (distance parcourue sur le circuit) ---------- */
+function progress(p) {
+  if (p.finished) return 1e9 - p.totalTime;
+  let sa = track.s[p.ti];
+  if (p.lap === 0 && p.sector === 0 && sa > track.length * 0.5) sa -= track.length; // encore derrière la ligne de départ
+  return p.lap * track.length + sa;
+}
+
+function computeStandings() {
+  standings = cars.slice().sort((a, b) => progress(b) - progress(a));
+  standings.forEach((c, i) => { c.rank = i + 1; });
+}
+
+// Message radio quand un pilote humain gagne ou perd une place (après confirmation pour éviter les allers-retours)
+function rankToasts() {
+  if (stepCount % 20 !== 0 || gameTime < 5000) return;
+  for (const h of humans) {
+    const r = h.rank;
+    const m = rankMemo[h.hudId] || (rankMemo[h.hudId] = { shown: r, pend: r, n: 0 });
+    if (r === m.pend) m.n++; else { m.pend = r; m.n = 1; }
+    if (m.n >= 2 && m.pend !== m.shown) {
+      const up = m.pend < m.shown;
+      toast(`${h.name} · ${up ? "Dépassement ! " : "Place perdue : "}P${m.pend}`, up ? "good" : "warn", 2200);
+      m.shown = m.pend;
+    }
+  }
+}
+
+/* ---------- Un pas de simulation ---------- */
+function physicsStep() {
+  gameTime += STEP * 1000;
+  stepCount++;
+
+  for (const p of cars) { p.px = p.x; p.py = p.y; p.pa = p.angle; }
+  for (const p of cars) updateAero(p);
+
+  for (const p of cars) {
+    if (p.bot) updatePlayer(p, botControls(p));
+    else if (p === player1) updatePlayer(p, { forward: "keyw", backward: "keys", left: "keya", right: "keyd" }, 0);
+    else updatePlayer(p, { forward: "arrowup", backward: "arrowdown", left: "arrowleft", right: "arrowright" }, 1);
+  }
+
+  carCollisions();
+
+  for (const p of cars) emitSkid(p);
+  updateParticles();
+
+  for (const p of cars) {
+    updateGear(p);
+    emitEffects(p);
+    p.shake *= 0.9;
+    if (p.velocity > 4.8) p.shake = Math.max(p.shake, 0.3);
+    if (p.human) {
+      p.leadX += (p.vx * CAM_LEAD - p.leadX) * 0.05;
+      p.leadY += (p.vy * CAM_LEAD - p.leadY) * 0.05;
+      const zt = CAM_ZOOM_SLOW + (CAM_ZOOM_FAST - CAM_ZOOM_SLOW) * Math.min(1, p.velocity / TOP_REF);
+      p.zoom += (zt - p.zoom) * 0.02;
+    }
+  }
+
+  for (const p of cars) {
+    trackLimits(p);
+    if (OPT.tyres && p.human && p.wear > 0.7 && !p.warnedWear) { p.warnedWear = true; toast(`${p.name} · Pneus usés : rentre aux stands !`, "warn", 3000); }
+  }
+  if (timeTrial && started && !player1.finished) ghost.rec.push(player1.x, player1.y, player1.angle);
+
+  for (const p of cars) handleSectors(p, p.hudId);
+  if (stepCount % 4 === 0) computeStandings();
+  rankToasts();
+  checkRaceEnd();
+}
+
+/* ---------- Secteurs et tours ---------- */
+// La voiture a-t-elle franchi la ligne (dans le bon sens) pendant cette mise à jour ?
+function crossedGate(p, g) {
+  const dx = p.x - p.px, dy = p.y - p.py;
+  if (dx * g.tx + dy * g.ty <= 0) return false;
+  const s1 = (p.px - g.x) * g.tx + (p.py - g.y) * g.ty;
+  const s2 = (p.x - g.x) * g.tx + (p.y - g.y) * g.ty;
+  if (!(s1 < 0 && s2 >= 0)) return false;
+  const t = s1 / (s1 - s2);
+  const cx = p.px + dx * t, cy = p.py + dy * t;
+  return Math.abs((cx - g.x) * g.nx + (cy - g.y) * g.ny) < g.hw;
+}
+
+function setSector(prefix, index, time, player) {
+  const isBest = time < player.bestSectors[index];
+  if (isBest) player.bestSectors[index] = time;
+  if (!prefix) return;                                   // les bots n'ont pas de HUD
+  const el = document.querySelector(`#${prefix}_s${index + 1}`);
+  el.textContent = `S${index + 1} ${(time / 1000).toFixed(2)}`;
+  el.className = isBest ? "pb" : "done";
+}
+
+function handleSectors(player, prefix) {
+  if (player.finished) return;
+  const gates = track.gates;
+
+  if (player.sector === 0 && crossedGate(player, gates[0])) {
+    player.sector = 1;
+    player.sectorTimes[0] = gameTime - player.lapStart;
+    for (const i of prefix ? [2, 3] : []) {
+      const el = document.querySelector(`#${prefix}_s${i}`);
+      el.textContent = `S${i} --`;
+      el.className = "";
+    }
+    setSector(prefix, 0, player.sectorTimes[0], player);
+  }
+
+  if (player.sector === 1 && crossedGate(player, gates[1])) {
+    player.sector = 2;
+    player.sectorTimes[1] = gameTime - player.lapStart - player.sectorTimes[0];
+    setSector(prefix, 1, player.sectorTimes[1], player);
+  }
+
+  if (player.sector === 2 && crossedGate(player, gates[2])) {
+    player.sector = 0;
+    player.sectorTimes[2] = gameTime - player.lapStart - player.sectorTimes[0] - player.sectorTimes[1];
+    setSector(prefix, 2, player.sectorTimes[2], player);
+
+    const lapTime = player.sectorTimes[0] + player.sectorTimes[1] + player.sectorTimes[2];
+    player.lap++;
+    player.lastLap = lapTime;
+    const prevBest = player.bestLap;
+    const isBest = prevBest === null || lapTime < prevBest;
+    if (isBest) player.bestLap = lapTime;
+    if (player.human) {
+      const d = prevBest === null ? "" : `  (${lapTime >= prevBest ? "+" : "−"}${(Math.abs(lapTime - prevBest) / 1000).toFixed(2)})`;
+      toast(`${player.name} · Tour ${player.lap} : ${fmt(lapTime)}${d}${isBest ? "  ⚡" : ""}`, isBest ? "purple" : "info", 3200);
+      Sound.beep(isBest ? 1318 : 988, 0.12, "triangle", 0.18);
+      if (player.lap === totalLaps - 1) setTimeout(() => toast("Dernier tour !", "good", 2200), 900);
+      const rkey = recordKey(weather), rec = records[rkey];
+      if (!rec || lapTime < rec) {
+        records[rkey] = lapTime;
+        storeSet(RECORDS_KEY, records);
+        player.newRecord = true;
+        if (rec) setTimeout(() => toast("🏆 Nouveau record du circuit !", "purple", 3400), 1200);
+      }
+      if (timeTrial && player === player1) {
+        if (isBest) { ghost.play = ghost.rec.slice(); ghost.dur = lapTime; }
+        ghost.rec = [];
+      }
+    }
+    player.totalTime += lapTime;
+    player.lapStart = gameTime;
+    player.sectorTimes = [0, 0, 0];
+
+    if (player.lap >= totalLaps) {
+      player.finished = true;
+      if (player.human) toast("Drapeau à damier !", "good", 3000);
+      if (prefix) document.querySelector(`#${prefix}_hud`).classList.add("finished");
+    }
+  }
+}
+
+/* ---------- Fin de course ---------- */
+function checkRaceEnd() {
+  if (raceOver) return;
+  if (humans.every((h) => h.finished)) {
+    raceOver = true;
+    raceOverAt = gameTime;
+  }
+}
+
+function endRace() {
+  cancelAnimationFrame(loopID);
+  gameBox.hidden = true;
+
+  const eff = (c) => (c.finished ? c.totalTime + c.penalty : Infinity);     // temps + pénalités
+  const list = cars.slice().sort((a, b) => {
+    if (eff(a) !== eff(b)) return eff(a) - eff(b);
+    return progress(b) - progress(a);
+  });
+  const leader = list[0];
+  const fastest = cars.filter((c) => c.bestLap !== null).sort((a, b) => a.bestLap - b.bestLap)[0];
+  Sound.fanfare();
+
+  const rows = list.map((c, i) => {
+    const pen = c.penalty ? ` <small>(+${c.penalty / 1000}s)</small>` : "";
+    const time = c.finished
+      ? (i === 0 ? fmt(eff(c)) : "+" + ((eff(c) - eff(leader)) / 1000).toFixed(3)) + pen
+      : `Tour ${Math.min(c.lap + 1, totalLaps)} / ${totalLaps}`;
+    return `
+    <tr class="${c.human ? "me" : ""}">
+      <td>${i + 1}</td>
+      <td><span class="dot" style="background:${c.color}"></span>${c.name}</td>
+      <td>${time}</td>
+      <td>${fmt(c.bestLap)}${fastest === c ? " ⚡" : ""}</td>
+      ${OPT.tyres ? `<td>${c.pitStops}</td>` : ""}
+    </tr>`;
+  }).join("");
+  const rec = humans.some((h) => h.newRecord) ? `<p class="recordLine">🏆 Nouveau record du circuit : ${fmt(records[recordKey(weather)])}</p>` : "";
+
+  results.innerHTML = `
+    <h1>Course terminée</h1>
+    <h2>🏆 Gagnant : ${leader.name}</h2>
+    ${rec}
+    <div class="tableWrap"><table>
+      <thead><tr><th>Pos.</th><th>Pilote</th><th>Temps</th><th>Meilleur tour</th>${OPT.tyres ? "<th>Stands</th>" : ""}</tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <button class="btn" id="replay">Rejouer</button>
+    <button class="btn ghostBtn" id="toMenu">Menu</button>
+  `;
+  results.hidden = false;
+  document.querySelector("#replay").addEventListener("click", restartRace);
+  document.querySelector("#toMenu").addEventListener("click", () => location.reload());
+  document.querySelector("#replay").focus();
+}

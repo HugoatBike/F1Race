@@ -1,0 +1,258 @@
+"use strict";
+
+/* =========================================================
+   Boucle principale, démarrage, grille de départ, feux, réglages du menu
+   (à charger EN DERNIER : il lance l'initialisation du menu)
+   ========================================================= */
+
+/* ---------- Boucle principale à pas fixe ---------- */
+function frame(ts) {
+  loopID = requestAnimationFrame(frame);
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min((ts - lastTs) / 1000, MAX_FRAME_TIME);
+  lastTs = ts;
+
+  frameDt = dt;
+  frameCount++;
+  if (started && !raceOver) { pollPadPause(); pollPadTyres(); }
+  if (dt > 0) fps = fps ? fps * 0.9 + (1 / dt) * 0.1 : 1 / dt;
+
+  if (!paused) {
+    accumulator += dt;
+    while (accumulator >= STEP) {
+      physicsStep();
+      accumulator -= STEP;
+    }
+  }
+
+  render(paused ? 1 : accumulator / STEP);
+  Sound.update();
+
+  if (raceOver && gameTime - raceOverAt > 2500) endRace();
+}
+
+/* ---------- Démarrage ---------- */
+async function startGame(count) {
+  playerCount = count;
+  botEnabled = count === 1;
+  totalLaps = parseInt(lapSelect.value, 10) || 3;
+  weather = weatherSelect ? weatherSelect.value : "day";
+  readOptions();
+  applyCircuit(CIRCUITS[circuitSelect.value] || CIRCUITS[DEFAULT_CIRCUIT]);
+  startTyre = tyreSelect ? parseInt(tyreSelect.value, 10) : 1;
+  timeTrial = OPT.ghost && count === 1 && parseInt(botSelect.value, 10) === 0;
+  saveSettings();
+  Sound.allowed = OPT.sound;
+  Sound.muted = !OPT.sound;
+  if (OPT.sound) Sound.init();                          // le navigateur exige un clic pour activer le son
+  // les éléments d'interface des fonctionnalités désactivées sont masqués
+  gameBox.classList.toggle("no-drs", !OPT.drs);
+  gameBox.classList.toggle("no-tyres", !OPT.tyres);
+  gameBox.classList.toggle("no-gearbox", !OPT.gearbox);
+
+  menuError.hidden = false;
+  menuError.style.color = "#9a9da6";
+  menuError.textContent = `Construction de ${circuit.name}…`;
+  await sleep(30);
+
+  try {
+    buildTrack();
+    prepareTrackPaths();
+    buildMinimap();
+    await prepareChunks((f) => { menuError.textContent = `Construction de ${circuit.name}… ${Math.round(f * 100)} %`; });
+  } catch (err) {
+    console.error(err);
+    menuError.style.color = "#ff6b6b";
+    menuError.textContent = "Erreur pendant la création du circuit (voir la console).";
+    return;
+  }
+
+  menu.hidden = true;
+  gameBox.hidden = false;
+  createField(count, parseInt(botSelect.value, 10), diffSelect.value);
+  const hud2 = document.querySelector("#hudP2");     // à récupérer AVANT buildHud (qui renomme l'identifiant)
+  buildHud("p1", "P1");
+  if (!botEnabled) buildHud("p2", "P2");
+  if (hud2) hud2.hidden = botEnabled;
+  if (boardEl) boardEl.hidden = !botEnabled || !OPT.board;
+
+  const W = canvas.width, H = canvas.height;
+  views = botEnabled
+    ? [{ x: 0, y: 0, w: W, h: H, p: player1 }]
+    : [{ x: 0, y: 0, w: W / 2, h: H, p: player1 }, { x: W / 2, y: 0, w: W / 2, h: H, p: player2 }];
+
+  await Promise.all(cars.map((c) =>
+    new Promise((r) => (c.img.complete ? r() : (c.img.onload = c.img.onerror = r)))
+  ));
+  for (const c of cars) if (c.bot) c.sprite = makeLivery(c.img, c.color);
+  computeStandings();
+
+  await countdown();
+
+  gameTime = 0;
+  accumulator = 0;
+  lastTs = 0;
+  started = true;
+  loopID = requestAnimationFrame(frame);
+}
+
+// Crée la grille de départ : bots (du plus rapide au plus lent) + pilote(s) humain(s) en milieu de grille
+function createField(nHumans, nBots, diffKey) {
+  const diff = DIFFICULTY[diffKey] || DIFFICULTY.normal;
+  const names = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
+  const bots = [];
+  for (let i = 0; i < nBots; i++) {
+    const skill = clamp(1 - 0.75 * (nBots > 1 ? i / (nBots - 1) : 0) + (Math.random() - 0.5) * 0.12, 0.1, 1);
+    bots.push({ skill, name: names[i % names.length].slice(0, 3).toUpperCase(), color: BOT_COLORS[i % BOT_COLORS.length] });
+  }
+  bots.sort((a, b) => b.skill + (Math.random() - 0.5) * 0.1 - a.skill);       // qualifications : un peu de hasard
+  const total = nHumans + nBots;
+  const humanPos = Math.min(HUMAN_GRID_POS, nBots);
+  cars = []; humans = [];
+  let bi = 0, hi = 0;
+  for (let k = 0; k < total; k++) {
+    const row = Math.floor(k / 2), col = k % 2;
+    const spot = gridSpot(-32 - row * 40 - col * 20, col === 0 ? -12 : 12);
+    const isHuman = k >= humanPos && hi < nHumans;
+    let car;
+    if (isHuman) {
+      car = createPlayer(spot.x, spot.y, spot.angle, hi === 0 ? "img/car_1.png" : "img/car_2.png");
+      car.human = true; car.bot = false;
+      car.comp = car.nextComp = startTyre;
+      car.name = hi === 0 ? "P1" : "P2";
+      car.color = hi === 0 ? COLORS.p1 : COLORS.p2;
+      car.hudId = hi === 0 ? "p1" : "p2";
+      humans.push(car);
+      hi++;
+    } else {
+      const b = bots[bi++];
+      car = createPlayer(spot.x, spot.y, spot.angle, "img/car_2.png");
+      car.human = false; car.bot = true;
+      car.name = b.name; car.color = b.color;
+      car.brain = makeBotBrain(b.skill, diff);
+      { const r = Math.random(); car.comp = r < 0.35 ? 0 : r < 0.8 ? 1 : 2; car.nextComp = car.comp === 0 ? 2 : car.comp === 2 ? 1 : 0; }
+    }
+    car.ti = spot.i;
+    car.bay = k;                                   // emplacement dans les stands = place sur la grille
+    car.tyreGrip = COMPOUNDS[car.comp].grip;
+    cars.push(car);
+  }
+  player1 = humans[0];
+  player2 = humans[1] || null;
+  computeStandings();
+}
+
+// Feux de départ : 5 feux rouges qui s'allument, puis extinction = départ
+async function countdown() {
+  lightsVisible = true;
+  for (let n = 1; n <= 5; n++) {
+    lightsOn = n;
+    render(1);
+    Sound.beep(440, 0.18, "square", 0.14);
+    for (let k = 0; k < 16; k++) {                       // on fait hurler les moteurs pendant l'attente
+      for (const c of cars) {
+        const rev = n >= 4 && k < 10 && (c.human || Math.random() < 0.02 || c.thr > 0.5);
+        c.thr = rev ? 1 : 0;
+        c.rpm += ((rev ? 0.8 + 0.1 * Math.sin(k + c.rank) : 0.3) - c.rpm) * 0.4;
+      }
+      Sound.update();
+      await sleep(50);
+    }
+  }
+  await sleep(500 + Math.random() * 900);
+  lightsOn = 0;
+  lightsVisible = false;
+  for (const c of cars) { c.thr = 0; c.rpm = 0.3; }
+  Sound.beep(880, 0.45, "square", 0.18);
+  toast(weather === "rain" ? "Piste mouillée : prudence !" : weather === "night" ? "Course de nuit : phares allumés" : "Bonne course !", "good", 2600);
+}
+
+/* ---------- Réglages mémorisés, records, menu pause, relance ---------- */
+const WEATHER_LABEL = { day: "jour", rain: "pluie", night: "nuit" };
+
+// Liste des circuits du menu (remplie à partir de CIRCUITS) et ligne d'infos
+function populateCircuits() {
+  if (!circuitSelect) return;
+  for (const c of Object.values(CIRCUITS)) circuitSelect.add(new Option(c.name, c.id));
+  circuitSelect.value = DEFAULT_CIRCUIT;
+}
+function updateCircuitInfo() {
+  const c = CIRCUITS[circuitSelect.value] || CIRCUITS[DEFAULT_CIRCUIT];
+  if (circuitInfo && c) circuitInfo.textContent = `Circuit : ${c.name} (${c.length}, échelle réelle)`;
+}
+
+function updateRecordInfo() {
+  if (!recordInfo || !weatherSelect) return;
+  const r = records[recordKey(weatherSelect.value, circuitSelect.value)];
+  recordInfo.textContent = r ? `🏁 Record du circuit (${WEATHER_LABEL[weatherSelect.value]}) : ${fmt(r)}` : "🏁 Pas encore de record pour cette ambiance";
+}
+
+function loadSettings() {
+  const st = storeGet(SETTINGS_KEY, null);
+  if (st) {
+    for (const [el, k] of [[circuitSelect, "circuit"], [lapSelect, "laps"], [weatherSelect, "weather"], [botSelect, "bots"], [diffSelect, "diff"], [tyreSelect, "tyre"]]) {
+      if (el && st[k] !== undefined) el.value = st[k];
+    }
+  }
+  if (st && st.opts) {
+    for (const k of Object.keys(OPT)) {
+      const el = document.querySelector("#opt_" + k);
+      if (el && st.opts[k] !== undefined) el.checked = !!st.opts[k];
+    }
+  }
+  syncOptionUI();
+  records = storeGet(RECORDS_KEY, {});
+  // anciens records (une clé par ambiance) -> records de Silverstone
+  let migrated = false;
+  for (const w of ["day", "rain", "night"]) {
+    if (records[w] === undefined) continue;
+    const k = recordKey(w, DEFAULT_CIRCUIT);
+    if (!records[k] || records[w] < records[k]) records[k] = records[w];
+    delete records[w];
+    migrated = true;
+  }
+  if (migrated) storeSet(RECORDS_KEY, records);
+  updateCircuitInfo();
+  updateRecordInfo();
+}
+
+// Les réglages qui dépendent d'une fonctionnalité sont grisés quand elle est désactivée
+function syncOptionUI() {
+  const t = document.querySelector("#opt_tyres");
+  if (tyreSelect && t) tyreSelect.disabled = !t.checked;
+}
+
+function saveSettings() {
+  storeSet(SETTINGS_KEY, { circuit: circuitSelect.value, laps: lapSelect.value, weather: weatherSelect.value, bots: botSelect.value, diff: diffSelect.value, tyre: tyreSelect ? tyreSelect.value : "1", opts: (readOptions(), { ...OPT }) });
+}
+
+// Recommencer la course (mêmes réglages) : on recharge la page et on relance automatiquement
+function restartRace() {
+  try { sessionStorage.setItem(AUTO_KEY, String(playerCount || 1)); } catch (e) { /* ignore */ }
+  location.reload();
+}
+
+/* ---------- Branchement du menu (au chargement) ---------- */
+(function initMenu() {
+  const on = (sel, fn) => { const e = document.querySelector(sel); if (e) e.addEventListener("click", fn); };
+  on("#onePlayer", () => startGame(1));
+  on("#twoPlayers", () => startGame(2));
+  on("#resumeBtn", () => togglePause());
+  const setAll = (v) => { for (const k of Object.keys(OPT)) { const el = document.querySelector("#opt_" + k); if (el) el.checked = v; } syncOptionUI(); };
+  on("#optAll", () => setAll(true));
+  on("#optNone", () => setAll(false));
+  for (const k of Object.keys(OPT)) { const el = document.querySelector("#opt_" + k); if (el) el.addEventListener("change", syncOptionUI); }
+  on("#restartBtn", restartRace);
+  on("#menuBtn", () => location.reload());
+  if (weatherSelect) weatherSelect.addEventListener("change", updateRecordInfo);
+  if (circuitSelect) circuitSelect.addEventListener("change", () => { updateCircuitInfo(); updateRecordInfo(); });
+  populateCircuits();
+  // le navigateur n'active le son qu'après une action de l'utilisateur
+  window.addEventListener("keydown", () => Sound.init());
+  window.addEventListener("pointerdown", () => Sound.init());
+  loadSettings();
+  try {
+    const auto = sessionStorage.getItem(AUTO_KEY);
+    if (auto) { sessionStorage.removeItem(AUTO_KEY); startGame(parseInt(auto, 10) || 1); }
+  } catch (e) { /* ignore */ }
+})();

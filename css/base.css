@@ -1,0 +1,42 @@
+/* ---------- Base : variables, reset, éléments communs ---------- */
+:root {
+  --bg: #101114;
+  --panel: rgba(12, 13, 16, 0.72);
+  --line: rgba(255, 255, 255, 0.14);
+  --text: #f2f2f2;
+  --muted: #9a9da6;
+  --p1: #ff4d4d;
+  --p2: #4da6ff;
+  --pb: #3ddc84;
+  --done: #ffd23f;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  min-height: 100vh;
+}
+
+/* Boutons communs (pause, résultats) */
+.btn {
+  display: inline-block;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 6px;
+  background: #0a84ff;
+  color: #fff;
+  font-size: 16px;
+  cursor: pointer;
+}
+.btn:hover { background: #3a9bff; }
+.btn:focus-visible { outline: 3px solid var(--done); outline-offset: 2px; }
+.ghostBtn { background: #2a2d34 !important; }
+.ghostBtn:hover { background: #3a3e47 !important; }
+
+/* Pastille de couleur d'un pilote (résultats, salon) */
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }

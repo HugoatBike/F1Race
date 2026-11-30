@@ -1,0 +1,229 @@
+"use strict";
+
+/* =========================================================
+   Circuit : géométrie, profil de vitesse, recherche de surface, grille
+   (la variable globale "track" est déclarée dans state.js)
+   ========================================================= */
+// Active un circuit : repères des stands + données lues par buildTrack / prepareTrackPaths
+function applyCircuit(c) {
+  circuit = c;
+  theme = { ...DEFAULT_THEME, ...(c.theme || {}) };
+  patterns = null;                                   // textures recréées avec les couleurs du circuit
+  PIT_S0 = c.pit.s0; PIT_S1 = c.pit.s1; PIT_BAY0 = c.pit.bay0; PIT_BAY_GAP = c.pit.bayGap;
+}
+
+function buildTrack() {
+  // 1) On "roule" le tracé : lignes droites et arcs de cercle
+  let x = 0, y = 0, h = 0;
+  const px = [0], py = [0];
+  const corners = [];
+  const marks = [];
+  const drsRaw = [];
+  for (const seg of circuit.segments) {
+    const a = px.length - 1;
+    if (seg[0] === "S") {
+      const len = seg[2] * PX_PER_M;
+      const n = Math.max(1, Math.round(len / DS));
+      for (let k = 0; k < n; k++) {
+        x += Math.cos(h) * len / n;
+        y += Math.sin(h) * len / n;
+        px.push(x); py.push(y);
+      }
+      if (seg[1] in circuit.straightNames) marks.push({ name: seg[1], i: Math.round((a + px.length - 1) / 2) });
+      if (circuit.drsStraights.includes(seg[1])) drsRaw.push([a + 6, px.length - 1 - 6]);
+    } else {
+      const R = seg[2] * PX_PER_M;
+      const th = seg[3] * Math.PI / 180;
+      const n = Math.max(2, Math.round(Math.abs(th) * R / DS));
+      const d = th / n;
+      const chord = 2 * R * Math.sin(Math.abs(d) / 2);
+      for (let k = 0; k < n; k++) {
+        const hm = h + d / 2;
+        x += chord * Math.cos(hm);
+        y += chord * Math.sin(hm);
+        h += d;
+        px.push(x); py.push(y);
+      }
+      corners.push({ name: seg[1], i: Math.round((a + px.length - 1) / 2), turn: Math.sign(th), r: R });
+    }
+  }
+
+  // 2) Fermeture de la boucle (on répartit l'erreur résiduelle)
+  const ex = px.pop(), ey = py.pop();
+  const N = px.length;
+  for (let i = 0; i < N; i++) { px[i] -= ex * i / N; py[i] -= ey * i / N; }
+
+  // 3) Lissage (courbure progressive, comme une vraie piste)
+  let ax = px, ay = py;
+  for (let pass = 0; pass < 8; pass++) {
+    const bx = new Array(N), by = new Array(N);
+    for (let i = 0; i < N; i++) {
+      const p = (i - 1 + N) % N, q = (i + 1) % N;
+      bx[i] = 0.25 * ax[p] + 0.5 * ax[i] + 0.25 * ax[q];
+      by[i] = 0.25 * ay[p] + 0.5 * ay[i] + 0.25 * ay[q];
+    }
+    ax = bx; ay = by;
+  }
+
+  // 4) Placement dans le monde
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (let i = 0; i < N; i++) {
+    minX = Math.min(minX, ax[i]); maxX = Math.max(maxX, ax[i]);
+    minY = Math.min(minY, ay[i]); maxY = Math.max(maxY, ay[i]);
+  }
+  const X = new Float64Array(N), Y = new Float64Array(N);
+  for (let i = 0; i < N; i++) { X[i] = ax[i] - minX + WORLD_MARGIN; Y[i] = ay[i] - minY + WORLD_MARGIN; }
+  const W = maxX - minX + 2 * WORLD_MARGIN;
+  const H = maxY - minY + 2 * WORLD_MARGIN;
+
+  // 5) Repères locaux : tangente, normale (à droite), distance parcourue, courbure
+  const tx = new Float64Array(N), ty = new Float64Array(N), nx = new Float64Array(N), ny = new Float64Array(N);
+  const s = new Float64Array(N);
+  let length = 0;
+  for (let i = 0; i < N; i++) {
+    const p = (i - 1 + N) % N, q = (i + 1) % N;
+    let dx = X[q] - X[p], dy = Y[q] - Y[p];
+    const l = Math.hypot(dx, dy) || 1;
+    tx[i] = dx / l; ty[i] = dy / l;
+    nx[i] = -ty[i]; ny[i] = tx[i];
+    s[i] = length;
+    length += Math.hypot(X[q] - X[i], Y[q] - Y[i]);
+  }
+  const kRaw = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    const p = (i - 1 + N) % N, q = (i + 1) % N;
+    const a1 = Math.atan2(ty[p], tx[p]), a2 = Math.atan2(ty[q], tx[q]);
+    const da = Math.atan2(Math.sin(a2 - a1), Math.cos(a2 - a1));
+    kRaw[i] = da / (Math.hypot(X[q] - X[p], Y[q] - Y[p]) || 1);
+  }
+  const k = smoothLoop(kRaw, 4);
+
+  // 6) Zones : asphalte / vibreur / gravier / herbe / mur (plus large dans les virages serrés)
+  const cfRaw = new Float64Array(N);
+  for (let i = 0; i < N; i++) cfRaw[i] = Math.min(1, Math.max(0, (Math.abs(k[i]) - 0.0010) / 0.0012));
+  const cf = smoothLoop(cfRaw, 25);
+  const e1 = new Float64Array(N), e2 = new Float64Array(N), e3 = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    e1[i] = TRACK_HALF_W + 7 * cf[i];
+    e2[i] = e1[i] + 32 * cf[i];
+    e3[i] = e2[i] + 52 - 14 * cf[i];
+  }
+
+  // 7) Grille de recherche rapide
+  const grid = new Map();
+  for (let i = 0; i < N; i++) {
+    const key = (Math.floor(X[i] / CELL) + 64) * 8192 + (Math.floor(Y[i] / CELL) + 64);
+    let arr = grid.get(key);
+    if (!arr) { arr = []; grid.set(key, arr); }
+    arr.push(i);
+  }
+
+  track = { N, x: X, y: Y, tx, ty, nx, ny, s, k, cf, e1, e2, e3, grid, length, W, H, corners, marks, gates: [], drsZones: OPT.drs ? drsRaw.map(([a, b]) => [a, Math.min(b, N - 1)]) : [], lights: [] };
+  for (let i = 0; i < N; i += 60) track.lights.push({ x: X[i], y: Y[i] });
+
+  // Voie des stands (côté intérieur de la ligne droite des stands) et emplacements
+  const sRel = new Float64Array(N);
+  const pitIdx = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    sRel[i] = s[i] > length * 0.5 ? s[i] - length : s[i];
+    if (sRel[i] >= PIT_S0 && sRel[i] <= PIT_S1) pitIdx[i] = 1;
+  }
+  track.sRel = sRel;
+  track.pitIdx = pitIdx;
+  track.bays = [];
+  for (let kb = 0; kb < 12; kb++) {
+    const sb = PIT_BAY0 + kb * PIT_BAY_GAP;
+    let ib = 0, bd = Infinity;
+    for (let m = 0; m < N; m++) { const d = Math.abs(sRel[m] - sb); if (d < bd) { bd = d; ib = m; } }
+    track.bays.push({
+      i: ib, sRel: sb,
+      x: X[ib] + nx[ib] * (TRACK_HALF_W + 20), y: Y[ib] + ny[ib] * (TRACK_HALF_W + 20),
+      angle: Math.atan2(ty[ib], tx[ib])
+    });
+  }
+
+  // 8) Portes des secteurs (ligne d'arrivée = porte 2)
+  const idxAt = (frac) => { let i = 0; while (i < N - 1 && s[i] < length * frac) i++; return i; };
+  const sf = circuit.sectors || [0.34, 0.68];
+  track.gates = [idxAt(sf[0]), idxAt(sf[1]), 0].map((i) => ({
+    x: X[i], y: Y[i], tx: tx[i], ty: ty[i], nx: nx[i], ny: ny[i], hw: e3[i], i
+  }));
+
+  buildSpeedProfile();
+  return track;
+}
+
+// Vitesse conseillée pour le bot en chaque point (freinage et accélération réalistes)
+let speedProfile = null;
+function buildSpeedProfile() {
+  const N = track.N;
+  const prof = new Float64Array(N);
+  const mu = 0.92 * (weather === "rain" ? WET_GRIP : 1), vTop = 5.0;
+  for (let i = 0; i < N; i++) {
+    const denom = Math.abs(track.k[i]) - mu * DOWNFORCE;
+    const v = denom <= 1e-6 ? vTop : Math.sqrt(mu * GRIP_BASE / denom);
+    prof[i] = Math.min(vTop, Math.max(0.7, v));
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = N - 1; i >= 0; i--) {
+      const j = (i + 1) % N;
+      prof[i] = Math.min(prof[i], Math.sqrt(prof[j] * prof[j] + 2 * (weather === "rain" ? 0.022 : 0.032) * DS));
+    }
+  }
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < N; i++) {
+      const j = (i - 1 + N) % N;
+      prof[i] = Math.min(prof[i], Math.sqrt(prof[j] * prof[j] + 2 * 0.007 * DS));
+    }
+  }
+  speedProfile = prof;
+}
+
+/* ---------- Recherche du point de piste le plus proche ---------- */
+const LOC = { i: -1, d: 0, dist: 1e9, zone: 4 };
+const SURFACES = [
+  { grip: 1.0, drag: 1.0 },       // 0 asphalte
+  { grip: 0.93, drag: 0.9995 },   // 1 vibreur
+  { grip: 0.40, drag: 0.990 },    // 2 gravier (freine fort)
+  { grip: 0.55, drag: 0.997 },    // 3 herbe
+  { grip: 0.50, drag: 0.990 }     // 4 hors zone
+];
+
+function locate(x, y) {
+  const gx = Math.floor(x / CELL), gy = Math.floor(y / CELL);
+  let best = -1, bd = 1e18;
+  for (let a = -1; a <= 1; a++) {
+    for (let b = -1; b <= 1; b++) {
+      const arr = track.grid.get((gx + a + 64) * 8192 + (gy + b + 64));
+      if (!arr) continue;
+      for (let m = 0; m < arr.length; m++) {
+        const i = arr[m];
+        const dx = x - track.x[i], dy = y - track.y[i];
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bd) { bd = d2; best = i; }
+      }
+    }
+  }
+  LOC.i = best;
+  LOC.pit = false;
+  if (best < 0) { LOC.zone = 4; LOC.d = 1e9; LOC.dist = 1e9; return LOC; }
+  const dist = Math.sqrt(bd);
+  LOC.dist = dist;
+  LOC.d = (x - track.x[best]) * track.nx[best] + (y - track.y[best]) * track.ny[best];
+  LOC.zone = dist <= TRACK_HALF_W ? 0 : dist <= track.e1[best] ? 1 : dist <= track.e2[best] ? 2 : dist <= track.e3[best] - 5 ? 3 : 4;
+  if (OPT.tyres && track.pitIdx[best] && LOC.d > 0 && dist > TRACK_HALF_W && dist <= TRACK_HALF_W + PIT_W) { LOC.zone = 0; LOC.pit = true; }   // voie des stands = asphalte
+  return LOC;
+}
+
+/* ---------- Placement sur la grille ---------- */
+function gridSpot(sOff, lat) {
+  const target = track.length + sOff;
+  let i = 0;
+  while (i < track.N - 1 && track.s[i] < target) i++;
+  return {
+    x: track.x[i] + track.nx[i] * lat,
+    y: track.y[i] + track.ny[i] * lat,
+    angle: Math.atan2(track.ty[i], track.tx[i]),
+    i
+  };
+}
