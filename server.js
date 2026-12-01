@@ -51,7 +51,7 @@ const server = http.createServer((req, res) => {
 });
 
 /* ---------- Salons ---------- */
-const wss = new WebSocketServer({ server, maxPayload: 16384 });
+const wss = new WebSocketServer({ server, maxPayload: 65536 });
 const rooms = new Map();
 
 const send = (ws, o) => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
@@ -76,12 +76,13 @@ function cleanCfg(c) {
   const o = c.opts && typeof c.opts === "object" ? c.opts : {};
   const opts = {};
   for (const k of ["drs", "tyres", "penalties", "collisions"]) opts[k] = o[k] !== false;
-  const bots = parseInt(c.bots, 10);
+  const circuit = /^[a-z0-9_-]{1,32}$/i.test(String(c.circuit)) ? String(c.circuit) : "";   // circuit choisi par l'hôte
   return {
-    laps: Math.min(20, Math.max(1, parseInt(c.laps, 10) || 3)),
+    circuit,
+    laps: Math.min(99, Math.max(1, parseInt(c.laps, 10) || 3)),
     weather: ["day", "rain", "night"].includes(c.weather) ? c.weather : "day",
     opts,
-    bots: [0, 5, 10, 20].includes(bots) ? bots : 0,
+    bots: Math.min(100, Math.max(0, parseInt(c.bots, 10) || 0)),
     diff: ["easy", "normal", "hard"].includes(c.diff) ? c.diff : "normal"
   };
 }
@@ -168,7 +169,7 @@ function handle(ws, m) {
     case "bst": {                      // états des bots : seul l'hôte a le droit de les envoyer
       if (!room || !room.started || room.host !== ws.pid || !Array.isArray(m.b)) return;
       const rows = [];
-      for (const r of m.b.slice(0, 30)) {
+      for (const r of m.b.slice(0, 100)) {
         if (!Array.isArray(r) || r.length !== BOT_ROW_LEN) continue;
         rows.push(r.map((v, i) => (typeof v === "number" && isFinite(v) ? v : (i === 15 || i === 16 ? null : 0))));
       }

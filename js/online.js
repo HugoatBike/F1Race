@@ -122,11 +122,11 @@
       el.list.appendChild(li);
     });
     // seul l'hôte choisit les réglages de la course (y compris les bots)
-    const ctrl = [lapSelect, weatherSelect, botSelect, diffSelect, ...NET_SHARED.map((k) => $("#opt_" + k))];
+    const ctrl = [circuitSelect, lapSelect, weatherSelect, botSelect, diffSelect, $("#optAll"), $("#optNone"), ...NET_SHARED.map((k) => $("#opt_" + k))];
     for (const c of ctrl) if (c) c.disabled = !net.host;
     el.start.hidden = !net.host;
     let hint = net.host
-      ? "Tu es l'hôte : choisis les réglages ci-dessus (bots compris), puis lance la course quand tout le monde est là."
+      ? "Tu es l'hôte : choisis les réglages ci-dessus (circuit, tours, bots…), puis lance la course quand tout le monde est là."
       : "En attente de l'hôte… (les réglages sont ceux de l'hôte)";
     if (net.host && servedByHttp) hint += " Les autres peuvent ouvrir " + location.origin + " puis rejoindre le salon " + net.room + ".";
     el.hint.textContent = hint;
@@ -138,19 +138,21 @@
     const opts = {};
     for (const k of NET_SHARED) opts[k] = !!OPT[k];
     return {
-      laps: parseInt(lapSelect.value, 10) || 3, weather: weatherSelect.value, opts,
-      bots: parseInt(botSelect.value, 10) || 0, diff: diffSelect.value
+      circuit: circuitSelect.value, laps: readLaps(), weather: weatherSelect.value, opts,
+      bots: readBots(), diff: diffSelect.value
     };
   }
   function applyCfg(cfg) {
     if (!cfg) return;
     net.cfg = cfg;
+    if (cfg.circuit && CIRCUITS[cfg.circuit]) circuitSelect.value = cfg.circuit;   // circuit de l'hôte
     lapSelect.value = String(cfg.laps);
     weatherSelect.value = cfg.weather;
     if (cfg.bots !== undefined) botSelect.value = String(cfg.bots);
     if (cfg.diff) diffSelect.value = cfg.diff;
     for (const k of NET_SHARED) { const c = $("#opt_" + k); if (c && cfg.opts) c.checked = !!cfg.opts[k]; }
     syncOptionUI();
+    updateCircuitInfo();
     updateRecordInfo();
   }
   function sendCfg() { if (net.active && net.host && !net.racing) send({ t: "cfg", cfg: gatherCfg() }); }
@@ -257,7 +259,7 @@
         const b = bots[bi++];
         car = createPlayer(spot.x, spot.y, spot.angle, "img/car_2.png");
         car.human = false; car.isBot = true; car.netId = b.netId; car.skill = b.skill;
-        car.name = b.name; car.color = b.color; car.bay = k;
+        car.name = b.name; car.color = b.color; car.bay = k % 12;
         car.bot = net.host;                                // seul l'hôte fait rouler les bots
         car.remote = !net.host;                            // les autres PC reçoivent leur position
         if (net.host) {
@@ -485,7 +487,7 @@
   window.addEventListener("keyup", (e) => { if (net.racing && ARROW_ALIAS[e.code]) keys[ARROW_ALIAS[e.code]] = false; });
 
   // Taper dans un champ texte ne doit pas déclencher les raccourcis du jeu (P, M, espace...)
-  for (const input of [el.name, el.server, el.room]) {
+  for (const input of [el.name, el.server, el.room, botSelect, lapSelect]) {
     for (const type of ["keydown", "keyup"]) input.addEventListener(type, (e) => e.stopPropagation());
   }
 
@@ -499,8 +501,9 @@
   });
 
   // L'hôte renvoie ses réglages dès qu'il les change
-  for (const c of [lapSelect, weatherSelect, botSelect, diffSelect, ...NET_SHARED.map((k) => $("#opt_" + k))]) {
+  for (const c of [circuitSelect, lapSelect, weatherSelect, botSelect, diffSelect, ...NET_SHARED.map((k) => $("#opt_" + k))]) {
     if (c) c.addEventListener("change", sendCfg);
+    if (c === lapSelect || c === botSelect) c.addEventListener("input", sendCfg);
   }
   // "Tout activer / désactiver" : l'hôte partage le résultat, les autres reprennent les réglages de l'hôte
   for (const sel of ["#optAll", "#optNone"]) {
