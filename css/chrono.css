@@ -1,0 +1,26 @@
+/* ---------- Mode Chrono ---------- */
+#menu #chronoBtn { background: #d62828; }
+#menu #chronoBtn:hover { background: #ee3b3b; }
+
+/* Panneau en jeu */
+#chronoBar .pos.ok { background: var(--pb); }
+#chronoBar .pos.bad { background: #ff4d4d; color: #fff; }
+#chronoBar .tip { margin: 8px 0 0; font-size: 0.8em; color: var(--muted); line-height: 1.4; }
+
+/* Tableaux de classement (menu + fin de session) */
+.lbTable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.lbTable th, .lbTable td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+.lbTable th:nth-child(-n+2), .lbTable td:nth-child(-n+2) { text-align: left; }
+.lbTable th { color: var(--muted); font-weight: 400; }
+.lbTable tr.me td { background: rgba(255, 255, 255, 0.1); font-weight: 700; }
+#chronoBoard { margin-top: 6px; }
+
+/* Fin de session */
+#results .help { color: var(--muted); font-size: 14px; margin: 6px 0 12px; min-height: 1.2em; }
+.chSubmit { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 6px 0; flex-wrap: wrap; }
+.chSubmit input {
+  background: #2a2d34; color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; padding: 11px 12px; font-size: 16px; width: 170px;
+}
+.chSubmit input:focus-visible { outline: 2px solid var(--done); outline-offset: 1px; }
+.chSubmit .btn:disabled, .chSubmit input:disabled { opacity: 0.5; cursor: not-allowed; }

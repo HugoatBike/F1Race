@@ -32,8 +32,69 @@ const TYPES = {
   ".json": "application/json"
 };
 const PUBLIC = new Set(["index.html", "css", "js", "img"]);   // rien d'autre n'est servi (ni server.js, ni node_modules)
+/* ---------- Classement chrono ---------- */
+const LB_FILE = path.join(ROOT, "leaderboard.json");
+const LB_MAX = 50;                               // entrées gardées par circuit/ambiance
+const LB_MIN_TIME = 15000, LB_MAX_TIME = 600000; // temps plausibles (ms)
+let leaderboard = {};
+try { leaderboard = JSON.parse(fs.readFileSync(LB_FILE, "utf8")); } catch (e) { leaderboard = {}; }
+let lbTimer = null;
+function saveLeaderboard() {
+  clearTimeout(lbTimer);
+  lbTimer = setTimeout(() => {
+    const tmp = LB_FILE + ".tmp";
+    fs.writeFile(tmp, JSON.stringify(leaderboard), (err) => { if (!err) fs.rename(tmp, LB_FILE, () => {}); });
+  }, 500);
+}
+function lbKeyOf(c, w) {
+  c = String(c || ""); w = String(w || "");
+  return /^[a-z0-9_-]{1,32}$/i.test(c) && ["day", "rain", "night"].includes(w) ? c.toLowerCase() + ":" + w : null;
+}
+function cleanNameLb(n) { return String(n || "").replace(/[^\wÀ-ÿ \-]/g, "").trim().slice(0, 12) || "Joueur"; }
+
+function leaderboardApi(req, res) {
+  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
+  const json = (code, o) => {
+    res.writeHead(code, { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(JSON.stringify(o));
+  };
+  if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
+  if (req.method === "GET") {
+    let q;
+    try { q = new URL(req.url, "http://x").searchParams; } catch (e) { return json(400, { error: "URL invalide" }); }
+    const key = lbKeyOf(q.get("circuit"), q.get("weather"));
+    if (!key) return json(400, { error: "Paramètres invalides" });
+    return json(200, { entries: (leaderboard[key] || []).slice(0, LB_MAX) });
+  }
+  if (req.method === "POST") {
+    let body = "";
+    req.on("data", (d) => { body += d; if (body.length > 2048) req.destroy(); });
+    req.on("end", () => {
+      let m;
+      try { m = JSON.parse(body); } catch (e) { return json(400, { error: "JSON invalide" }); }
+      const key = lbKeyOf(m && m.circuit, m && m.weather);
+      const time = Math.round(Number(m && m.time));
+      if (!key || !(time >= LB_MIN_TIME && time <= LB_MAX_TIME)) return json(400, { error: "Temps invalide" });
+      if (!leaderboard[key] && Object.keys(leaderboard).length >= 200) return json(400, { error: "Trop de classements" });
+      const name = cleanNameLb(m.name), low = name.toLowerCase();
+      const list = leaderboard[key] || (leaderboard[key] = []);
+      const mine = list.find((e) => e.name.toLowerCase() === low);
+      let improved = true;
+      if (mine) { if (time < mine.time) { mine.time = time; mine.date = Date.now(); } else improved = false; }
+      else list.push({ name, time, date: Date.now() });
+      list.sort((a, b) => a.time - b.time || a.date - b.date);
+      if (list.length > LB_MAX) list.length = LB_MAX;
+      const rank = list.findIndex((e) => e.name.toLowerCase() === low) + 1;   // 0 = hors du top 50
+      saveLeaderboard();
+      json(200, { ok: true, improved, rank, entries: list });
+    });
+    return;
+  }
+  json(405, { error: "Méthode non autorisée" });
+}
 
 const server = http.createServer((req, res) => {
+  if (req.url.startsWith("/api/leaderboard")) return leaderboardApi(req, res);
   let rel;
   try { rel = decodeURIComponent(req.url.split("?")[0]); } catch (e) { res.writeHead(400); return res.end(); }
   if (rel === "/") rel = "/index.html";

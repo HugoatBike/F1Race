@@ -103,7 +103,7 @@
   }
 
   function showLobby() {
-    for (const sel of ["#onePlayer", "#twoPlayers", "#onlineBox"]) { const e = $(sel); if (e) e.hidden = true; }
+    for (const sel of ["#onePlayer", "#twoPlayers", "#onlineBox", "#chronoBox", "#chronoBtn"]) { const e = $(sel); if (e) e.hidden = true; }
     // les réglages des bots (nombre, niveau) restent visibles : seul l'hôte peut les modifier
     menuError.hidden = true;
     el.lobby.hidden = false;
