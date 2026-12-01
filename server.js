@@ -144,7 +144,8 @@ function cleanCfg(c) {
     weather: ["day", "rain", "night"].includes(c.weather) ? c.weather : "day",
     opts,
     bots: Math.min(100, Math.max(0, parseInt(c.bots, 10) || 0)),
-    diff: ["easy", "normal", "hard"].includes(c.diff) ? c.diff : "normal"
+    // niveau des bots : 50 à 150 (anciennes valeurs easy/normal/hard converties)
+    diff: { easy: 70, normal: 100, hard: 125 }[c.diff] || Math.min(150, Math.max(50, parseInt(c.diff, 10) || 100))
   };
 }
 

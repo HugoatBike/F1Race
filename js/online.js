@@ -140,7 +140,7 @@
     for (const k of NET_SHARED) opts[k] = !!OPT[k];
     return {
       circuit: selectedCircuitId(), laps: readLaps(), weather: weatherSelect.value, opts,
-      bots: readBots(), diff: diffSelect.value
+      bots: readBots(), diff: readDiff()
     };
   }
   function applyCfg(cfg) {
@@ -153,7 +153,7 @@
     lapSelect.value = String(cfg.laps);
     weatherSelect.value = cfg.weather;
     if (cfg.bots !== undefined) botSelect.value = String(cfg.bots);
-    if (cfg.diff) diffSelect.value = cfg.diff;
+    if (cfg.diff !== undefined) { diffSelect.value = botLevelOf(cfg.diff); updateDiffInfo(); }
     for (const k of NET_SHARED) { const c = $("#opt_" + k); if (c && cfg.opts) c.checked = !!cfg.opts[k]; }
     syncOptionUI();
     updateCircuitInfo();
@@ -231,7 +231,7 @@
      Voitures distantes et bots
      --------------------------------------------------------- */
   // Liste des bots, identique sur tous les PC (même graine) : nom, couleur, niveau
-  function botRoster(n, seed) {
+  function botRoster(n, seed, spread) {
     const rnd = mulberry(seed || 1);
     const names = BOT_NAMES.slice();
     for (let i = names.length - 1; i > 0; i--) {
@@ -240,7 +240,7 @@
     }
     const list = [];
     for (let i = 0; i < n; i++) {
-      const skill = clamp(1 - 0.75 * (n > 1 ? i / (n - 1) : 0) + (rnd() - 0.5) * 0.12, 0.1, 1);
+      const skill = clamp(1 - spread * (n > 1 ? i / (n - 1) : 0) + (rnd() - 0.5) * 0.12, 0.1, 1);
       list.push({ skill, name: names[i % names.length].slice(0, 3).toUpperCase(), color: BOT_COLORS[i % BOT_COLORS.length], key: skill + (rnd() - 0.5) * 0.1 });
     }
     list.sort((a, b) => b.key - a.key);
@@ -251,8 +251,8 @@
   function createOnlineField() {
     cars = []; humans = [];
     const order = net.order.filter((id) => !net.gone.has(id));
-    const bots = botRoster((net.cfg && net.cfg.bots) || 0, net.seed);
-    const diff = DIFFICULTY[net.cfg && net.cfg.diff] || DIFFICULTY.normal;
+    const diff = difficultyFor(net.cfg && net.cfg.diff);
+    const bots = botRoster((net.cfg && net.cfg.bots) || 0, net.seed, diff.spread);
     const humanPos = Math.min(HUMAN_GRID_POS, bots.length);       // les humains partent en milieu de grille
     const total = order.length + bots.length;
     let hi = 0, bi = 0;
@@ -324,7 +324,7 @@
 
   // L'hôte est parti : le nouvel hôte reprend la conduite des bots à l'endroit où ils sont
   function takeOverBots() {
-    const diff = DIFFICULTY[net.cfg && net.cfg.diff] || DIFFICULTY.normal;
+    const diff = difficultyFor(net.cfg && net.cfg.diff);
     for (const c of cars) {
       if (!c.isBot || !c.remote) continue;
       c.remote = false; c.bot = true;
@@ -518,7 +518,7 @@
   // L'hôte renvoie ses réglages dès qu'il les change
   for (const c of [circuitSelect, lapSelect, weatherSelect, botSelect, diffSelect, ...NET_SHARED.map((k) => $("#opt_" + k))]) {
     if (c) c.addEventListener("change", sendCfg);
-    if (c === lapSelect || c === botSelect) c.addEventListener("input", sendCfg);
+    if (c === lapSelect || c === botSelect || c === diffSelect) c.addEventListener("input", sendCfg);
   }
   // "Tout activer / désactiver" : l'hôte partage le résultat, les autres reprennent les réglages de l'hôte
   for (const sel of ["#optAll", "#optNone"]) {

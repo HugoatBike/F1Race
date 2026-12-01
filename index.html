@@ -65,13 +65,10 @@
       <label for="botSelect">Adversaires (bots)</label>
       <input type="number" id="botSelect" min="0" max="100" step="1" value="10" inputmode="numeric" />
     </div>
-    <div class="lapPicker">
-      <label for="diffSelect">Niveau des bots</label>
-      <select id="diffSelect">
-        <option value="easy">Facile</option>
-        <option value="normal" selected>Normal</option>
-        <option value="hard">Difficile</option>
-      </select>
+    <div class="lapPicker levelPicker">
+      <label for="diffSelect">Niveau des bots <output id="diffValue">100</output></label>
+      <input type="range" id="diffSelect" min="50" max="150" step="5" value="100" />
+      <small id="diffInfo">Normal : bon rythme, quelques erreurs</small>
     </div>
     <div class="lapPicker">
       <label for="tyreSelect">Pneus de départ</label>

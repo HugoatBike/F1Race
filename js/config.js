@@ -67,11 +67,32 @@ const WORLD_MARGIN = 420;
 const BOT_NAMES = ["Verstappen", "Leclerc", "Hamilton", "Norris", "Piastri", "Russell", "Antonelli", "Alonso", "Stroll", "Gasly", "Colapinto", "Sainz", "Albon", "Hulkenberg", "Bortoleto", "Ocon", "Bearman", "Hadjar", "Lawson", "Perez"];
 const BOT_COLORS = ["#200be4", "#d61010", "#d61010", "#e68a22", "#15d6dd", "#15d6dd", "#0e8855", "#116bbe", "#dfdfdf", "#5b7e16", "#504b4d", "#b08968"];
 const HUMAN_GRID_POS = 6;       // les humains partent en milieu de grille (pour avoir des dépassements à faire)
-const DIFFICULTY = {
-  easy: { pace: 0.94, mistake: 0.10 },
-  normal: { pace: 1.0, mistake: 0.07 },
-  hard: { pace: 1.025, mistake: 0.04 }
-};
+// Niveau des bots : jauge de 50 à 150 (100 = normal). Anciennes valeurs (easy/normal/hard) converties.
+const BOT_LEVEL_MIN = 50, BOT_LEVEL_MAX = 150, BOT_LEVEL_DEFAULT = 100;
+const OLD_LEVELS = { easy: 70, normal: 100, hard: 125 };
+function botLevelOf(v) {
+  if (OLD_LEVELS[v] !== undefined) return OLD_LEVELS[v];
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) ? Math.max(BOT_LEVEL_MIN, Math.min(BOT_LEVEL_MAX, n)) : BOT_LEVEL_DEFAULT;
+}
+// pace : vitesse visée (x profil de la piste, ~1,045 = à la limite d'adhérence)
+// mistake : risque d'erreur par virage · spread : écart de niveau entre le meilleur et le moins bon bot
+function difficultyFor(v) {
+  const t = (botLevelOf(v) - 100) / 50;            // -1 (50) … 0 (100) … +1 (150)
+  return t <= 0
+    ? { pace: 1 + 0.10 * t, mistake: 0.07 - 0.05 * t, spread: 0.75 - 0.10 * t }
+    : { pace: 1 + 0.045 * t, mistake: 0.07 - 0.065 * t, spread: 0.75 - 0.55 * t };
+}
+// Texte affiché sous la jauge
+function botLevelLabel(v) {
+  const l = botLevelOf(v);
+  if (l < 65) return "Débutant : bots lents et maladroits, idéal pour apprendre";
+  if (l < 85) return "Facile : bots prudents qui font souvent des erreurs";
+  if (l < 110) return "Normal : bon rythme, quelques erreurs";
+  if (l < 130) return "Difficile : rapides et rarement en faute";
+  if (l < 145) return "Expert : très rapides, presque aucune erreur";
+  return "Légende : tous les bots roulent à la limite, très compliqués à battre";
+}
 
 // --- Thème visuel par défaut (un circuit ne redéfinit que les couleurs qui changent : champ "theme") ---
 const DEFAULT_THEME = {

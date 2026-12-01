@@ -7,6 +7,15 @@
 
 /* ---------- Lecture des champs numériques du menu (valeur vide ou invalide corrigée) ---------- */
 function readBots() { return Math.max(0, Math.min(100, parseInt(botSelect.value, 10) || 0)); }   // 0 à 100 bots
+function readDiff() { return botLevelOf(diffSelect.value); }                                       // 50 à 150
+// Valeur + texte d'explication sous la jauge (couleur : vert -> rouge)
+function updateDiffInfo() {
+  const l = readDiff();
+  const v = document.querySelector("#diffValue"), info = document.querySelector("#diffInfo");
+  if (v) v.textContent = l;
+  if (info) info.textContent = botLevelLabel(l);
+  (diffSelect.closest(".levelPicker") || diffSelect).style.setProperty("--lvl-hue", Math.round(120 - (l - BOT_LEVEL_MIN) * 1.2));
+}
 function readLaps() { return Math.max(1, Math.min(99, parseInt(lapSelect.value, 10) || 3)); }     // 1 à 99 tours
 
 /* ---------- Boucle principale à pas fixe ---------- */
@@ -73,7 +82,7 @@ async function startGame(count) {
 
   menu.hidden = true;
   gameBox.hidden = false;
-  createField(count, readBots(), diffSelect.value);
+  createField(count, readBots(), readDiff());
   const hud2 = document.querySelector("#hudP2");     // à récupérer AVANT buildHud (qui renomme l'identifiant)
   buildHud("p1", "P1");
   if (!botEnabled) buildHud("p2", "P2");
@@ -101,12 +110,12 @@ async function startGame(count) {
 }
 
 // Crée la grille de départ : bots (du plus rapide au plus lent) + pilote(s) humain(s) en milieu de grille
-function createField(nHumans, nBots, diffKey) {
-  const diff = DIFFICULTY[diffKey] || DIFFICULTY.normal;
+function createField(nHumans, nBots, level) {
+  const diff = difficultyFor(level);
   const names = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
   const bots = [];
   for (let i = 0; i < nBots; i++) {
-    const skill = clamp(1 - 0.75 * (nBots > 1 ? i / (nBots - 1) : 0) + (Math.random() - 0.5) * 0.12, 0.1, 1);
+    const skill = clamp(1 - diff.spread * (nBots > 1 ? i / (nBots - 1) : 0) + (Math.random() - 0.5) * 0.12, 0.1, 1);
     bots.push({ skill, name: names[i % names.length].slice(0, 3).toUpperCase(), color: BOT_COLORS[i % BOT_COLORS.length] });
   }
   bots.sort((a, b) => b.skill + (Math.random() - 0.5) * 0.1 - a.skill);       // qualifications : un peu de hasard
@@ -199,7 +208,7 @@ function loadSettings() {
   const st = storeGet(SETTINGS_KEY, null);
   if (st) {
     for (const [el, k] of [[circuitSelect, "circuit"], [lapSelect, "laps"], [weatherSelect, "weather"], [botSelect, "bots"], [diffSelect, "diff"], [tyreSelect, "tyre"]]) {
-      if (el && st[k] !== undefined) el.value = st[k];
+      if (el && st[k] !== undefined) el.value = k === "diff" ? botLevelOf(st[k]) : st[k];
     }
   }
   if (st && st.opts) {
@@ -209,6 +218,7 @@ function loadSettings() {
     }
   }
   syncOptionUI();
+  updateDiffInfo();
   if (circuitSelect) circuitSelect.value = selectedCircuitId();   // circuit mémorisé inconnu -> circuit par défaut
   lapSelect.value = readLaps();
   botSelect.value = readBots();
@@ -234,7 +244,7 @@ function syncOptionUI() {
 }
 
 function saveSettings() {
-  storeSet(SETTINGS_KEY, { circuit: circuitSelect.value, laps: readLaps(), weather: weatherSelect.value, bots: readBots(), diff: diffSelect.value, tyre: tyreSelect ? tyreSelect.value : "1", opts: (readOptions(), { ...OPT }) });
+  storeSet(SETTINGS_KEY, { circuit: circuitSelect.value, laps: readLaps(), weather: weatherSelect.value, bots: readBots(), diff: readDiff(), tyre: tyreSelect ? tyreSelect.value : "1", opts: (readOptions(), { ...OPT }) });
 }
 
 // Recommencer la course (mêmes réglages) : on recharge la page et on relance automatiquement
@@ -256,6 +266,7 @@ function restartRace() {
   on("#restartBtn", restartRace);
   if (lapSelect) lapSelect.addEventListener("change", () => { lapSelect.value = readLaps(); });
   if (botSelect) botSelect.addEventListener("change", () => { botSelect.value = readBots(); });
+  if (diffSelect) diffSelect.addEventListener("input", updateDiffInfo);
   on("#menuBtn", () => location.reload());
   if (weatherSelect) weatherSelect.addEventListener("change", updateRecordInfo);
   if (circuitSelect) circuitSelect.addEventListener("change", () => { updateCircuitInfo(); updateRecordInfo(); });
