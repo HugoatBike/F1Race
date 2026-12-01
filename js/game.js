@@ -177,7 +177,7 @@ function createField(nHumans, nBots, level) {
       car.human = false; car.bot = true;
       car.name = b.name; car.color = b.color;
       car.brain = makeBotBrain(b.skill, diff);
-      { const r = Math.random(); car.comp = r < 0.35 ? 0 : r < 0.8 ? 1 : 2; car.nextComp = car.comp === 0 ? 2 : car.comp === 2 ? 1 : 0; }
+      planTyres(car, true);                        // stratégie : pneu de départ + arrêts prévus (ai.js)
     }
     car.ti = spot.i;
     car.bay = k % 12;                              // emplacement dans les stands (12 emplacements, partagés au-delà)

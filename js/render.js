@@ -6,12 +6,14 @@
    ========================================================= */
 function drawCar(player, alpha) {
   const img = player.sprite || player.img;
-  if (!img || !img.width) return;
+  if (!img || !img.width || player.gone) return;
   const x = player.px + (player.x - player.px) * alpha;
   const y = player.py + (player.y - player.py) * alpha;
   const a = player.pa + (player.angle - player.pa) * alpha;
+  const fade = fadeOf(player);                       // voiture arrivée qui s'efface
 
   ctx.save();
+  ctx.globalAlpha = fade;
   ctx.translate(x, y);
   ctx.rotate(a);
   const w = CAR_LENGTH;
@@ -21,10 +23,13 @@ function drawCar(player, alpha) {
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
   ctx.restore();
 
+  ctx.save();
+  ctx.globalAlpha = fade;
   ctx.fillStyle = player.color;
   ctx.font = player.human ? "bold 11px Arial" : "bold 9px Arial";
   ctx.textAlign = "center";
   ctx.fillText(player.name, x, y - 14);
+  ctx.restore();
 }
 
 // Livrée d'un bot : on teinte la voiture de base avec la couleur du pilote
@@ -102,6 +107,7 @@ function drawParticles() {
 function drawEmissive(alpha, x0, y0, x1, y1) {
   ctx.globalCompositeOperation = "lighter";
   for (const p of cars) {
+    if (p.gone) continue;
     const x = p.px + (p.x - p.px) * alpha, y = p.py + (p.y - p.py) * alpha;
     if (x < x0 || x > x1 || y < y0 || y > y1) continue;
     const a = p.pa + (p.angle - p.pa) * alpha;
@@ -153,6 +159,7 @@ function drawNight(v, cx, cy, zoom, alpha, shx, shy) {
     n.fillRect(s[0] - r, s[1] - r, 2 * r, 2 * r);
   }
   for (const p of cars) {
+    if (p.gone) continue;
     const s = toS(p.px + (p.x - p.px) * alpha, p.py + (p.y - p.py) * alpha);
     if (s[0] < -350 || s[0] > v.w + 350 || s[1] < -350 || s[1] > v.h + 350) continue;
     const a = p.pa + (p.angle - p.pa) * alpha;
@@ -297,7 +304,7 @@ function drawMinimap() {
     ctx.arc(mx + miniInfo.ox + p.x * miniInfo.scale, my + miniInfo.oy + p.y * miniInfo.scale, r, 0, Math.PI * 2);
     ctx.fill();
   };
-  for (const c of cars) if (c.bot) dot(c, c.color, 2.5);
+  for (const c of cars) if (c.bot && !c.gone) dot(c, c.color, 2.5);
   for (const c of cars) if (c.human) dot(c, c.color, 4.5);
 }
 

@@ -185,7 +185,7 @@ const Sound = {
     // Une voix pour chaque humain, les autres voix pour les voitures les plus proches de P1
     const targets = [player1];
     if (player2) targets.push(player2);
-    const rest = cars.filter((c) => !targets.includes(c))
+    const rest = cars.filter((c) => !targets.includes(c) && !c.gone)
       .sort((a, b) => Math.hypot(a.x - player1.x, a.y - player1.y) - Math.hypot(b.x - player1.x, b.y - player1.y));
     while (targets.length < this.voices.length && rest.length) targets.push(rest.shift());
     for (let i = 0; i < this.voices.length; i++) {

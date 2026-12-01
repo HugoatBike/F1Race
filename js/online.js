@@ -282,9 +282,7 @@
         car.remote = !net.host;                            // les autres PC reçoivent leur position
         if (net.host) {
           car.brain = makeBotBrain(b.skill, diff);
-          const r = Math.random();
-          car.comp = r < 0.35 ? 0 : r < 0.8 ? 1 : 2;
-          car.nextComp = car.comp === 0 ? 2 : car.comp === 2 ? 1 : 0;
+          planTyres(car, true);                            // stratégie pneus (ai.js)
         } else {
           car.comp = car.nextComp = 1;
         }
@@ -334,8 +332,8 @@
       c.brain = makeBotBrain(c.skill, diff);
       c.px = c.x; c.py = c.y; c.pa = c.angle;
       c.lapStart = gameTime;
-      c.nextComp = c.comp === 0 ? 2 : c.comp === 2 ? 1 : 0;
       c.tyreGrip = COMPOUNDS[c.comp].grip;
+      planTyres(c, false);                                 // on reprend la stratégie avec les pneus actuels
     }
     toast("Tu es le nouvel hôte : tu fais rouler les bots", "info", 3000);
   }
@@ -489,7 +487,7 @@
     const mx = Math.round((canvas.width - miniInfo.MW) / 2);
     const my = canvas.height - miniInfo.MH - 8;
     for (const c of cars) {
-      if (!c.remote) continue;
+      if (!c.remote || c.gone) continue;
       ctx.fillStyle = c.color;
       ctx.beginPath();
       ctx.arc(mx + miniInfo.ox + c.x * miniInfo.scale, my + miniInfo.oy + c.y * miniInfo.scale, c.isBot ? 2.5 : 3.5, 0, Math.PI * 2);

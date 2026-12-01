@@ -223,8 +223,9 @@ function changeTyres(p) {
   if (p.human) {
     toast(`${p.name} · Pneus changés : ${COMPOUNDS[p.comp].name}`, "good", 2600);
     Sound.pitTone();
-  } else {
-    p.nextComp = p.comp === 0 ? 2 : p.comp === 2 ? 1 : (Math.random() < 0.5 ? 0 : 2);
+  } else if (p.brain) {
+    p.brain.lapWear0 = undefined;                    // tour avec arrêt : pas de mesure d'usure
+    planTyres(p, false);                             // nouveaux pneus : on revoit la suite de la stratégie
   }
   for (let k = 0; k < 10 && particles.length < 380; k++) {
     particles.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 2.5, vy: (Math.random() - 0.5) * 2.5, life: 1, size: 1.5, spark: true });
@@ -254,6 +255,7 @@ function carCollisions() {
   for (let a = 0; a < cars.length; a++) {
     for (let b = a + 1; b < cars.length; b++) {
       const A = cars[a], B = cars[b];
+      if (A.finished || B.finished) continue;                   // arrivée franchie : plus de collision
       const dx = B.x - A.x, dy = B.y - A.y;
       if (Math.abs(dx) > 20 || Math.abs(dy) > 20) continue;
       const dist = Math.hypot(dx, dy);

@@ -111,14 +111,31 @@ canvas { display: block; width: 100%; height: auto; background: #000; }
 .tyreRow .bar i.hot { background: #ff7a3d; }
 
 /* ---------- Classement en direct ---------- */
-.board { width: clamp(150px, 17%, 190px); padding: 8px 8px 6px; }
+.board { width: clamp(170px, 19%, 215px); padding: 8px 8px 6px; }
 .board h2 { margin: 0 0 6px; font-size: 1.05em; }
-.brow { display: grid; grid-template-columns: 1.4em 10px 1fr auto; gap: 6px; align-items: center; padding: 2px 4px; border-radius: 4px; font-size: 0.92em; }
+.brow { display: grid; grid-template-columns: 1.4em 10px 1fr auto auto; gap: 6px; align-items: center; padding: 2px 4px; border-radius: 4px; font-size: 0.92em; }
 .brow b { text-align: right; color: var(--muted); }
 .brow i { width: 10px; height: 10px; border-radius: 2px; display: block; }
 .brow em { font-style: normal; font: 0.9em "Courier New", monospace; color: var(--muted); }
 .brow.me { background: rgba(255, 255, 255, 0.14); font-weight: 700; }
 .brow.me em, .brow.me b { color: var(--text); }
+.brow.out { opacity: 0.6; }
+/* pneu dans le classement : anneau coloré qui se vide avec l'usure */
+.brow .tyre {
+  position: relative; width: 17px; height: 17px; border-radius: 50%; text-decoration: none;
+  display: grid; place-items: center; font: 700 9px Arial, sans-serif; color: #fff;
+  background:
+    radial-gradient(circle, #15171b 0 54%, transparent 56%),
+    conic-gradient(var(--tc) var(--life), rgba(255, 255, 255, 0.15) 0);
+}
+.brow .tyre small {
+  position: absolute; right: -5px; bottom: -4px; font: 700 8px Arial, sans-serif;
+  background: #2b2f36; color: #cfd3da; border-radius: 6px; padding: 0 2px; line-height: 10px;
+}
+.brow .tpit {
+  text-decoration: none; font: 700 8px Arial, sans-serif; color: #111; background: #ffd23f;
+  border-radius: 3px; padding: 2px 3px; letter-spacing: 0.5px;
+}
 
 /* ---------- Messages radio ---------- */
 #toasts {

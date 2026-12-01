@@ -32,15 +32,29 @@ function rankToasts() {
   }
 }
 
+/* ---------- Voitures arrivées : elles ralentissent, s'effacent puis disparaissent de la piste ----------
+   (elles restent dans le classement et les résultats ; ta propre voiture reste affichée) */
+const DESPAWN_DELAY = 2500, DESPAWN_FADE = 1000;
+function fadeOf(c) {
+  if (!c.finished || c.human || c.finishedAt === undefined) return 1;
+  return clamp(1 - (gameTime - c.finishedAt - DESPAWN_DELAY) / DESPAWN_FADE, 0, 1);
+}
+
 /* ---------- Un pas de simulation ---------- */
 function physicsStep() {
   gameTime += STEP * 1000;
   stepCount++;
 
-  for (const p of cars) { p.px = p.x; p.py = p.y; p.pa = p.angle; }
-  for (const p of cars) updateAero(p);
-
   for (const p of cars) {
+    if (p.finished && p.finishedAt === undefined) p.finishedAt = gameTime;
+    p.gone = fadeOf(p) <= 0;
+  }
+  const live = cars.filter((p) => !p.gone);
+
+  for (const p of live) { p.px = p.x; p.py = p.y; p.pa = p.angle; }
+  for (const p of live) updateAero(p);
+
+  for (const p of live) {
     if (p.bot) updatePlayer(p, botControls(p));
     else if (p === player1) updatePlayer(p, { forward: "keyw", backward: "keys", left: "keya", right: "keyd" }, 0);
     else updatePlayer(p, { forward: "arrowup", backward: "arrowdown", left: "arrowleft", right: "arrowright" }, 1);
@@ -48,10 +62,10 @@ function physicsStep() {
 
   carCollisions();
 
-  for (const p of cars) emitSkid(p);
+  for (const p of live) emitSkid(p);
   updateParticles();
 
-  for (const p of cars) {
+  for (const p of live) {
     updateGear(p);
     emitEffects(p);
     p.shake *= 0.9;
@@ -150,6 +164,7 @@ function handleSectors(player, prefix) {
     player.totalTime += lapTime;
     player.lapStart = gameTime;
     player.sectorTimes = [0, 0, 0];
+    if (player.brain) botLapDone(player);                // bots : mesure de l'usure + stratégie revue
 
     if (player.lap >= totalLaps) {
       player.finished = true;

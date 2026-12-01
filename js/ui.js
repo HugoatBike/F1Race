@@ -90,7 +90,18 @@ function renderBoard() {
       const gap = progress(standings[i - 1]) - progress(c);
       txt = gap > track.length ? `+${Math.floor(gap / track.length)}T` : `+${(gap / 210).toFixed(1)}`;
     }
-    return `<div class="brow${c.human ? " me" : ""}"><b>${i + 1}</b><i style="background:${c.color}"></i><span>${c.name}</span><em>${txt}</em></div>`;
+    // pneu monté : lettre + anneau de la couleur du pneu, qui se vide avec l'usure ; nombre d'arrêts
+    let tyre = "";
+    if (OPT.tyres) {
+      const cp = COMPOUNDS[c.comp] || COMPOUNDS[1];
+      const life = Math.round(100 * (1 - clamp(c.wear || 0, 0, 1)));
+      const letter = { S: "T", M: "M", H: "D" }[cp.id] || cp.id;
+      const stops = c.pitStops ? `<small>${c.pitStops}</small>` : "";
+      tyre = c.pitMode && !c.finished
+        ? `<u class="tpit">PIT</u>`
+        : `<u class="tyre" style="--tc:${cp.color};--life:${life}%" title="${cp.name} · usure ${100 - life} % · ${c.pitStops || 0} arrêt(s)">${letter}${stops}</u>`;
+    }
+    return `<div class="brow${c.human ? " me" : ""}${c.gone ? " out" : ""}"><b>${i + 1}</b><i style="background:${c.color}"></i><span>${c.name}</span>${tyre}<em>${txt}</em></div>`;
   }).join("");
   boardEl.innerHTML = `<h2>Classement</h2>${rows}`;
 }
