@@ -34,6 +34,13 @@
   background: #2a2d34; color: var(--text); border: 1px solid var(--line);
   border-radius: 6px; padding: 6px 10px; font-size: 15px;
 }
+.lapPicker input[type="number"] {
+  width: 90px; background: #2a2d34; color: var(--text); border: 1px solid var(--line);
+  border-radius: 6px; padding: 6px 10px; font-size: 15px; text-align: right;
+}
+.lapPicker input[type="number"]:disabled { opacity: 0.45; cursor: not-allowed; }
+.board { max-height: 60vh; overflow-y: auto; }
+#menu .optBtns button:disabled { opacity: 0.45; cursor: not-allowed; }
 #menu .help { font-size: 13px; line-height: 1.5; margin: 16px 0 0; }
 #menuError { color: #ff6b6b !important; }
 

@@ -5,6 +5,10 @@
    (à charger EN DERNIER : il lance l'initialisation du menu)
    ========================================================= */
 
+/* ---------- Lecture des champs numériques du menu (valeur vide ou invalide corrigée) ---------- */
+function readBots() { return Math.max(0, Math.min(100, parseInt(botSelect.value, 10) || 0)); }   // 0 à 100 bots
+function readLaps() { return Math.max(1, Math.min(99, parseInt(lapSelect.value, 10) || 3)); }     // 1 à 99 tours
+
 /* ---------- Boucle principale à pas fixe ---------- */
 function frame(ts) {
   loopID = requestAnimationFrame(frame);
@@ -35,12 +39,12 @@ function frame(ts) {
 async function startGame(count) {
   playerCount = count;
   botEnabled = count === 1;
-  totalLaps = parseInt(lapSelect.value, 10) || 3;
+  totalLaps = readLaps();
   weather = weatherSelect ? weatherSelect.value : "day";
   readOptions();
   applyCircuit(CIRCUITS[circuitSelect.value] || CIRCUITS[DEFAULT_CIRCUIT]);
   startTyre = tyreSelect ? parseInt(tyreSelect.value, 10) : 1;
-  timeTrial = OPT.ghost && count === 1 && parseInt(botSelect.value, 10) === 0;
+  timeTrial = OPT.ghost && count === 1 && readBots() === 0;
   saveSettings();
   Sound.allowed = OPT.sound;
   Sound.muted = !OPT.sound;
@@ -69,7 +73,7 @@ async function startGame(count) {
 
   menu.hidden = true;
   gameBox.hidden = false;
-  createField(count, parseInt(botSelect.value, 10), diffSelect.value);
+  createField(count, readBots(), diffSelect.value);
   const hud2 = document.querySelector("#hudP2");     // à récupérer AVANT buildHud (qui renomme l'identifiant)
   buildHud("p1", "P1");
   if (!botEnabled) buildHud("p2", "P2");
@@ -133,7 +137,7 @@ function createField(nHumans, nBots, diffKey) {
       { const r = Math.random(); car.comp = r < 0.35 ? 0 : r < 0.8 ? 1 : 2; car.nextComp = car.comp === 0 ? 2 : car.comp === 2 ? 1 : 0; }
     }
     car.ti = spot.i;
-    car.bay = k;                                   // emplacement dans les stands = place sur la grille
+    car.bay = k % 12;                              // emplacement dans les stands (12 emplacements, partagés au-delà)
     car.tyreGrip = COMPOUNDS[car.comp].grip;
     cars.push(car);
   }
@@ -201,6 +205,8 @@ function loadSettings() {
     }
   }
   syncOptionUI();
+  lapSelect.value = readLaps();
+  botSelect.value = readBots();
   records = storeGet(RECORDS_KEY, {});
   // anciens records (une clé par ambiance) -> records de Silverstone
   let migrated = false;
@@ -223,7 +229,7 @@ function syncOptionUI() {
 }
 
 function saveSettings() {
-  storeSet(SETTINGS_KEY, { circuit: circuitSelect.value, laps: lapSelect.value, weather: weatherSelect.value, bots: botSelect.value, diff: diffSelect.value, tyre: tyreSelect ? tyreSelect.value : "1", opts: (readOptions(), { ...OPT }) });
+  storeSet(SETTINGS_KEY, { circuit: circuitSelect.value, laps: readLaps(), weather: weatherSelect.value, bots: readBots(), diff: diffSelect.value, tyre: tyreSelect ? tyreSelect.value : "1", opts: (readOptions(), { ...OPT }) });
 }
 
 // Recommencer la course (mêmes réglages) : on recharge la page et on relance automatiquement
@@ -243,6 +249,8 @@ function restartRace() {
   on("#optNone", () => setAll(false));
   for (const k of Object.keys(OPT)) { const el = document.querySelector("#opt_" + k); if (el) el.addEventListener("change", syncOptionUI); }
   on("#restartBtn", restartRace);
+  if (lapSelect) lapSelect.addEventListener("change", () => { lapSelect.value = readLaps(); });
+  if (botSelect) botSelect.addEventListener("change", () => { botSelect.value = readBots(); });
   on("#menuBtn", () => location.reload());
   if (weatherSelect) weatherSelect.addEventListener("change", updateRecordInfo);
   if (circuitSelect) circuitSelect.addEventListener("change", () => { updateCircuitInfo(); updateRecordInfo(); });
