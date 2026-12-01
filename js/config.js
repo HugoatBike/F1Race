@@ -57,7 +57,7 @@ const SLIP_PEAK = 0.12;         // angle de dérive (rad) où le pneu donne son 
 const SLIDE_RATIO = 0.8;        // adhérence restante quand le pneu glisse franchement
 
 // --- Circuit ---
-const TRACK_HALF_W = 52;        // piste de ~18 m de large
+let TRACK_HALF_W = 52;          // demi-largeur de la piste (remplacée par circuit.halfWidth si défini)
 const DS = 6;                   // distance entre deux points de la ligne centrale
 const CH = 256;                 // taille d'un morceau pré-dessiné du circuit
 const CELL = 128;               // grille de recherche pour les collisions

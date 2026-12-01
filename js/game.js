@@ -42,7 +42,7 @@ async function startGame(count) {
   totalLaps = readLaps();
   weather = weatherSelect ? weatherSelect.value : "day";
   readOptions();
-  applyCircuit(CIRCUITS[circuitSelect.value] || CIRCUITS[DEFAULT_CIRCUIT]);
+  applyCircuit(CIRCUITS[selectedCircuitId()]);
   startTyre = tyreSelect ? parseInt(tyreSelect.value, 10) : 1;
   timeTrial = OPT.ghost && count === 1 && readBots() === 0;
   saveSettings();
@@ -180,8 +180,12 @@ function populateCircuits() {
   for (const c of Object.values(CIRCUITS)) circuitSelect.add(new Option(c.name, c.id));
   circuitSelect.value = DEFAULT_CIRCUIT;
 }
+// Identifiant du circuit réellement utilisé (le menu peut être vide si le circuit mémorisé n'existe plus)
+function selectedCircuitId() {
+  return circuitSelect && CIRCUITS[circuitSelect.value] ? circuitSelect.value : DEFAULT_CIRCUIT;
+}
 function updateCircuitInfo() {
-  const c = CIRCUITS[circuitSelect.value] || CIRCUITS[DEFAULT_CIRCUIT];
+  const c = CIRCUITS[selectedCircuitId()];
   if (circuitInfo && c) circuitInfo.textContent = `Circuit : ${c.name} (${c.length}, échelle réelle)`;
 }
 
@@ -205,6 +209,7 @@ function loadSettings() {
     }
   }
   syncOptionUI();
+  if (circuitSelect) circuitSelect.value = selectedCircuitId();   // circuit mémorisé inconnu -> circuit par défaut
   lapSelect.value = readLaps();
   botSelect.value = readBots();
   records = storeGet(RECORDS_KEY, {});

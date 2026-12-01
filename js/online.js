@@ -129,6 +129,7 @@
       ? "Tu es l'hôte : choisis les réglages ci-dessus (circuit, tours, bots…), puis lance la course quand tout le monde est là."
       : "En attente de l'hôte… (les réglages sont ceux de l'hôte)";
     if (net.host && servedByHttp) hint += " Les autres peuvent ouvrir " + location.origin + " puis rejoindre le salon " + net.room + ".";
+    if (!net.host && net.missingCircuit) hint = missingMsg(net.missingCircuit);
     el.hint.textContent = hint;
   }
 
@@ -138,14 +139,17 @@
     const opts = {};
     for (const k of NET_SHARED) opts[k] = !!OPT[k];
     return {
-      circuit: circuitSelect.value, laps: readLaps(), weather: weatherSelect.value, opts,
+      circuit: selectedCircuitId(), laps: readLaps(), weather: weatherSelect.value, opts,
       bots: readBots(), diff: diffSelect.value
     };
   }
   function applyCfg(cfg) {
     if (!cfg) return;
     net.cfg = cfg;
-    if (cfg.circuit && CIRCUITS[cfg.circuit]) circuitSelect.value = cfg.circuit;   // circuit de l'hôte
+    // circuit de l'hôte (vide = ancienne version de l'hôte, qui roule alors sur le circuit par défaut)
+    const cid = cfg.circuit || DEFAULT_CIRCUIT;
+    net.missingCircuit = CIRCUITS[cid] ? "" : cid;
+    circuitSelect.value = CIRCUITS[cid] ? cid : DEFAULT_CIRCUIT;
     lapSelect.value = String(cfg.laps);
     weatherSelect.value = cfg.weather;
     if (cfg.bots !== undefined) botSelect.value = String(cfg.bots);
@@ -154,7 +158,9 @@
     syncOptionUI();
     updateCircuitInfo();
     updateRecordInfo();
+    renderLobby();
   }
+  const missingMsg = (id) => `⚠️ L'hôte a choisi le circuit « ${id} » que ta version du jeu ne connaît pas : mets le jeu à jour (Ctrl+F5) avant de rejoindre.`;
   function sendCfg() { if (net.active && net.host && !net.racing) send({ t: "cfg", cfg: gatherCfg() }); }
 
   /* ---------------------------------------------------------
@@ -199,6 +205,15 @@
 
   function startOnline(m) {
     if (net.racing) return;
+    const cid = (m.cfg && m.cfg.circuit) || DEFAULT_CIRCUIT;
+    if (!CIRCUITS[cid]) {                                 // pas le même circuit que l'hôte : on ne part pas sur un autre tracé
+      const w = net.ws;
+      net.ws = null; net.active = false;
+      if (w) w.close();                                   // le serveur ne nous attend plus pour le départ
+      el.start.hidden = true;
+      el.hint.textContent = missingMsg(cid) + " Clique sur « Quitter le salon ».";
+      return;
+    }
     net.racing = true;
     net.order = m.order;
     net.seed = m.seed || 0;

@@ -9,12 +9,13 @@ function applyCircuit(c) {
   circuit = c;
   theme = { ...DEFAULT_THEME, ...(c.theme || {}) };
   patterns = null;                                   // textures recréées avec les couleurs du circuit
+  TRACK_HALF_W = c.halfWidth || 52;
   PIT_S0 = c.pit.s0; PIT_S1 = c.pit.s1; PIT_BAY0 = c.pit.bay0; PIT_BAY_GAP = c.pit.bayGap;
 }
 
 function buildTrack() {
   // 1) On "roule" le tracé : lignes droites et arcs de cercle
-  let x = 0, y = 0, h = 0;
+  let x = 0, y = 0, h = (circuit.heading || 0) * Math.PI / 180;   // cap initial (0 par défaut)
   const px = [0], py = [0];
   const corners = [];
   const marks = [];
@@ -44,9 +45,13 @@ function buildTrack() {
         h += d;
         px.push(x); py.push(y);
       }
+      if (circuit.drsStraights.includes(seg[1])) drsRaw.push([a + 6, px.length - 1 - 6]);   // zone DRS sur un grand arc
       corners.push({ name: seg[1], i: Math.round((a + px.length - 1) / 2), turn: Math.sign(th), r: R });
     }
   }
+
+  // zones DRS consécutives (droite + arc proches) fusionnées en une seule
+  for (let z = drsRaw.length - 1; z > 0; z--) if (drsRaw[z][0] - drsRaw[z - 1][1] <= 14) { drsRaw[z - 1][1] = drsRaw[z][1]; drsRaw.splice(z, 1); }
 
   // 2) Fermeture de la boucle (on répartit l'erreur résiduelle)
   const ex = px.pop(), ey = py.pop();
@@ -102,11 +107,12 @@ function buildTrack() {
   const cfRaw = new Float64Array(N);
   for (let i = 0; i < N; i++) cfRaw[i] = Math.min(1, Math.max(0, (Math.abs(k[i]) - 0.0010) / 0.0012));
   const cf = smoothLoop(cfRaw, 25);
+  const ro = circuit.runoff === undefined ? 1 : circuit.runoff;   // échelle des zones de dégagement (circuit urbain < 1)
   const e1 = new Float64Array(N), e2 = new Float64Array(N), e3 = new Float64Array(N);
   for (let i = 0; i < N; i++) {
-    e1[i] = TRACK_HALF_W + 7 * cf[i];
-    e2[i] = e1[i] + 32 * cf[i];
-    e3[i] = e2[i] + 52 - 14 * cf[i];
+    e1[i] = TRACK_HALF_W + 7 * cf[i] * ro;
+    e2[i] = e1[i] + 32 * cf[i] * ro;
+    e3[i] = e2[i] + (52 - 14 * cf[i]) * ro;
   }
 
   // 7) Grille de recherche rapide

@@ -145,8 +145,27 @@ function prepareTrackPaths() {
     const X = track.x[i] + track.nx[i] * o, Y = track.y[i] + track.ny[i] * o;
     if (m === i0) P.pits.moveTo(X, Y); else P.pits.lineTo(X, Y);
   }
+  // profondeur du bâtiment : 60 px par défaut ; avec pit.fit, on la réduit là où un autre tronçon de piste passe tout près
+  const depthAt = (i) => {
+    let o = track.e3[i] + 100;
+    if (!circuit.pit.fit) return o;
+    for (let t = track.e3[i] + 46; t < o; t += 4) {
+      const l = locate(track.x[i] + track.nx[i] * t, track.y[i] + track.ny[i] * t);
+      if (l.i >= 0) {
+        const di = Math.abs(l.i - i), cyc = Math.min(di, N - di);
+        if (cyc > 70 && l.dist < TRACK_HALF_W + 10) return t - 4;
+      }
+    }
+    return o;
+  };
+  const outer = [];
+  for (let m = i0; m <= i1; m++) outer.push(depthAt((m + N) % N));
+  for (let pass = 0; pass < 2; pass++) {            // lissage (minimum local) pour éviter les dents
+    const cp = outer.slice();
+    for (let k = 0; k < outer.length; k++) outer[k] = Math.min(cp[k], cp[Math.max(0, k - 3)], cp[Math.min(cp.length - 1, k + 3)]);
+  }
   for (let m = i1; m >= i0; m--) {
-    const i = (m + N) % N, o = track.e3[i] + 100;
+    const i = (m + N) % N, o = Math.max(track.e3[i] + 48, outer[m - i0]);
     P.pits.lineTo(track.x[i] + track.nx[i] * o, track.y[i] + track.ny[i] * o);
   }
   P.pits.closePath();
@@ -191,10 +210,12 @@ function prepareTrackPaths() {
   });
   P.pitEntry = laneIdx[0];
   trackPaths = P;
+  if (circuit.prepareDecor) circuit.prepareDecor(P);   // décor propre au circuit (ex. Monaco)
 }
 
 function drawTrackLayers(g) {
   const P = trackPaths;
+  if (circuit.decorBefore) circuit.decorBefore(g, P);
   // mur
   g.fillStyle = theme.wall; g.fill(P.wall, "evenodd");
   // herbe de dégagement
@@ -327,6 +348,7 @@ function renderChunk(cx, cy) {
   g.fillStyle = patternFor(g, "grass");
   g.fillRect(cx * CH - 1, cy * CH - 1, CH + 2, CH + 2);
   drawTrackLayers(g);
+  if (circuit.decorAfter) circuit.decorAfter(g, trackPaths);
   return c;
 }
 
@@ -334,7 +356,7 @@ function chunkKey(cx, cy) { return cx * 1000 + cy; }
 
 function chunkNearTrack(cx, cy) {
   const mx = cx * CH + CH / 2, my = cy * CH + CH / 2;
-  const lim = CH * 0.72 + 290;
+  const lim = CH * 0.72 + 290 + (circuit.chunkReach || 0);
   for (let i = 0; i < track.N; i += 4) {
     if (Math.abs(track.x[i] - mx) < lim && Math.abs(track.y[i] - my) < lim) {
       if (Math.hypot(track.x[i] - mx, track.y[i] - my) < lim) return true;
