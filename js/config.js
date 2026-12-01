@@ -77,11 +77,15 @@ function botLevelOf(v) {
 }
 // pace : vitesse visée (x profil de la piste, ~1,045 = à la limite d'adhérence)
 // mistake : risque d'erreur par virage · spread : écart de niveau entre le meilleur et le moins bon bot
+// perf : bonus d'adhérence et de moteur des bots (surtout vers 150) -> PERF_MAX à 150
+const PERF_MAX = 0.08;
+// attack (0 à 1, au-dessus de 100) : les bots exploitent toute la voiture (pleine accélération, freinage tardif,
+// vitesse de pointe, gaz francs, réflexes au départ)
 function difficultyFor(v) {
   const t = (botLevelOf(v) - 100) / 50;            // -1 (50) … 0 (100) … +1 (150)
   return t <= 0
-    ? { pace: 1 + 0.10 * t, mistake: 0.07 - 0.05 * t, spread: 0.75 - 0.10 * t }
-    : { pace: 1 + 0.045 * t, mistake: 0.07 - 0.065 * t, spread: 0.75 - 0.55 * t };
+    ? { pace: 1 + 0.10 * t, mistake: 0.07 - 0.05 * t, spread: 0.75 - 0.10 * t, attack: 0 }
+    : { pace: 1 + 0.045 * t, mistake: 0.07 * (1 - t), spread: 0.75 - 0.65 * t, attack: t, perf: 1 + PERF_MAX * t * t };
 }
 // Texte affiché sous la jauge
 function botLevelLabel(v) {

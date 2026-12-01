@@ -120,7 +120,9 @@ function broadcast(room, o, exceptId) {
   const s = JSON.stringify(o);
   for (const [id, c] of room.clients) if (id !== exceptId && c.readyState === 1) c.send(s);
 }
-const playersOf = (room) => [...room.clients].map(([id, c]) => ({ id, name: c.pname }));
+const playersOf = (room) => [...room.clients].map(([id, c]) => ({ id, name: c.pname, grid: c.grid || 0 }));
+// place de départ voulue par un joueur : 1 à 101, ou 0 = aléatoire
+const cleanGrid = (g) => Math.min(101, Math.max(0, parseInt(g, 10) || 0));
 const sendPlayers = (room) => broadcast(room, { t: "players", players: playersOf(room), host: room.host });
 
 function cleanName(n) {
@@ -196,12 +198,16 @@ function handle(ws, m) {
       ws.room = r;
       ws.pid = r.nextId++;
       ws.pname = uniqueName(r, cleanName(m.name));
+      ws.grid = cleanGrid(m.grid);
       r.clients.set(ws.pid, ws);
       if (!r.host) r.host = ws.pid;
       send(ws, { t: "welcome", id: ws.pid, room: code, name: ws.pname });
       sendPlayers(r);
       break;
     }
+    case "pref":                       // chaque joueur choisit sa place de départ (dans le salon)
+      if (room && !room.started) { ws.grid = cleanGrid(m.grid); sendPlayers(room); }
+      break;
     case "cfg":
       if (room && room.host === ws.pid && !room.started) broadcast(room, { t: "cfg", cfg: cleanCfg(m.cfg) }, ws.pid);
       break;

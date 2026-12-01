@@ -133,7 +133,7 @@ function handleSectors(player, prefix) {
     if (player.human) {
       const d = prevBest === null ? "" : `  (${lapTime >= prevBest ? "+" : "−"}${(Math.abs(lapTime - prevBest) / 1000).toFixed(2)})`;
       toast(`${player.name} · Tour ${player.lap} : ${fmt(lapTime)}${d}${isBest ? "  ⚡" : ""}`, isBest ? "purple" : "info", 3200);
-      Sound.beep(isBest ? 1318 : 988, 0.12, "triangle", 0.18);
+      Sound.radio(isBest);
       if (player.lap === totalLaps - 1) setTimeout(() => toast("Dernier tour !", "good", 2200), 900);
       const rkey = recordKey(weather), rec = records[rkey];
       if (!rec || lapTime < rec) {
@@ -170,6 +170,7 @@ function checkRaceEnd() {
 
 function endRace() {
   cancelAnimationFrame(loopID);
+  stopRumble();
   gameBox.hidden = true;
 
   const eff = (c) => (c.finished ? c.totalTime + c.penalty : Infinity);     // temps + pénalités

@@ -82,7 +82,7 @@
     net.name = name;
     setNetButtons(false);
     netMsg("Connexion…");
-    ws.onopen = () => ws.send(JSON.stringify({ t: "join", room, name, create }));
+    ws.onopen = () => ws.send(JSON.stringify({ t: "join", room, name, create, grid: readGridPref() }));
     ws.onmessage = onMessage;
     ws.onclose = () => {
       if (net.ws !== ws) return;                         // fermeture volontaire après une erreur
@@ -118,7 +118,8 @@
       const dot = document.createElement("span");
       dot.className = "dot";
       dot.style.background = NET_COLORS[i % NET_COLORS.length];
-      li.append(dot, document.createTextNode((p.id === net.hostId ? "👑 " : "") + p.name + (p.id === net.id ? " (toi)" : "")));
+      const place = p.grid === undefined ? "" : p.grid ? " · P" + p.grid : " · 🎲";   // place de départ voulue
+      li.append(dot, document.createTextNode((p.id === net.hostId ? "👑 " : "") + p.name + (p.id === net.id ? " (toi)" : "") + place));
       el.list.appendChild(li);
     });
     // seul l'hôte choisit les réglages de la course (y compris les bots)
@@ -217,8 +218,8 @@
     net.racing = true;
     net.order = m.order;
     net.seed = m.seed || 0;
-    net.names = {};
-    for (const p of m.players) net.names[p.id] = p.name;
+    net.names = {}; net.grids = {};
+    for (const p of m.players) { net.names[p.id] = p.name; net.grids[p.id] = p.grid === undefined ? HUMAN_GRID_POS + 1 : p.grid; }   // (ancien serveur : milieu de grille)
     applyCfg(m.cfg);                                      // tours, ambiance, bots, options communes : identiques pour tous
     $("#restartBtn").hidden = true;                       // pas de "Recommencer" en ligne
     pauseOverlay.querySelector("h2").textContent = "Menu";
@@ -253,14 +254,17 @@
     const order = net.order.filter((id) => !net.gone.has(id));
     const diff = difficultyFor(net.cfg && net.cfg.diff);
     const bots = botRoster((net.cfg && net.cfg.bots) || 0, net.seed, diff.spread);
-    const humanPos = Math.min(HUMAN_GRID_POS, bots.length);       // les humains partent en milieu de grille
     const total = order.length + bots.length;
-    let hi = 0, bi = 0;
+    // place voulue par chaque joueur ; conflits et tirages au sort identiques sur tous les PC (même ordre, même graine)
+    const prefs = order.map((id) => (net.grids && net.grids[id] !== undefined ? net.grids[id] : HUMAN_GRID_POS + 1));
+    const owner = gridOwners(total, prefs, mulberry((net.seed ^ 0x5bd1e995) || 1));
+    let bi = 0;
     for (let k = 0; k < total; k++) {
       const row = Math.floor(k / 2), col = k % 2;
       const spot = gridSpot(-32 - row * 40 - col * 20, col === 0 ? -12 : 12);
+      const hi = owner[k];
       let car;
-      if (k >= humanPos && hi < order.length) {
+      if (hi >= 0) {
         const id = order[hi], mine = id === net.id;
         car = createPlayer(spot.x, spot.y, spot.angle, "img/car_2.png");
         car.human = mine; car.bot = false; car.remote = !mine; car.netId = id;
@@ -269,7 +273,6 @@
         car.bay = k % 12;
         car.comp = car.nextComp = mine ? startTyre : 1;
         if (mine) { car.hudId = "p1"; humans.push(car); }
-        hi++;
       } else {
         const b = bots[bi++];
         car = createPlayer(spot.x, spot.y, spot.angle, "img/car_2.png");
@@ -408,7 +411,7 @@
     for (let n = 1; n <= 5; n++) {
       lightsOn = n;
       render(1);
-      Sound.beep(440, 0.18, "square", 0.14);
+      Sound.light();
       for (let k = 0; k < 16; k++) {
         for (const c of cars) {
           const rev = n >= 4 && k < 10 && (c.human || Math.random() < 0.02 || c.thr > 0.5);
@@ -423,7 +426,7 @@
     lightsOn = 0;
     lightsVisible = false;
     for (const c of cars) { c.thr = 0; c.rpm = 0.3; }
-    Sound.beep(880, 0.45, "square", 0.18);
+    Sound.lightsOut();
     toast(weather === "rain" ? "Piste mouillée : prudence !" : weather === "night" ? "Course de nuit : phares allumés" : "Bonne course !", "good", 2600);
   }
 
@@ -502,7 +505,7 @@
   window.addEventListener("keyup", (e) => { if (net.racing && ARROW_ALIAS[e.code]) keys[ARROW_ALIAS[e.code]] = false; });
 
   // Taper dans un champ texte ne doit pas déclencher les raccourcis du jeu (P, M, espace...)
-  for (const input of [el.name, el.server, el.room, botSelect, lapSelect]) {
+  for (const input of [el.name, el.server, el.room, botSelect, lapSelect, gridSelect]) {
     for (const type of ["keydown", "keyup"]) input.addEventListener(type, (e) => e.stopPropagation());
   }
 
@@ -514,6 +517,10 @@
     send({ t: "start", cfg: gatherCfg() });
     setTimeout(() => { el.start.disabled = false; }, 5000);
   });
+
+  // Place de départ : réglage personnel (pas imposé par l'hôte), envoyé au serveur dès qu'il change
+  const sendGrid = () => { if (net.active && !net.racing) send({ t: "pref", grid: readGridPref() }); };
+  for (const c of [gridSelect, gridRandom]) if (c) { c.addEventListener("change", sendGrid); c.addEventListener("input", sendGrid); }
 
   // L'hôte renvoie ses réglages dès qu'il les change
   for (const c of [circuitSelect, lapSelect, weatherSelect, botSelect, diffSelect, ...NET_SHARED.map((k) => $("#opt_" + k))]) {

@@ -26,6 +26,7 @@
   <script src="js/circuits/monaco.js" defer></script>
   <script src="js/utils.js" defer></script>
   <script src="js/state.js" defer></script>
+  <script src="js/engine-audio.js" defer></script>
   <script src="js/sound.js" defer></script>
   <script src="js/input.js" defer></script>
   <script src="js/ui.js" defer></script>
@@ -65,6 +66,13 @@
       <label for="botSelect">Adversaires (bots)</label>
       <input type="number" id="botSelect" min="0" max="100" step="1" value="10" inputmode="numeric" />
     </div>
+    <div class="lapPicker gridPicker">
+      <label for="gridSelect">Position de départ</label>
+      <span class="gridCtrl">
+        <label class="gridRand"><input type="checkbox" id="gridRandom" /> 🎲 Aléatoire</label>
+        <input type="number" id="gridSelect" min="1" max="101" step="1" value="7" inputmode="numeric" />
+      </span>
+    </div>
     <div class="lapPicker levelPicker">
       <label for="diffSelect">Niveau des bots <output id="diffValue">100</output></label>
       <input type="range" id="diffSelect" min="50" max="150" step="5" value="100" />
@@ -77,6 +85,14 @@
         <option value="1" selected>🟡 Médiums</option>
         <option value="2">⚪ Durs</option>
       </select>
+    </div>
+    <div class="lapPicker volBox">
+      <label for="volMenu">Volume <small>(← →)</small></label>
+      <span class="volCtrl">
+        <button type="button" class="volIcon" tabindex="-1" title="Couper le son (M)">🔊</button>
+        <input type="range" class="volSlider" id="volMenu" min="0" max="100" step="5" value="80" />
+        <output class="volValue">80 %</output>
+      </span>
     </div>
     <details class="opts">
       <summary>⚙️ Fonctionnalités (tout activer / désactiver)</summary>
@@ -133,14 +149,18 @@
     <p id="menuError" hidden></p>
     <p id="recordInfo" class="help"></p>
     <p id="padInfo" class="help"></p>
+    <div class="optBtns ds5Box">
+      <button type="button" id="ds5Btn" hidden>🎮 Activer les vibrations manette PS5</button>
+      <small id="ds5Info" class="help"></small>
+    </div>
     <p class="help">
       P1 : W (gaz) S (frein / marche arrière) A D (direction)<br />
       P2 : flèches<br />
-      Pause : Échap ou P &nbsp;|&nbsp; Son : M<br />
+      Pause : Échap ou P &nbsp;|&nbsp; Son : M ou bouton 🔊<br />
       Pneus : 1 / 2 / 3 (P1) · 8 / 9 / 0 (P2) = prochains pneus, L1 / R1 sur manette<br />
       Pour changer de pneus : entre dans la voie des stands (à droite) et arrête-toi dans ton emplacement<br />
       DRS et aspiration automatiques derrière l'autre voiture<br />
-      Manette : stick gauche = direction, R2 = gaz, L2 = frein, Options = pause<br />
+      Manette : stick gauche = direction, R2 = gaz, L2 = frein, Options = pause, croix ↑ = son on/off (vibrations : Chrome ou Edge conseillés)<br />
       En ligne : WASD ou flèches pour conduire ; l'hôte choisit tours, ambiance et options communes<br />
       <span id="circuitInfo"></span>
     </p>
@@ -153,6 +173,7 @@
       <div id="raceTime">0:00.000</div>
       <div id="fps">-- FPS</div>
     </div>
+    <button id="muteBtn" type="button" tabindex="-1" aria-pressed="false" title="Couper le son (M)">🔊</button>
 
     <div id="toasts"></div>
 
@@ -163,6 +184,14 @@
     <div id="pauseOverlay" hidden>
       <h2>Pause</h2>
       <p>Échap ou P pour reprendre</p>
+      <div class="volBox volPause">
+        <span class="volCtrl">
+          <button type="button" class="volIcon" tabindex="-1" title="Couper le son (M)">🔊</button>
+          <input type="range" class="volSlider" min="0" max="100" step="5" value="80" aria-label="Volume" />
+          <output class="volValue">80 %</output>
+        </span>
+        <small class="volHint">Volume : ← → ou croix gauche / droite · Muet : M ou croix ↑</small>
+      </div>
       <div class="pauseBtns">
         <button class="btn" id="resumeBtn">Reprendre</button>
         <button class="btn" id="chronoEndBtn" hidden>🏁 Terminer la session</button>

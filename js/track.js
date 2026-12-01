@@ -160,11 +160,27 @@ function buildTrack() {
 }
 
 // Vitesse conseillée pour le bot en chaque point (freinage et accélération réalistes)
+// Profil "attaque" (bots de haut niveau) : vitesse de pointe, freinage plus tardif et accélération libre
 let speedProfile = null;
+const profileCache = new Map();
+function botSpeedProfile(diff) {
+  const a = diff.attack || 0;
+  if (a <= 0) return speedProfile;
+  const key = a.toFixed(3);
+  const perf = diff.perf || 1;                    // plus d'adhérence -> virages plus rapides, freinages plus courts
+  if (!profileCache.has(key)) profileCache.set(key, makeSpeedProfile(5.0 + 0.8 * a, (1 + 0.3 * a) * perf, 0.007 + 0.025 * a, perf));
+  return profileCache.get(key);
+}
 function buildSpeedProfile() {
+  profileCache.clear();
+  speedProfile = makeSpeedProfile(5.0, 1, 0.007, 1);
+}
+// vTop : vitesse max visée · brakeK : multiplicateur de décélération · accel : accélération prévue en sortie de virage
+// muK : multiplicateur d'adhérence
+function makeSpeedProfile(vTop, brakeK, accel, muK) {
   const N = track.N;
   const prof = new Float64Array(N);
-  const mu = 0.92 * (weather === "rain" ? WET_GRIP : 1), vTop = 5.0;
+  const mu = 0.92 * muK * (weather === "rain" ? WET_GRIP : 1);
   for (let i = 0; i < N; i++) {
     const denom = Math.abs(track.k[i]) - mu * DOWNFORCE;
     const v = denom <= 1e-6 ? vTop : Math.sqrt(mu * GRIP_BASE / denom);
@@ -173,16 +189,16 @@ function buildSpeedProfile() {
   for (let pass = 0; pass < 2; pass++) {
     for (let i = N - 1; i >= 0; i--) {
       const j = (i + 1) % N;
-      prof[i] = Math.min(prof[i], Math.sqrt(prof[j] * prof[j] + 2 * (weather === "rain" ? 0.022 : 0.032) * DS));
+      prof[i] = Math.min(prof[i], Math.sqrt(prof[j] * prof[j] + 2 * (weather === "rain" ? 0.022 : 0.032) * brakeK * DS));
     }
   }
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < N; i++) {
       const j = (i - 1 + N) % N;
-      prof[i] = Math.min(prof[i], Math.sqrt(prof[j] * prof[j] + 2 * 0.007 * DS));
+      prof[i] = Math.min(prof[i], Math.sqrt(prof[j] * prof[j] + 2 * accel * DS));
     }
   }
-  speedProfile = prof;
+  return prof;
 }
 
 /* ---------- Recherche du point de piste le plus proche ---------- */

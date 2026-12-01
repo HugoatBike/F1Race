@@ -68,7 +68,8 @@ function updatePlayer(player, controls, padIndex) {
   }
 
   const wet = weather === "rain" ? (here.zone <= 1 ? WET_GRIP : 0.85) : 1;
-  const grip = (GRIP_BASE + DOWNFORCE * speed * speed) * surf.grip * wet * player.tyreGrip;
+  const perf = (player.brain && player.brain.perf) || 1;           // bonus des bots de très haut niveau (1 = aucun)
+  const grip = (GRIP_BASE + DOWNFORCE * speed * speed) * surf.grip * wet * player.tyreGrip * perf;
 
   // ---------- Direction : le braquage max dépend de l'adhérence disponible ----------
   const maxLock = Math.min(0.5, Math.atan(1.25 * WHEELBASE * grip / (speed * speed + 0.3)));
@@ -82,7 +83,7 @@ function updatePlayer(player, controls, padIndex) {
   if (player.finished) {
     wanted = -Math.sign(vF) * Math.min(Math.abs(vF), BRAKE * 0.5);
   } else if (throttle) {
-    wanted = vF < 0 ? BRAKE * throttle : ENGINE * throttle * Math.max(0, 1 - vF / TOP_SPEED);
+    wanted = vF < 0 ? BRAKE * throttle : ENGINE * perf * throttle * Math.max(0, 1 - vF / TOP_SPEED);
   } else if (brakeKey) {
     wanted = vF > 0.05 ? -BRAKE * brakeKey : -REVERSE_ENGINE * brakeKey * Math.max(0, 1 + vF / REVERSE_TOP);
   } else {
@@ -154,7 +155,10 @@ function updatePlayer(player, controls, padIndex) {
       if (vn > 0.4) {
         rumble(padIndex, Math.min(1, vn / 3), 0.6, 150);
         player.shake = Math.max(player.shake, Math.min(10, vn * 5));
-        if (player.human || (player1 && Math.hypot(player.x - player1.x, player.y - player1.y) < 600)) Sound.thud(Math.min(1, vn / 3));
+        if (player.human || (player1 && Math.hypot(player.x - player1.x, player.y - player1.y) < 600)) {
+          const far = player.human ? 1 : Math.max(0.3, 1 - Math.hypot(player.x - player1.x, player.y - player1.y) / 600);
+          Sound.impact(Math.min(1, vn / 3) * far, "wall", player.human ? 0 : (player.x - player1.x) / 500);
+        }
         if (vn > 1.5 && player.human && (!player.lastHit || gameTime - player.lastHit > 3000)) { player.lastHit = gameTime; toast("Contact avec le mur !", "warn"); }
         for (let k = 0; OPT.fx && k < 8 && particles.length < 300; k++) {
           particles.push({ x: nx, y: ny, vx: -wx * Math.random() * 1.5 + (Math.random() - 0.5) * 1.5, vy: -wy * Math.random() * 1.5 + (Math.random() - 0.5) * 1.5, life: 1, size: 1.5, spark: true });
@@ -181,7 +185,7 @@ function updatePlayer(player, controls, padIndex) {
     player.wear = Math.min(1, player.wear + cmp.wear * (WEAR_BASE * (0.3 + speed / TOP_REF) + WEAR_SLIP * player.skid + WEAR_LAT * Math.min(2, latG / 0.03)));
   }
   player.tyreGrip = OPT.tyres ? cmp.grip * (1 - 0.28 * player.wear * player.wear) : 1;   // l'adhérence s'effondre vers la fin
-  if (player.skid > 0.5 && stepCount % 8 === 0) rumble(padIndex, 0.15, player.skid * 0.5, 130);
+  if (player.human) padHaptics(player, padIndex);                    // vibrations de la manette (input.js)
   if (here.zone >= 1 && here.zone <= 3 && speed > 1.5) player.shake = Math.max(player.shake, here.zone === 1 ? 0.9 : 1.4);
 }
 
@@ -218,8 +222,7 @@ function changeTyres(p) {
   p.pitServed = true;
   if (p.human) {
     toast(`${p.name} · Pneus changés : ${COMPOUNDS[p.comp].name}`, "good", 2600);
-    Sound.beep(1200, 0.05, "square", 0.12);
-    setTimeout(() => Sound.beep(1200, 0.05, "square", 0.12), 90);
+    Sound.pitTone();
   } else {
     p.nextComp = p.comp === 0 ? 2 : p.comp === 2 ? 1 : (Math.random() < 0.5 ? 0 : 2);
   }
@@ -271,10 +274,13 @@ function carCollisions() {
         if (sev > 0.25 && gameTime - (A.lastBump || 0) > 400) {
           A.lastBump = B.lastBump = gameTime;
           for (const q of [A, B]) {
-            if (q.human) q.shake = Math.max(q.shake, Math.min(6, sev * 5));
+            if (q.human) { q.shake = Math.max(q.shake, Math.min(6, sev * 5)); rumble(padOf(q), Math.min(1, sev * 0.8), 0.5, 140); }
             if (q.human && sev > 0.6 && (!q.lastToast || gameTime - q.lastToast > 3000)) { q.lastToast = gameTime; toast("Contact !", "warn", 1500); }
           }
-          if (player1 && Math.hypot(A.x - player1.x, A.y - player1.y) < 600) Sound.thud(Math.min(0.6, sev / 2));
+          if (player1 && Math.hypot(A.x - player1.x, A.y - player1.y) < 600) {
+            const near = A.human || B.human ? 1 : Math.max(0.3, 1 - Math.hypot(A.x - player1.x, A.y - player1.y) / 600);
+            Sound.impact(Math.min(0.8, sev / 2) * near, "car", A.human || B.human ? 0 : (A.x - player1.x) / 500);
+          }
           for (let k = 0; k < 5 && particles.length < 380; k++) {
             particles.push({ x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, life: 1, size: 1.5, spark: true });
           }

@@ -56,7 +56,7 @@ async function startGame(count) {
   timeTrial = OPT.ghost && count === 1 && readBots() === 0;
   saveSettings();
   Sound.allowed = OPT.sound;
-  Sound.muted = !OPT.sound;
+  if (!OPT.sound) Sound.setMuted(true, true);            // son décoché : coupé pour cette course (M le réactive)
   if (OPT.sound) Sound.init();                          // le navigateur exige un clic pour activer le son
   // les éléments d'interface des fonctionnalités désactivées sont masqués
   gameBox.classList.toggle("no-drs", !OPT.drs);
@@ -109,7 +109,40 @@ async function startGame(count) {
   loopID = requestAnimationFrame(frame);
 }
 
-// Crée la grille de départ : bots (du plus rapide au plus lent) + pilote(s) humain(s) en milieu de grille
+/* ---------- Position de départ ---------- */
+// Préférence du joueur : numéro de place (1 = pole) ou 0 = aléatoire
+function readGridPref() {
+  if (gridRandom && gridRandom.checked) return 0;
+  return Math.max(1, Math.min(101, parseInt(gridSelect && gridSelect.value, 10) || HUMAN_GRID_POS + 1));
+}
+function syncGridUI() { if (gridSelect && gridRandom) gridSelect.disabled = gridRandom.checked; }
+
+// Répartit les humains sur la grille. prefs[h] = place voulue (1..) ou 0 (aléatoire) pour l'humain h.
+// Renvoie owner[k] = indice de l'humain sur la case k, ou -1 pour un bot.
+// Déterministe pour un même "rnd" : en ligne, tous les PC obtiennent la même grille.
+function gridOwners(total, prefs, rnd) {
+  const owner = new Array(total).fill(-1);
+  const free = (k) => k >= 0 && k < total && owner[k] < 0;
+  // 1) places choisies, dans l'ordre des joueurs ; place déjà prise -> la plus proche derrière, sinon devant
+  prefs.forEach((p, h) => {
+    if (!p) return;
+    const want = Math.min(total, Math.max(1, p)) - 1;
+    for (let d = 0; d < total; d++) {
+      if (free(want + d)) { owner[want + d] = h; return; }
+      if (free(want - d)) { owner[want - d] = h; return; }
+    }
+  });
+  // 2) places aléatoires parmi les cases restantes
+  prefs.forEach((p, h) => {
+    if (p) return;
+    const left = [];
+    for (let k = 0; k < total; k++) if (owner[k] < 0) left.push(k);
+    if (left.length) owner[left[Math.floor(rnd() * left.length)]] = h;
+  });
+  return owner;
+}
+
+// Crée la grille de départ : bots (du plus rapide au plus lent) + pilote(s) humain(s) à la place choisie
 function createField(nHumans, nBots, level) {
   const diff = difficultyFor(level);
   const names = BOT_NAMES.slice().sort(() => Math.random() - 0.5);
@@ -120,23 +153,24 @@ function createField(nHumans, nBots, level) {
   }
   bots.sort((a, b) => b.skill + (Math.random() - 0.5) * 0.1 - a.skill);       // qualifications : un peu de hasard
   const total = nHumans + nBots;
-  const humanPos = Math.min(HUMAN_GRID_POS, nBots);
+  // P2 (écran partagé) suit P1 sur la grille, ou part lui aussi au hasard
+  const pref = readGridPref();
+  const owner = gridOwners(total, [pref, pref ? pref + 1 : 0].slice(0, nHumans), Math.random);
   cars = []; humans = [];
-  let bi = 0, hi = 0;
+  let bi = 0;
   for (let k = 0; k < total; k++) {
     const row = Math.floor(k / 2), col = k % 2;
     const spot = gridSpot(-32 - row * 40 - col * 20, col === 0 ? -12 : 12);
-    const isHuman = k >= humanPos && hi < nHumans;
+    const hi = owner[k];
     let car;
-    if (isHuman) {
+    if (hi >= 0) {
       car = createPlayer(spot.x, spot.y, spot.angle, hi === 0 ? "img/car_1.png" : "img/car_2.png");
       car.human = true; car.bot = false;
       car.comp = car.nextComp = startTyre;
       car.name = hi === 0 ? "P1" : "P2";
       car.color = hi === 0 ? COLORS.p1 : COLORS.p2;
       car.hudId = hi === 0 ? "p1" : "p2";
-      humans.push(car);
-      hi++;
+      humans[hi] = car;
     } else {
       const b = bots[bi++];
       car = createPlayer(spot.x, spot.y, spot.angle, "img/car_2.png");
@@ -161,7 +195,7 @@ async function countdown() {
   for (let n = 1; n <= 5; n++) {
     lightsOn = n;
     render(1);
-    Sound.beep(440, 0.18, "square", 0.14);
+    Sound.light();
     for (let k = 0; k < 16; k++) {                       // on fait hurler les moteurs pendant l'attente
       for (const c of cars) {
         const rev = n >= 4 && k < 10 && (c.human || Math.random() < 0.02 || c.thr > 0.5);
@@ -176,7 +210,7 @@ async function countdown() {
   lightsOn = 0;
   lightsVisible = false;
   for (const c of cars) { c.thr = 0; c.rpm = 0.3; }
-  Sound.beep(880, 0.45, "square", 0.18);
+  Sound.lightsOut();
   toast(weather === "rain" ? "Piste mouillée : prudence !" : weather === "night" ? "Course de nuit : phares allumés" : "Bonne course !", "good", 2600);
 }
 
@@ -211,6 +245,11 @@ function loadSettings() {
       if (el && st[k] !== undefined) el.value = k === "diff" ? botLevelOf(st[k]) : st[k];
     }
   }
+  if (st && st.grid !== undefined) {                              // place de départ : numéro ou 0 = aléatoire
+    if (gridRandom) gridRandom.checked = st.grid === 0;
+    if (gridSelect && st.grid > 0) gridSelect.value = st.grid;
+  }
+  syncGridUI();
   if (st && st.opts) {
     for (const k of Object.keys(OPT)) {
       const el = document.querySelector("#opt_" + k);
@@ -244,7 +283,7 @@ function syncOptionUI() {
 }
 
 function saveSettings() {
-  storeSet(SETTINGS_KEY, { circuit: circuitSelect.value, laps: readLaps(), weather: weatherSelect.value, bots: readBots(), diff: readDiff(), tyre: tyreSelect ? tyreSelect.value : "1", opts: (readOptions(), { ...OPT }) });
+  storeSet(SETTINGS_KEY, { circuit: circuitSelect.value, laps: readLaps(), weather: weatherSelect.value, bots: readBots(), diff: readDiff(), grid: readGridPref(), tyre: tyreSelect ? tyreSelect.value : "1", opts: (readOptions(), { ...OPT }) });
 }
 
 // Recommencer la course (mêmes réglages) : on recharge la page et on relance automatiquement
@@ -267,6 +306,8 @@ function restartRace() {
   if (lapSelect) lapSelect.addEventListener("change", () => { lapSelect.value = readLaps(); });
   if (botSelect) botSelect.addEventListener("change", () => { botSelect.value = readBots(); });
   if (diffSelect) diffSelect.addEventListener("input", updateDiffInfo);
+  if (gridRandom) gridRandom.addEventListener("change", syncGridUI);
+  if (gridSelect) gridSelect.addEventListener("change", () => { if (!gridRandom.checked) gridSelect.value = readGridPref(); });
   on("#menuBtn", () => location.reload());
   if (weatherSelect) weatherSelect.addEventListener("change", updateRecordInfo);
   if (circuitSelect) circuitSelect.addEventListener("change", () => { updateCircuitInfo(); updateRecordInfo(); });

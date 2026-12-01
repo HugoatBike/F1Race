@@ -11,7 +11,10 @@ function makeBotBrain(skill, diff) {
     lineSkill: 0.6 + 0.4 * skill,                 // précision de la trajectoire
     aggr: 0.3 + Math.random() * 0.7,              // envie de doubler
     mistakeProb: diff.mistake * (1.3 - skill),    // risque d'erreur par virage
-    reaction: 150 + Math.random() * 450,          // temps de réaction au départ (ms)
+    reaction: (120 + Math.random() * 330) * (1 - 0.7 * (diff.attack || 0)),   // temps de réaction au départ (ms)
+    profile: botSpeedProfile(diff),               // vitesse conseillée (plus agressive à haut niveau)
+    gain: 10 + 30 * (diff.attack || 0),           // gaz francs : on remet plein gaz plus tôt
+    perf: diff.perf || 1,                         // bonus d'adhérence / moteur (lu par la physique, car.js)
     passSide: Math.random() < 0.5 ? -1 : 1,
     bias: (Math.random() - 0.5) * 8,
     lineOff: 0, stuck: 0, recover: 0, mistake: 1, lastCorner: -1,
@@ -80,7 +83,9 @@ function botControls(bot) {
     const wantLat = clamp(fl + dir * 29, -lim, lim);
     const commit = frontGap < 70 + 90 * br.aggr;
     if (commit && Math.abs(track.k[j]) < 0.0035) off = wantLat;               // pas de dépassement dans une épingle
-    if (frontGap < 60 && Math.abs(dl) < 22) vCap = front.velocity * (1 + 0.04 * br.aggr) + (frontGap - 22) * 0.004;
+    // vitesse permettant encore de freiner derrière la voiture de devant (l'ancienne formule bloquait
+    // les bots sur la grille tant que la voiture devant eux n'avait pas démarré)
+    if (frontGap < 60 && Math.abs(dl) < 22) vCap = front.velocity * (1 + 0.04 * br.aggr) + Math.sqrt(2 * 0.025 * Math.max(0, frontGap - 22));
   }
   off = clamp(off + side * 0.6, -lim, lim);
   if (bot.zone >= 2 && br.mode === "race") { off = 0; vCap = Math.min(vCap, 1.4); }   // hors piste : on revient doucement
@@ -127,11 +132,11 @@ function botControls(bot) {
   steer = clamp(steer, -1, 1);
 
   // Vitesse : profil de la piste x niveau du pilote x erreur éventuelle
-  let vT = speedProfile[(i0 + Math.round(v * 5)) % N] * br.pace * br.mistake * Math.sqrt(bot.tyreGrip);   // pneus usés = moins vite
+  let vT = (br.profile || speedProfile)[(i0 + Math.round(v * 5)) % N] * br.pace * br.mistake * Math.sqrt(bot.tyreGrip);   // pneus usés = moins vite
   vT = Math.min(vT, vCap, vPit);
   if (br.mode === "race") vT *= 1 - Math.min(0.5, Math.max(0, Math.abs(diff) - 0.22) * 1.4);   // on lève le pied si on est vraiment de travers
   const err = vT - v;
-  let throttle = err > 0.004 ? Math.min(1, err * 10) : 0;
+  let throttle = err > 0.004 ? Math.min(1, err * br.gain) : 0;
   let brake = err < -0.02 ? Math.min(1, (-err - 0.02) * 14) : 0;
   if (throttle > 0 && bot.skid > 0.4) throttle *= 0.5;                         // on dose les gaz si ça patine
   if (gameTime < br.reaction) { throttle = 0; brake = 0; }                     // temps de réaction au départ

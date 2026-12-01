@@ -17,6 +17,8 @@ const weatherSelect = document.querySelector("#weatherSelect");
 const toastsEl = document.querySelector("#toasts");
 const boardEl = document.querySelector("#board");
 const botSelect = document.querySelector("#botSelect");
+const gridSelect = document.querySelector("#gridSelect");     // position de départ choisie (1 = pole position)
+const gridRandom = document.querySelector("#gridRandom");     // ou position tirée au hasard
 const diffSelect = document.querySelector("#diffSelect");
 const tyreSelect = document.querySelector("#tyreSelect");
 const recordInfo = document.querySelector("#recordInfo");

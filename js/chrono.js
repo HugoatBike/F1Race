@@ -208,7 +208,7 @@
             if (isBest) { p.bestLap = lapTime; ch.best = lapTime; }
             const d = prev === null ? "" : `  (${lapTime >= prev ? "+" : "−"}${(Math.abs(lapTime - prev) / 1000).toFixed(2)})`;
             toast(`Tour ${p.lap} : ${fmt(lapTime)}${d}${isBest ? "  ⚡" : ""}`, isBest ? "purple" : "info", 3200);
-            Sound.beep(isBest ? 1318 : 988, 0.12, "triangle", 0.18);
+            Sound.radio(isBest);
             if (ch.pb === null || lapTime < ch.pb) {             // meilleur temps sauvegardé
                 const had = ch.pb !== null;
                 ch.pb = lapTime;

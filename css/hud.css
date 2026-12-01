@@ -22,6 +22,17 @@ canvas { display: block; width: 100%; height: auto; background: #000; }
 #raceTime { font: 700 22px "Courier New", monospace; font-variant-numeric: tabular-nums; }
 #fps { font-size: 11px; color: var(--muted); }
 
+/* ---------- Bouton son (touche M) ---------- */
+#muteBtn {
+  z-index: 3; position: absolute; top: 8px; left: 50%; transform: translateX(calc(-50% - 112px));
+  width: 38px; height: 38px; padding: 0; border-radius: 50%; cursor: pointer;
+  font-size: 18px; line-height: 1; background: var(--panel); color: var(--text);
+  border: 1px solid var(--line); transition: background 0.15s, transform 0.1s;
+}
+#muteBtn:hover { background: rgba(255, 255, 255, 0.12); }
+#muteBtn:active { transform: translateX(calc(-50% - 112px)) scale(0.92); }
+#muteBtn[aria-pressed="true"] { border-color: #ff6b6b; }
+
 /* ---------- Panneaux des pilotes ---------- */
 .hud {
   z-index: 2;
