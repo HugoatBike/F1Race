@@ -54,7 +54,7 @@ function updatePlayer(player, controls, padIndex) {
   let vL = -player.vx * sin + player.vy * cos;    // vitesse latérale (glissement)
   const speed = Math.hypot(player.vx, player.vy);
 
-  const here = locate(player.x, player.y);
+  const here = locate(player.x, player.y, player.ti);          // ti : reste sur sa branche (circuit qui se croise)
   const surf = SURFACES[here.zone];
   if (here.i >= 0) player.ti = here.i;
   player.zone = here.zone;
@@ -140,7 +140,7 @@ function updatePlayer(player, controls, padIndex) {
   let ny = player.y + player.vy;
 
   // ---------- Mur : on ne traverse pas, on rebondit ----------
-  const there = locate(nx, ny);
+  const there = locate(nx, ny, player.ti);
   if (there.i >= 0 && there.zone === 4) {
     const i = there.i;
     const sg = there.d >= 0 ? 1 : -1;
@@ -256,6 +256,7 @@ function carCollisions() {
     for (let b = a + 1; b < cars.length; b++) {
       const A = cars[a], B = cars[b];
       if (A.finished || B.finished) continue;                   // arrivée franchie : plus de collision
+      if (trackGap(A.ti, B.ti) > 120) continue;                 // l'une sur le pont, l'autre dessous (Suzuka)
       const dx = B.x - A.x, dy = B.y - A.y;
       if (Math.abs(dx) > 20 || Math.abs(dy) > 20) continue;
       const dist = Math.hypot(dx, dy);
@@ -362,7 +363,7 @@ function updateAero(p) {
   for (const o of cars) {
     if (o === p || o.finished) continue;
     const dx = o.x - p.x, dy = o.y - p.y;
-    if (Math.abs(dx) < 200 && Math.abs(dy) < 200) {
+    if (Math.abs(dx) < 200 && Math.abs(dy) < 200 && trackGap(o.ti, p.ti) < 120) {   // (pas d'aspiration à travers un pont)
       const df = dx * cos + dy * sin, dl = -dx * sin + dy * cos;
       if (df > 12 && df < 140 && Math.abs(dl) < 24) draftT = Math.max(draftT, 1 - df / 140);
     }

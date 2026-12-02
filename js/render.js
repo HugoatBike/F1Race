@@ -269,10 +269,20 @@ function renderView(v, alpha) {
   drawSkids(cx - hw, cy - hh, cx + hw, cy + hh);
   drawPitBays();
   drawGhost();
-  for (const c of cars) {
-    if (c !== p && Math.abs(c.x - cx) < hw + 40 && Math.abs(c.y - cy) < hh + 40) drawCar(c, alpha);
+  const seen = (c) => Math.abs(c.x - cx) < hw + 40 && Math.abs(c.y - cy) < hh + 40;
+  if (circuit.drawOverlay) {
+    // circuit avec un pont (Suzuka) : voitures du dessous, puis le pont, puis les autres voitures
+    const under = (c) => circuit.isUnder(c);
+    for (const c of cars) if (under(c) && seen(c)) drawCar(c, alpha);
+    circuit.drawOverlay(ctx, cx - hw, cy - hh, cx + hw, cy + hh);
+    for (const c of cars) if (c !== p && !under(c) && seen(c)) drawCar(c, alpha);
+    if (!under(p)) drawCar(p, alpha);
+  } else {
+    for (const c of cars) {
+      if (c !== p && seen(c)) drawCar(c, alpha);
+    }
+    drawCar(p, alpha);
   }
-  drawCar(p, alpha);
   drawParticles();
   ctx.restore();
 

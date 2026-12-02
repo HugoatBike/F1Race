@@ -211,8 +211,14 @@ const SURFACES = [
   { grip: 0.50, drag: 0.990 }     // 4 hors zone
 ];
 
-function locate(x, y) {
+// Écart entre deux indices de la piste, le long du tracé (la boucle se referme)
+function trackGap(i, j) { const d = Math.abs(i - j) % track.N; return Math.min(d, track.N - d); }
+
+// hint (facultatif) : indice de piste précédent de la voiture. Sur un circuit qui se croise (Suzuka : pont),
+// les points de l'autre branche sont écartés, sinon la voiture "sauterait" d'une branche à l'autre.
+function locate(x, y, hint) {
   const gx = Math.floor(x / CELL), gy = Math.floor(y / CELL);
+  const useHint = hint !== undefined && hint >= 0;
   let best = -1, bd = 1e18;
   for (let a = -1; a <= 1; a++) {
     for (let b = -1; b <= 1; b++) {
@@ -221,7 +227,8 @@ function locate(x, y) {
       for (let m = 0; m < arr.length; m++) {
         const i = arr[m];
         const dx = x - track.x[i], dy = y - track.y[i];
-        const d2 = dx * dx + dy * dy;
+        let d2 = dx * dx + dy * dy;
+        if (useHint && trackGap(i, hint) > 120) d2 += 1e8;            // autre branche (≈ 200 m plus loin sur le tracé)
         if (d2 < bd) { bd = d2; best = i; }
       }
     }
@@ -229,7 +236,7 @@ function locate(x, y) {
   LOC.i = best;
   LOC.pit = false;
   if (best < 0) { LOC.zone = 4; LOC.d = 1e9; LOC.dist = 1e9; return LOC; }
-  const dist = Math.sqrt(bd);
+  const dist = Math.hypot(x - track.x[best], y - track.y[best]);   // vraie distance (sans la pénalité d'une autre branche)
   LOC.dist = dist;
   LOC.d = (x - track.x[best]) * track.nx[best] + (y - track.y[best]) * track.ny[best];
   LOC.zone = dist <= TRACK_HALF_W ? 0 : dist <= track.e1[best] ? 1 : dist <= track.e2[best] ? 2 : dist <= track.e3[best] - 5 ? 3 : 4;

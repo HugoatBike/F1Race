@@ -383,7 +383,7 @@
     p.y += (p.ty - p.y) * 0.3;
     p.angle += wrapA(p.ta - p.angle) * 0.3;
     p.velocity = Math.hypot(p.vx, p.vy);
-    const l = locate(p.x, p.y);
+    const l = locate(p.x, p.y, p.ti);
     if (l.i >= 0) { p.ti = l.i; p.zone = l.zone; }
   }
 
