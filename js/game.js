@@ -45,7 +45,26 @@ function frame(ts) {
 }
 
 /* ---------- Démarrage ---------- */
+// Remet à zéro ce qu'une course précédente a laissé (enchaîner les courses sans recharger la page,
+// ex. championnat en ligne : la connexion au salon doit rester ouverte)
+function resetRace() {
+  cancelAnimationFrame(loopID);
+  chunks.clear();                                       // morceaux pré-dessinés de l'ancien circuit
+  skids.length = 0; skidPos = 0; particles.length = 0;
+  started = false; paused = false; raceOver = false; raceOverAt = 0;
+  lightsOn = 0; lightsVisible = false; stepCount = 0; lastLeader = 0;
+  for (const k of Object.keys(rankMemo)) delete rankMemo[k];
+  ghost.rec = []; ghost.play = null; ghost.dur = 0;
+  for (const [id, orig] of [["p1_hud", "hudP1"], ["p2_hud", "hudP2"]]) {   // buildHud renomme ces panneaux
+    const el = document.querySelector("#" + id);
+    if (el) { el.id = orig; el.classList.remove("finished"); el.textContent = ""; }
+  }
+  if (pauseOverlay) pauseOverlay.hidden = true;
+  if (results) results.hidden = true;
+}
+
 async function startGame(count) {
+  resetRace();
   playerCount = count;
   botEnabled = count === 1;
   totalLaps = readLaps();
@@ -230,6 +249,7 @@ function selectedCircuitId() {
 function updateCircuitInfo() {
   const c = CIRCUITS[selectedCircuitId()];
   if (circuitInfo && c) circuitInfo.textContent = `Circuit : ${c.name} (${c.length}, échelle réelle)`;
+  if (typeof drawCircuitPreview === "function") drawCircuitPreview();   // aperçu à droite du menu
 }
 
 function updateRecordInfo() {

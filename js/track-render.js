@@ -382,6 +382,7 @@ async function prepareChunks(onProgress) {
 function drawWorld(g, x0, y0, x1, y1) {
   g.fillStyle = patternFor(g, "grass");
   g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  if (circuit.worldBase) circuit.worldBase(g, x0, y0, x1, y1);   // fond lointain propre au circuit (ex. la mer à Djeddah)
   for (let cx = Math.floor(x0 / CH); cx <= Math.floor(x1 / CH); cx++) {
     for (let cy = Math.floor(y0 / CH); cy <= Math.floor(y1 / CH); cy++) {
       const ch = chunks.get(chunkKey(cx, cy));

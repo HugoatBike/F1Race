@@ -20,7 +20,8 @@
 
   const net = {
     ws: null, active: false, racing: false, id: 0, host: false, hostId: 0, room: "", name: "",
-    players: [], order: [], names: {}, cfg: null, seed: 0, goResolve: null, goReceived: false, gone: new Set()
+    players: [], order: [], names: {}, cfg: null, seed: 0, goResolve: null, goReceived: false, gone: new Set(),
+    champ: null, champSeed: 0, champPick: [], pendingStart: null       // championnat en ligne (voir plus bas)
   };
 
   const $ = (s) => document.querySelector(s);
@@ -28,7 +29,8 @@
     name: $("#netName"), server: $("#netServer"), room: $("#netRoom"), msg: $("#netMsg"),
     create: $("#netCreate"), join: $("#netJoin"), box: $("#onlineBox"),
     lobby: $("#lobby"), title: $("#lobbyTitle"), list: $("#lobbyList"), hint: $("#lobbyHint"),
-    start: $("#lobbyStart"), leave: $("#lobbyLeave")
+    start: $("#lobbyStart"), leave: $("#lobbyLeave"),
+    champBox: $("#netChampBox"), champList: $("#netChampCircuits"), champStart: $("#netChampStart")
   };
   if (!el.lobby || !el.create) return;                  // index.html sans la section "en ligne"
 
@@ -103,7 +105,7 @@
   }
 
   function showLobby() {
-    for (const sel of ["#onePlayer", "#twoPlayers", "#onlineBox", "#chronoBox", "#chronoBtn"]) { const e = $(sel); if (e) e.hidden = true; }
+    for (const sel of ["#onePlayer", "#twoPlayers", "#onlineBox", "#chronoBox", "#chronoBtn", "#champBtn", "#champBox"]) { const e = $(sel); if (e) e.hidden = true; }
     // les réglages des bots (nombre, niveau) restent visibles : seul l'hôte peut les modifier
     menuError.hidden = true;
     el.lobby.hidden = false;
@@ -132,6 +134,7 @@
     if (net.host && servedByHttp) hint += " Les autres peuvent ouvrir " + location.origin + " puis rejoindre le salon " + net.room + ".";
     if (!net.host && net.missingCircuit) hint = missingMsg(net.missingCircuit);
     el.hint.textContent = hint;
+    renderChampPicker();
   }
 
   /* ---------- Réglages de l'hôte, partagés avec les autres joueurs ---------- */
@@ -183,10 +186,14 @@
         net.players = m.players; net.hostId = m.host; net.host = m.host === net.id;
         if (net.racing && net.host && !wasHost) takeOverBots();   // l'hôte est parti : on reprend les bots
         renderLobby();
+        if (net.host && !wasHost && net.champ && !net.racing) renderChampResults();   // nouvel hôte : il peut lancer la suite
         if (net.host) sendCfg();                          // les nouveaux arrivants reçoivent les réglages
         break;
       }
       case "cfg": if (!net.host) applyCfg(m.cfg); break;
+      case "champ":                                       // classement du championnat (calculé par l'hôte)
+        if (!net.host && m.st) { net.champ = m.st; renderChampResults(); }
+        break;
       case "start": startOnline(m); break;
       case "go":
         net.goReceived = true;
@@ -205,7 +212,9 @@
   }
 
   function startOnline(m) {
-    if (net.racing) return;
+    if (net.racing) { net.pendingStart = m; return; }      // on finit d'abord la course en cours (championnat)
+    net.pendingStart = null;
+    net.goReceived = false; net.goResolve = null;           // nouvelle course : nouveau départ synchronisé
     const cid = (m.cfg && m.cfg.circuit) || DEFAULT_CIRCUIT;
     if (!CIRCUITS[cid]) {                                 // pas le même circuit que l'hôte : on ne part pas sur un autre tracé
       const w = net.ws;
@@ -215,6 +224,14 @@
       el.hint.textContent = missingMsg(cid) + " Clique sur « Quitter le salon ».";
       return;
     }
+    // championnat : on reprend (ou on commence) l'état ; les bots sont tirés avec la graine du championnat
+    const ch = m.cfg && m.cfg.champ;
+    if (ch) {
+      const same = net.champ && net.champ.races.join() === ch.races.join() && ch.idx > 0;
+      if (!same) net.champ = { races: ch.races.slice(), idx: 0, points: {}, colors: {}, history: [], done: false };
+      net.champ.idx = ch.idx; net.champ.done = false; net.champ.gained = null;
+      net.champSeed = ch.seed;
+    } else net.champ = null;
     net.racing = true;
     net.order = m.order;
     net.seed = m.seed || 0;
@@ -253,7 +270,7 @@
     cars = []; humans = [];
     const order = net.order.filter((id) => !net.gone.has(id));
     const diff = difficultyFor(net.cfg && net.cfg.diff);
-    const bots = botRoster((net.cfg && net.cfg.bots) || 0, net.seed, diff.spread);
+    const bots = botRoster((net.cfg && net.cfg.bots) || 0, net.champ ? net.champSeed : net.seed, diff.spread);   // championnat : mêmes bots à chaque course
     const total = order.length + bots.length;
     // place voulue par chaque joueur ; conflits et tirages au sort identiques sur tous les PC (même ordre, même graine)
     const prefs = order.map((id) => (net.grids && net.grids[id] !== undefined ? net.grids[id] : HUMAN_GRID_POS + 1));
@@ -477,9 +494,99 @@
     const replay = $("#replay");
     if (replay) replay.remove();                                   // pas de "Rejouer" : on repasse par le salon
     const toMenu = $("#toMenu");
-    if (toMenu) { toMenu.textContent = "Retour au menu"; toMenu.focus(); }
+    if (toMenu) toMenu.textContent = "Quitter le salon";
+    // on peut rester dans le salon : retour à l'écran du salon sans recharger la page (la connexion reste ouverte)
+    const back = document.createElement("button");
+    back.className = "btn ghostBtn"; back.id = "backLobby"; back.textContent = "↩ Retour au salon";
+    back.addEventListener("click", backToLobby);
+    if (toMenu) toMenu.before(back); else results.appendChild(back);
     send({ t: "over" });
+    net.racing = false;
+    if (net.champ) {
+      const sec = document.createElement("section");
+      sec.className = "champSection"; sec.id = "netChampSec";
+      back.before(sec);
+      if (net.host) {                                     // l'hôte compte les points et les envoie à tous
+        net.champ.gained = window.ChampUI.award(net.champ);
+        send({ t: "champ", st: net.champ });
+      }
+      renderChampResults();
+    }
+    (toMenu || back).focus();
+    if (net.pendingStart) { const m = net.pendingStart; setTimeout(() => startOnline(m), 400); }
   };
+
+  /* ---------------------------------------------------------
+     Championnat en ligne : l'hôte choisit les circuits, compte les points et lance chaque course.
+     Les joueurs restent connectés au salon entre les courses (pas de rechargement de la page).
+     --------------------------------------------------------- */
+  function renderChampPicker() {
+    if (!el.champBox) return;
+    el.champBox.hidden = !net.host;
+    if (!net.host) return;
+    el.champList.textContent = "";
+    for (const c of Object.values(CIRCUITS)) {
+      const b = document.createElement("button");
+      b.type = "button";
+      const n = net.champPick.indexOf(c.id);
+      b.className = "champChip" + (n >= 0 ? " on" : "");
+      b.innerHTML = (n >= 0 ? `<i>${n + 1}</i>` : "<i>+</i>") + `<span></span><small>${c.length}</small>`;
+      b.querySelector("span").textContent = c.name;
+      b.title = c.name;
+      b.addEventListener("click", () => {
+        const k = net.champPick.indexOf(c.id);
+        if (k >= 0) net.champPick.splice(k, 1); else net.champPick.push(c.id);   // chaque circuit une seule fois
+        renderChampPicker();
+      });
+      el.champList.appendChild(b);
+    }
+    const n = net.champPick.length;
+    el.champStart.disabled = !n;
+    el.champStart.textContent = n ? `🏆 Lancer le championnat (${n} course${n > 1 ? "s" : ""})` : "Choisis au moins 1 circuit";
+  }
+
+  // l'hôte lance la course numéro idx du championnat (circuit imposé, mêmes réglages pour tous)
+  function launchChampRace(races, idx, seed) {
+    if (!net.host) return;
+    if (CIRCUITS[races[idx]]) circuitSelect.value = races[idx];
+    const cfg = gatherCfg();
+    cfg.champ = { races, idx, seed };
+    send({ t: "start", cfg });
+  }
+
+  function renderChampResults() {
+    const sec = $("#netChampSec");
+    if (!sec || !net.champ) return;
+    if (!net.champ.gained) { sec.innerHTML = '<p class="help">Calcul du classement par l\'hôte…</p>'; return; }
+    sec.innerHTML = window.ChampUI.html(net.champ, net.champ.gained, net.name);
+    const s = net.champ;
+    if (s.done) return;
+    const nextName = (CIRCUITS[s.races[s.idx]] || {}).name || s.races[s.idx];
+    if (net.host) {
+      const b = document.createElement("button");
+      b.className = "btn"; b.id = "champNext";
+      b.textContent = `▶ Course ${s.idx + 1} / ${s.races.length} : ${nextName}`;
+      b.addEventListener("click", () => { b.disabled = true; launchChampRace(s.races, s.idx, net.champSeed); setTimeout(() => { b.disabled = false; }, 5000); });
+      sec.appendChild(b);
+      b.focus();
+    } else {
+      const p = document.createElement("p");
+      p.className = "help";
+      p.textContent = `En attente de l'hôte pour la course ${s.idx + 1} / ${s.races.length} : ${nextName}…`;
+      sec.appendChild(p);
+    }
+  }
+
+  // retour à l'écran du salon, sans couper la connexion
+  function backToLobby() {
+    results.hidden = true;
+    gameBox.hidden = true;
+    menu.hidden = false;
+    if (net.champ && net.champ.done) net.champ = null;
+    pauseOverlay.querySelector("h2").textContent = "Pause";
+    showLobby();
+    if (typeof drawCircuitPreview === "function") drawCircuitPreview();
+  }
 
   drawMinimap = function () {
     o.drawMinimap();
@@ -510,6 +617,12 @@
   el.create.addEventListener("click", () => connect(true));
   el.join.addEventListener("click", () => connect(false));
   el.leave.addEventListener("click", () => location.reload());
+  if (el.champStart) el.champStart.addEventListener("click", () => {
+    if (!net.host || !net.champPick.length) return;
+    el.champStart.disabled = true;
+    launchChampRace(net.champPick.slice(), 0, (Math.random() * 2147483647) | 0);
+    setTimeout(() => renderChampPicker(), 5000);
+  });
   el.start.addEventListener("click", () => {
     el.start.disabled = true;
     send({ t: "start", cfg: gatherCfg() });

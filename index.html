@@ -26,6 +26,7 @@
   <script src="js/circuits/austin.js" defer></script>
   <script src="js/circuits/monaco.js" defer></script>
   <script src="js/circuits/bahrain.js" defer></script>
+  <script src="js/circuits/jeddah.js" defer></script>
   <script src="js/utils.js" defer></script>
   <script src="js/state.js" defer></script>
   <script src="js/engine-audio.js" defer></script>
@@ -38,9 +39,11 @@
   <script src="js/ai.js" defer></script>
   <script src="js/race.js" defer></script>
   <script src="js/render.js" defer></script>
+  <script src="js/circuit-preview.js" defer></script>
   <script src="js/game.js" defer></script>
   <script src="js/online.js" defer></script>
   <script src="js/chrono.js" defer></script> <!-- après online.js -->
+  <script src="js/championship.js" defer></script> <!-- après chrono.js -->
 
 </head>
 
@@ -141,11 +144,29 @@
         invalide le tour. Circuit et ambiance : ceux choisis ci-dessus.</p>
       <div id="chronoBoard"></div>
     </details>
+    <button id="champBtn">🏆 Championnat</button>
+    <details class="opts" id="champBox">
+      <summary>🏆 Championnat (plusieurs courses, points F1)</summary>
+      <p class="help">Clique sur les circuits dans l'ordre des courses (chacun une seule fois). Tours, ambiance, nombre
+        et niveau des bots : ceux réglés ci-dessus. Points : 25-18-15-12-10-8-6-4-2-1, +1 pour le meilleur tour (top 10).</p>
+      <div id="champCircuits"></div>
+      <button type="button" id="champStart" disabled>Choisis au moins 1 circuit</button>
+      <p id="champMsg" class="help"></p>
+      <div id="champResume"></div>
+    </details>
     <div id="lobby" hidden>
       <h2 id="lobbyTitle">Salon</h2>
       <ul id="lobbyList"></ul>
       <p id="lobbyHint" class="help"></p>
       <button id="lobbyStart" hidden>🏁 Lancer la course</button>
+      <details class="opts" id="netChampBox" hidden>
+        <summary>🏆 Championnat en ligne</summary>
+        <p class="help" id="netChampHelp">Clique sur les circuits dans l'ordre des courses (chacun une seule fois). Tous
+          les joueurs restent dans le salon entre les courses ; mêmes bots à chaque course. Points :
+          25-18-15-12-10-8-6-4-2-1, +1 pour le meilleur tour (top 10).</p>
+        <div id="netChampCircuits" class="champGrid"></div>
+        <button type="button" id="netChampStart" disabled>Choisis au moins 1 circuit</button>
+      </details>
       <button id="lobbyLeave" class="ghostBtn">Quitter le salon</button>
     </div>
     <p id="menuError" hidden></p>
@@ -167,6 +188,11 @@
       <span id="circuitInfo"></span>
     </p>
   </div>
+  <!-- aperçu du circuit sélectionné (à droite du menu, masqué avec lui) -->
+  <aside id="circuitPreview" aria-label="Aperçu du circuit">
+    <canvas id="previewCanvas"></canvas>
+    <div id="previewInfo"></div>
+  </aside>
 
   <div id="game" hidden>
     <canvas id="gameCanvas" width="1280" height="640"></canvas>

@@ -25,3 +25,17 @@
 .tableWrap { max-height: 52vh; overflow-y: auto; margin-bottom: 18px; }
 .tableWrap table { margin-bottom: 0; }
 .recordLine { color: var(--done); margin: -8px 0 14px; font-weight: 700; }
+
+/* ---------- Championnat (écran de résultats) ---------- */
+.champSection { margin: 6px 0 14px; padding-top: 12px; border-top: 2px solid #d4a017; }
+#results .champTitle { color: #f0c24b; margin: 0 0 10px; font-size: 1.15em; }
+#results .champTable td, #results .champTable th { padding: 5px 6px; }
+.champGain { color: #39d97a; font-weight: 700; margin-left: 4px; }
+.champWinner { margin: 0 0 10px; font-weight: 700; }
+.champPodium { display: flex; justify-content: center; gap: 10px; margin: 0 0 14px; }
+.champPod { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 90px; padding: 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); }
+.champPod b { font-size: 26px; }
+.champPod small { color: var(--muted); }
+.champPod.p1 { background: rgba(212, 160, 23, 0.18); }
+.champHist { text-align: left; margin-bottom: 14px; }
+.champHist summary { cursor: pointer; color: var(--muted); }

@@ -140,7 +140,14 @@ function cleanCfg(c) {
   const opts = {};
   for (const k of ["drs", "tyres", "penalties", "collisions"]) opts[k] = o[k] !== false;
   const circuit = /^[a-z0-9_-]{1,32}$/i.test(String(c.circuit)) ? String(c.circuit) : "";   // circuit choisi par l'hôte
+  // championnat : liste des circuits, numéro de la course, graine des bots (mêmes pilotes à chaque course)
+  let champ = null;
+  if (c.champ && typeof c.champ === "object" && Array.isArray(c.champ.races)) {
+    const races = c.champ.races.filter((r) => /^[a-z0-9_-]{1,32}$/i.test(String(r))).slice(0, 30).map(String);
+    if (races.length) champ = { races, idx: Math.min(races.length - 1, Math.max(0, parseInt(c.champ.idx, 10) || 0)), seed: (parseInt(c.champ.seed, 10) || 1) | 0 };
+  }
   return {
+    champ,
     circuit,
     laps: Math.min(99, Math.max(1, parseInt(c.laps, 10) || 3)),
     weather: ["day", "rain", "night"].includes(c.weather) ? c.weather : "day",
@@ -149,6 +156,26 @@ function cleanCfg(c) {
     // niveau des bots : 50 à 150 (anciennes valeurs easy/normal/hard converties)
     diff: { easy: 70, normal: 100, hard: 125 }[c.diff] || Math.min(150, Math.max(50, parseInt(c.diff, 10) || 100))
   };
+}
+
+// État du championnat envoyé par l'hôte : on ne garde que des champs connus, de taille limitée
+function cleanChamp(s) {
+  const id = (v) => (/^[a-z0-9_-]{1,32}$/i.test(String(v)) ? String(v) : null);
+  const nm = (v) => String(v || "").replace(/[^\wÀ-ÿ \-]/g, "").slice(0, 14);
+  const num = (v, max) => Math.min(max, Math.max(0, parseInt(v, 10) || 0));
+  const col = (v) => (/^#[0-9a-f]{3,8}$/i.test(String(v)) ? String(v) : "#888888");
+  if (!Array.isArray(s.races)) return null;
+  const races = s.races.map(id).filter(Boolean).slice(0, 30);
+  const points = {}, colors = {};
+  for (const [k, v] of Object.entries(s.points || {}).slice(0, 120)) points[nm(k)] = num(v, 100000);
+  for (const [k, v] of Object.entries(s.colors || {}).slice(0, 120)) colors[nm(k)] = col(v);
+  const history = (Array.isArray(s.history) ? s.history : []).slice(0, 30).map((h) => ({
+    circuit: id(h && h.circuit) || "",
+    results: (Array.isArray(h && h.results) ? h.results : []).slice(0, 120).map((r) => ({ name: nm(r && r.name), pos: num(r && r.pos, 999), pts: num(r && r.pts, 99), fl: !!(r && r.fl) }))
+  }));
+  const gained = {};
+  for (const [k, v] of Object.entries(s.gained || {}).slice(0, 120)) gained[nm(k)] = num(v, 99);
+  return { races, idx: num(s.idx, 30), done: !!s.done, points, colors, history, gained };
 }
 
 // Départ synchronisé : chacun construit le circuit puis dit "ready" ; quand tout le monde est prêt, "go"
@@ -242,6 +269,12 @@ function handle(ws, m) {
         rows.push(r.map((v, i) => (typeof v === "number" && isFinite(v) ? v : (i === 15 || i === 16 ? null : 0))));
       }
       if (rows.length) broadcast(room, { t: "bst", b: rows }, ws.pid);
+      break;
+    }
+    case "champ": {                    // classement du championnat calculé par l'hôte -> relayé à tous
+      if (!room || room.host !== ws.pid || !m.st || typeof m.st !== "object") return;
+      const st = cleanChamp(m.st);
+      if (st) broadcast(room, { t: "champ", st }, ws.pid);
       break;
     }
     case "over":                       // la course est finie : le salon peut accueillir une nouvelle partie

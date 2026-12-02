@@ -142,3 +142,41 @@
   background: hsl(var(--lvl-hue, 120) 70% 22%); color: hsl(var(--lvl-hue, 120) 90% 75%);
 }
 .levelPicker small { flex: 1 1 100%; text-align: left; color: var(--muted); font-size: 12px; min-height: 1.3em; }
+
+/* ---------- Aperçu du circuit sélectionné (à droite du menu) ---------- */
+#circuitPreview { display: none; }
+@media (min-width: 960px) {
+  /* le menu et l'aperçu (360 px + 20 px d'écart) sont centrés ensemble */
+  #menu { left: calc(50% - 190px); }
+  #circuitPreview {
+    display: block; position: fixed; top: 50%; left: calc(50% + 50px); transform: translateY(-50%);
+    width: 360px; padding: 14px; border-radius: 10px; background: #1b1d22;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
+  }
+  #menu[hidden] ~ #circuitPreview { display: none; }
+}
+#previewCanvas { display: block; width: 100%; height: 300px; border-radius: 6px; }
+#previewInfo { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; text-align: center; }
+#previewInfo b { font-size: 17px; letter-spacing: 0.5px; }
+#previewInfo span { font-size: 12px; color: var(--muted); }
+
+/* ---------- Championnat ---------- */
+#menu #champBtn { background: #b8860b; }
+#menu #champBtn:hover { background: #d4a017; }
+#champCircuits, .champGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+#menu .champChip {
+  display: flex; align-items: center; gap: 6px; width: 100%; margin: 0; padding: 7px 8px; text-align: left;
+  font-size: 13px; background: #2a2d34; border: 1px solid var(--line); border-radius: 6px; color: var(--text);
+}
+#menu .champChip:hover { background: #343841; }
+#menu .champChip.on { background: #3a3220; border-color: #d4a017; }
+.champChip i {
+  flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  font: 700 11px Arial, sans-serif; background: #444a54; color: #fff;
+}
+.champChip.on i { background: #d4a017; color: #111; }
+.champChip span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.champChip small { color: var(--muted); font-size: 11px; }
+#menu #champStart { margin-top: 4px; background: #b8860b; }
+#menu #champStart:disabled { background: #3a3d44; color: var(--muted); cursor: not-allowed; }
+#champResume .optBtns { justify-content: center; }
