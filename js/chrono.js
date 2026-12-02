@@ -17,7 +17,7 @@
     if (!btn) return;                                      // index.html sans le mode chrono
 
     const BEST_KEY = "f1race.chrono", NAME_KEY = "f1race.chronoName", AUTO_CH = "f1race.autoChrono";
-    const FLY_MAX = 450;                                   // distance de lancement max avant la ligne (px, ~125 m)
+    const FLY_MAX = 1500 * PX_PER_M;                       // recherche du dernier virage : au plus 1,5 km avant la ligne
 
     const ch = { active: false, launching: false, armed: false, valid: true, laps: 0, validLaps: 0, best: null, pb: null, ended: false };
     const keyOf = (c, w) => c + ":" + w;
@@ -143,7 +143,7 @@
         o.readOptions();
         if (ch.active) Object.assign(OPT, { tyres: false, drs: false, penalties: false, collisions: false, ghost: false, board: false });
     };
-    if (o.readLaps) readLaps = function () { return ch.active ? 9999 : o.readLaps(); };   // tours illimitésif (o.readLaps) readLaps = function () { return ch.active ? 9999 : o.readLaps(); };   // tours illimités
+    if (o.readLaps) readLaps = function () { return ch.active ? 9999 : o.readLaps(); };   // tours illimités
     saveSettings = function () { if (!ch.active) o.saveSettings(); };                   // les réglages forcés ne remplacent pas les tiens
 
     createField = function (n, b, d) {
@@ -153,14 +153,32 @@
     };
 
     // Départ lancé : on se place avant la ligne, dans une portion droite, déjà en vitesse
+    // On remonte la piste depuis la ligne jusqu'au point le plus lent du dernier virage (sommet), d'après le profil
+    // de vitesse des bots : on y apparaît à la vitesse de ce virage, et on arrive sur la ligne à la vitesse réelle
+    // du circuit (lente à Monaco, très rapide sur une longue ligne droite).
     function placeFlying(p) {
-        let n = 1;
-        while (n < FLY_MAX / DS && Math.abs(track.k[(track.N - n) % track.N]) < 0.0006) n++;
-        const dist = Math.max(60, Math.min(FLY_MAX, n * DS - 40));
+        const N = track.N, prof = speedProfile;
+        let dist;
+        let v;
+        if (prof) {
+            const maxN = Math.min(Math.floor(N / 3), Math.round(FLY_MAX / DS));
+            let best = 1;
+            for (let n = 2; n <= maxN; n++) {
+                const s = prof[(N - n) % N];
+                if (s < prof[(N - best) % N]) best = n;
+                else if (s > prof[(N - best) % N] + 0.6) break;   // on est repassé dans le freinage du virage précédent
+            }
+            dist = Math.max(60, best * DS);
+            v = prof[(N - best) % N] * 0.95;
+        } else {                                            // (secours) ancienne méthode : portion droite avant la ligne
+            let n = 1;
+            while (n < 450 / DS && Math.abs(track.k[(N - n) % N]) < 0.0006) n++;
+            dist = Math.max(60, Math.min(450, n * DS - 40));
+            v = Math.min(3, 1 + dist / 150);
+        }
         const spot = gridSpot(-dist, 0);
         p.x = p.px = spot.x; p.y = p.py = spot.y;
         p.angle = p.pa = spot.angle; p.ti = spot.i;
-        const v = Math.min(3, 1 + dist / 150);
         p.vx = Math.cos(spot.angle) * v; p.vy = Math.sin(spot.angle) * v; p.velocity = v;
         p.comp = p.nextComp = 1; p.tyreGrip = 1; p.rpm = 0.6;
     }

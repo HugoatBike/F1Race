@@ -1,66 +1,145 @@
-/* ---------- Menu principal ---------- */
+/* ---------- Menu principal ----------
+   En-tête, puis 2 colonnes de cartes :
+   - à gauche : la course (circuit + aperçu, tours, ambiance, pneus) et les adversaires
+   - à droite : les modes de jeu, le multijoueur en ligne, les réglages et les commandes
+   Sur un écran étroit, les colonnes passent l'une sous l'autre. */
 #menu {
   position: fixed;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
-  width: min(92vw, 380px);
-  background: #1b1d22;
-  padding: 28px;
-  border-radius: 10px;
-  text-align: center;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
+  width: min(96vw, 900px);
+  max-height: 96vh;
+  overflow-y: auto;
+  background: #15171b;
+  padding: 18px 20px 20px;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.75);
+  scrollbar-width: thin;
+  scrollbar-color: #3a3e47 transparent;
 }
-#menu h1 { margin: 0 0 6px; font-size: 34px; letter-spacing: 1px; }
-#menu p { margin: 6px 0 14px; color: var(--muted); }
+
+.menuHead { text-align: center; margin-bottom: 14px; }
+#menu h1 {
+  margin: 0; font-size: 34px; font-style: italic; letter-spacing: 2px;
+  display: inline-block; padding: 0 12px 4px; border-bottom: 4px solid #d62828;
+}
+.menuHead p { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+
+.menuCols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.menuCol { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+@media (max-width: 760px) {
+  .menuCols { grid-template-columns: 1fr; }
+}
+
+/* ---------- Cartes (sections) ---------- */
+.card {
+  background: #1e2126;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 10px;
+  padding: 12px 14px 14px;
+}
+.cardTitle, details.card > summary {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #e6e7ea;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cardTitle span, details.card > summary span { font-size: 16px; letter-spacing: 0; }
+details.card > summary { margin: 0; cursor: pointer; list-style: none; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::after { content: "▾"; margin-left: auto; font-size: 18px; line-height: 1; color: var(--muted); transition: transform 0.15s; }
+details.card:not([open]) > summary::after { transform: rotate(-90deg); }
+details.card[open] > summary { margin-bottom: 10px; }
+details.card > summary small { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--muted); }
+details.card > summary:focus-visible { outline: 2px solid var(--done); outline-offset: 4px; border-radius: 4px; }
+
+/* ---------- Champs ---------- */
+.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; min-width: 0; }
+.field:last-child { margin-bottom: 0; }
+.field > label { font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+.fieldPair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fieldPair .field { margin-bottom: 10px; }
+.field select, .field input[type="number"] {
+  width: 100%; background: #2a2d34; color: var(--text); border: 1px solid var(--line);
+  border-radius: 7px; padding: 8px 10px; font-size: 15px; font-family: inherit;
+}
+.field input[type="number"] { font-variant-numeric: tabular-nums; }
+.field select:focus-visible, .field input[type="number"]:focus-visible { outline: 2px solid var(--done); outline-offset: 1px; }
+.field select:disabled, .field input[type="number"]:disabled { opacity: 0.45; cursor: not-allowed; }
+#circuitSelect { font-size: 16px; font-weight: 700; }
+.note { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.note:empty { display: none; }
+#menu .help { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 8px 0 0; }
+#menuError { color: #ff6b6b; text-align: center; margin: 10px 0 0; font-size: 14px; }
+
+/* ---------- Boutons des modes de jeu ---------- */
+.modeGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#menu .mode {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+  width: 100%; margin: 0; padding: 12px 12px; text-align: left;
+  font-size: 16px; color: #fff; border: 0; border-radius: 8px; cursor: pointer;
+  background: #0a84ff; transition: background 0.15s, transform 0.1s;
+}
+#menu .mode b { font-size: 16px; white-space: nowrap; }
+#menu .mode small { font-size: 12px; opacity: 0.85; }
+#menu .mode:hover { background: #3a9bff; }
+#menu .mode:active { transform: scale(0.98); }
+#menu .mode:focus-visible { outline: 3px solid var(--done); outline-offset: 2px; }
+#menu #onePlayer { background: #0a84ff; }
+#menu #onePlayer:hover { background: #3a9bff; }
+#menu #twoPlayers { background: #5856d6; }
+#menu #twoPlayers:hover { background: #7472e6; }
+#playCard .opts { margin: 10px 0 0; }
+
+/* Boutons génériques du menu (salon, championnat, etc.) */
 #menu button {
-  display: block;
-  width: 100%;
-  margin: 10px 0;
-  padding: 12px 18px;
-  font-size: 16px;
-  cursor: pointer;
-  border-radius: 6px;
-  border: 0;
-  background: #0a84ff;
-  color: #fff;
-  transition: background 0.15s;
+  display: block; width: 100%; margin: 10px 0 0; padding: 11px 16px; font-size: 15px;
+  cursor: pointer; border-radius: 7px; border: 0; background: #0a84ff; color: #fff;
+  transition: background 0.15s; font-family: inherit;
 }
 #menu button:hover { background: #3a9bff; }
 #menu button:focus-visible { outline: 3px solid var(--done); outline-offset: 2px; }
-.lapPicker { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.lapPicker label { color: var(--text); }
-.lapPicker select {
-  background: #2a2d34; color: var(--text); border: 1px solid var(--line);
-  border-radius: 6px; padding: 6px 10px; font-size: 15px;
-}
-.lapPicker input[type="number"] {
-  width: 90px; background: #2a2d34; color: var(--text); border: 1px solid var(--line);
-  border-radius: 6px; padding: 6px 10px; font-size: 15px; text-align: right;
-}
-.lapPicker input[type="number"]:disabled { opacity: 0.45; cursor: not-allowed; }
-.board { max-height: 60vh; overflow-y: auto; }
-#menu .optBtns button:disabled { opacity: 0.45; cursor: not-allowed; }
-#menu .help { font-size: 13px; line-height: 1.5; margin: 16px 0 0; }
-#menuError { color: #ff6b6b !important; }
 
-#menu h1 { font-style: italic; letter-spacing: 2px; border-bottom: 4px solid #d62828; display: inline-block; padding: 0 10px 4px; }
-
-/* ---------- Options des fonctionnalités ---------- */
-#menu { max-height: 94vh; overflow-y: auto; width: min(94vw, 440px); }
-.opts { text-align: left; margin: 8px 0 12px; background: #23262c; border-radius: 8px; padding: 8px 12px; }
-.opts summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
-.optGrid { display: grid; gap: 6px; margin: 10px 0 6px; }
+/* ---------- Sous-panneaux repliables (dans une carte) ---------- */
+.opts { text-align: left; }
+.card .opts:not(.card) { background: #262a31; border-radius: 8px; padding: 8px 12px; margin-top: 10px; }
+.card .opts:not(.card) > summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 2px 0; }
+.optGrid { display: grid; gap: 7px; margin: 10px 0 6px; }
 .opt { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
-.opt input { width: 17px; height: 17px; accent-color: #0a84ff; cursor: pointer; }
-#menu .optBtns button { display: inline-block; width: auto; margin: 6px 6px 2px 0; padding: 6px 12px; font-size: 13px; background: #2f333b; }
-#menu .optBtns button:hover { background: #3d424c; }
-.lapPicker select:disabled { opacity: 0.45; cursor: not-allowed; }
+.opt input { width: 17px; height: 17px; accent-color: #0a84ff; cursor: pointer; flex: none; }
+.optBtns { display: flex; flex-wrap: wrap; gap: 6px; }
+#menu .optBtns button { display: inline-block; width: auto; margin: 6px 0 2px; padding: 7px 12px; font-size: 13px; background: #353a43; }
+#menu .optBtns button:hover { background: #444a55; }
+#menu .optBtns button:disabled { opacity: 0.45; cursor: not-allowed; }
+#onlineBox .optBtns button { flex: 1; }
+#menu #onlineBox .optBtns button#netCreate { background: #0a84ff; }
+#menu #onlineBox .optBtns button#netCreate:hover { background: #3a9bff; }
+.ds5Box:not(:has(button:not([hidden]))):not(:has(small:not(:empty))) { display: none; }
+
+/* ---------- Commandes ---------- */
+.keys { width: 100%; border-collapse: collapse; font-size: 13px; }
+.keys th, .keys td { padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); text-align: left; vertical-align: middle; }
+.keys thead th { color: var(--muted); font-weight: 700; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+.keys tbody th { font-weight: 400; color: #c9ccd3; }
+.keys td { white-space: nowrap; }
+.keys td:last-child { color: #e6e7ea; }
+kbd {
+  display: inline-block; min-width: 1.6em; padding: 1px 5px; margin: 1px 1px; text-align: center;
+  font: 700 12px/1.4 "Segoe UI", Arial, sans-serif; color: #fff;
+  background: #353a43; border: 1px solid #4a505b; border-bottom-width: 2px; border-radius: 4px;
+}
+.tips { margin: 10px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
 
 /* ---------- Volume (menu principal et pause) ---------- */
 .volCtrl { display: flex; align-items: center; gap: 8px; }
 .volBox .volIcon, #menu .volBox .volIcon {
-  display: inline-block; width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 50%;
+  display: inline-block; flex: none; width: 30px; height: 30px; margin: 0; padding: 0; border-radius: 50%;
   background: #2f333b; font-size: 15px; line-height: 1; cursor: pointer; border: 0; color: inherit;
 }
 .volBox .volIcon:hover, #menu .volBox .volIcon:hover { background: #3d424c; }
@@ -68,6 +147,8 @@
   width: 140px; height: 20px; margin: 0; cursor: pointer;
   -webkit-appearance: none; appearance: none; background: transparent;
 }
+#menu .volSlider { flex: 1; width: auto; min-width: 0; }
+.field > label small { text-transform: none; font-weight: 400; }
 .volSlider:focus { outline: none; }
 .volSlider::-webkit-slider-runnable-track {
   height: 6px; border-radius: 3px;
@@ -87,18 +168,17 @@
 .volHint { color: var(--muted); font-size: 12px; }
 
 /* ---------- Position de départ ---------- */
-.gridCtrl { display: flex; align-items: center; gap: 10px; }
-.gridRand { display: flex; align-items: center; gap: 5px; font-size: 14px; cursor: pointer; }
+.gridCtrl { display: flex; align-items: center; gap: 8px; }
+.gridCtrl input[type="number"] { flex: 1; min-width: 0; }
+.gridRand { display: flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .gridRand input { width: 16px; height: 16px; accent-color: #0a84ff; cursor: pointer; }
-.lapPicker .gridCtrl input[type="number"] { width: 70px; }
 
 /* ---------- Jauge du niveau des bots ---------- */
-.levelPicker { flex-wrap: wrap; row-gap: 4px; }
-.levelPicker label { flex: 1 1 100%; text-align: left; }
-.levelPicker output { float: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.levelPicker > label { display: flex; align-items: center; justify-content: space-between; }
+.levelPicker output { font-weight: 700; font-variant-numeric: tabular-nums; }
 .levelPicker input[type="range"] {
   --lvl: hsl(var(--lvl-hue, 120) 80% 50%);
-  flex: 1 1 100%; margin: 6px 0 2px; height: 22px; cursor: pointer;
+  width: 100%; margin: 4px 0 0; height: 22px; cursor: pointer;
   -webkit-appearance: none; appearance: none; background: transparent;
 }
 .levelPicker input[type="range"]:focus { outline: none; }
@@ -141,42 +221,37 @@
   min-width: 34px; padding: 1px 7px; border-radius: 10px; text-align: center;
   background: hsl(var(--lvl-hue, 120) 70% 22%); color: hsl(var(--lvl-hue, 120) 90% 75%);
 }
-.levelPicker small { flex: 1 1 100%; text-align: left; color: var(--muted); font-size: 12px; min-height: 1.3em; }
+.levelPicker small { color: var(--muted); font-size: 12px; min-height: 1.3em; }
 
-/* ---------- Aperçu du circuit sélectionné (à droite du menu) ---------- */
-#circuitPreview { display: none; }
-@media (min-width: 960px) {
-  /* le menu et l'aperçu (360 px + 20 px d'écart) sont centrés ensemble */
-  #menu { left: calc(50% - 190px); }
-  #circuitPreview {
-    display: block; position: fixed; top: 50%; left: calc(50% + 50px); transform: translateY(-50%);
-    width: 360px; padding: 14px; border-radius: 10px; background: #1b1d22;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
-  }
-  #menu[hidden] ~ #circuitPreview { display: none; }
+/* ---------- Aperçu du circuit (dans la carte « Course ») ---------- */
+#circuitPreview {
+  margin: 0 0 12px; padding: 8px; border-radius: 8px;
+  background: #121418; border: 1px solid rgba(255, 255, 255, 0.05);
 }
-#previewCanvas { display: block; width: 100%; height: 300px; border-radius: 6px; }
-#previewInfo { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; text-align: center; }
-#previewInfo b { font-size: 17px; letter-spacing: 0.5px; }
+#previewCanvas { display: block; width: 100%; height: 190px; border-radius: 6px; }
+@media (max-height: 700px) { #previewCanvas { height: 160px; } }
+#previewInfo { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; text-align: center; }
+#previewInfo b { font-size: 15px; letter-spacing: 0.5px; }
 #previewInfo span { font-size: 12px; color: var(--muted); }
 
 /* ---------- Championnat ---------- */
 #menu #champBtn { background: #b8860b; }
 #menu #champBtn:hover { background: #d4a017; }
-#champCircuits, .champGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+#champCircuits, .champGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 8px 0; }
 #menu .champChip {
-  display: flex; align-items: center; gap: 6px; width: 100%; margin: 0; padding: 7px 8px; text-align: left;
+  display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; column-gap: 8px; row-gap: 1px;
+  width: 100%; min-width: 0; margin: 0; padding: 7px 8px; text-align: left;
   font-size: 13px; background: #2a2d34; border: 1px solid var(--line); border-radius: 6px; color: var(--text);
 }
 #menu .champChip:hover { background: #343841; }
 #menu .champChip.on { background: #3a3220; border-color: #d4a017; }
 .champChip i {
-  flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  grid-row: 1 / span 2; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
   font: 700 11px Arial, sans-serif; background: #444a54; color: #fff;
 }
 .champChip.on i { background: #d4a017; color: #111; }
-.champChip span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.champChip small { color: var(--muted); font-size: 11px; }
+.champChip span { grid-column: 2; min-width: 0; line-height: 1.2; overflow-wrap: break-word; }
+.champChip small { grid-column: 2; color: var(--muted); font-size: 11px; white-space: nowrap; }
 #menu #champStart { margin-top: 4px; background: #b8860b; }
 #menu #champStart:disabled { background: #3a3d44; color: var(--muted); cursor: not-allowed; }
 #champResume .optBtns { justify-content: center; }

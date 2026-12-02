@@ -156,6 +156,7 @@ canvas { display: block; width: 100%; height: auto; background: #000; }
 
 /* ---------- Classement en direct ---------- */
 .board { width: clamp(180px, 17cqw, 250px); padding: 7px 7px 6px; }
+.board { max-height: 60vh; overflow-y: auto; }
 .board h2 { margin: 0 4px 6px; font-size: 0.85em; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--hud-muted); }
 .brow {
   display: grid; grid-template-columns: 1.5em 4px 1fr auto auto; gap: 7px; align-items: center;

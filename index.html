@@ -33,6 +33,10 @@
   <script src="js/circuits/japan.js" defer></script>
   <script src="js/circuits/canada-data.js" defer></script>
   <script src="js/circuits/canada.js" defer></script>
+  <script src="js/circuits/hungary-data.js" defer></script>
+  <script src="js/circuits/hungary.js" defer></script>
+  <script src="js/circuits/monza-data.js" defer></script>
+  <script src="js/circuits/monza.js" defer></script>
   <script src="js/circuits/shanghai.js" defer></script>
   <script src="js/circuits/miami.js" defer></script>
   <script src="js/circuits/portugal-data.js" defer></script>
@@ -59,150 +63,196 @@
 
 <body>
   <div id="menu">
-    <h1>F1 Race</h1>
-    <p>Choisis un mode de jeu</p>
-    <div class="lapPicker">
-      <label for="circuitSelect">Circuit</label>
-      <select id="circuitSelect"></select>
-    </div>
-    <div class="lapPicker">
-      <label for="lapSelect">Nombre de tours</label>
-      <input type="number" id="lapSelect" min="1" max="99" step="1" value="3" inputmode="numeric" />
-    </div>
-    <div class="lapPicker">
-      <label for="weatherSelect">Ambiance</label>
-      <select id="weatherSelect">
-        <option value="day" selected>☀️ Jour</option>
-        <option value="rain">🌧️ Pluie</option>
-        <option value="night">🌙 Nuit</option>
-      </select>
-    </div>
-    <div class="lapPicker">
-      <label for="botSelect">Adversaires (bots)</label>
-      <input type="number" id="botSelect" min="0" max="100" step="1" value="10" inputmode="numeric" />
-    </div>
-    <div class="lapPicker gridPicker">
-      <label for="gridSelect">Position de départ</label>
-      <span class="gridCtrl">
-        <label class="gridRand"><input type="checkbox" id="gridRandom" /> 🎲 Aléatoire</label>
-        <input type="number" id="gridSelect" min="1" max="101" step="1" value="7" inputmode="numeric" />
-      </span>
-    </div>
-    <div class="lapPicker levelPicker">
-      <label for="diffSelect">Niveau des bots <output id="diffValue">100</output></label>
-      <input type="range" id="diffSelect" min="50" max="150" step="5" value="100" />
-      <small id="diffInfo">Normal : bon rythme, quelques erreurs</small>
-    </div>
-    <div class="lapPicker">
-      <label for="tyreSelect">Pneus de départ</label>
-      <select id="tyreSelect">
-        <option value="0">🔴 Tendres</option>
-        <option value="1" selected>🟡 Médiums</option>
-        <option value="2">⚪ Durs</option>
-      </select>
-    </div>
-    <div class="lapPicker volBox">
-      <label for="volMenu">Volume <small>(← →)</small></label>
-      <span class="volCtrl">
-        <button type="button" class="volIcon" tabindex="-1" title="Couper le son (M)">🔊</button>
-        <input type="range" class="volSlider" id="volMenu" min="0" max="100" step="5" value="80" />
-        <output class="volValue">80 %</output>
-      </span>
-    </div>
-    <details class="opts">
-      <summary>⚙️ Fonctionnalités (tout activer / désactiver)</summary>
-      <div class="optGrid">
-        <label class="opt"><input type="checkbox" id="opt_sound" checked /> 🔊 Son (moteur V10, pneus, pluie)</label>
-        <label class="opt"><input type="checkbox" id="opt_radio" checked /> 📻 Messages radio</label>
-        <label class="opt"><input type="checkbox" id="opt_fx" checked /> ✨ Effets visuels (tremblements, vignette,
-          poussière)</label>
-        <label class="opt"><input type="checkbox" id="opt_drs" checked /> 🚀 DRS et aspiration</label>
-        <label class="opt"><input type="checkbox" id="opt_tyres" checked /> 🛞 Pneus et arrêts aux stands</label>
-        <label class="opt"><input type="checkbox" id="opt_penalties" checked /> 🚩 Pénalités (limites de piste)</label>
-        <label class="opt"><input type="checkbox" id="opt_collisions" checked /> 💥 Collisions entre voitures</label>
-        <label class="opt"><input type="checkbox" id="opt_minimap" checked /> 🗺️ Minimap</label>
-        <label class="opt"><input type="checkbox" id="opt_board" checked /> 📊 Classement en direct</label>
-        <label class="opt"><input type="checkbox" id="opt_gearbox" checked /> ⚙️ Boîte de vitesses et voyants</label>
-        <label class="opt"><input type="checkbox" id="opt_ghost" checked /> 👻 Fantôme (contre-la-montre)</label>
+    <header class="menuHead">
+      <h1>F1 Race</h1>
+      <p>Règle ta course, puis choisis un mode de jeu</p>
+    </header>
+
+    <div class="menuCols">
+      <!-- ===== Colonne gauche : la course ===== -->
+      <div class="menuCol">
+        <section class="card">
+          <h3 class="cardTitle"><span>🏁</span> Course</h3>
+          <aside id="circuitPreview" aria-label="Aperçu du circuit">
+            <canvas id="previewCanvas"></canvas>
+            <div id="previewInfo"></div>
+          </aside>
+          <div class="field">
+            <label for="circuitSelect">Circuit</label>
+            <select id="circuitSelect"></select>
+          </div>
+          <div class="fieldPair">
+            <div class="field">
+              <label for="lapSelect">Tours</label>
+              <input type="number" id="lapSelect" min="1" max="99" step="1" value="3" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label for="weatherSelect">Ambiance</label>
+              <select id="weatherSelect">
+                <option value="day" selected>☀️ Jour</option>
+                <option value="rain">🌧️ Pluie</option>
+                <option value="night">🌙 Nuit</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="tyreSelect">Pneus de départ</label>
+            <select id="tyreSelect">
+              <option value="0">🔴 Tendres</option>
+              <option value="1" selected>🟡 Médiums</option>
+              <option value="2">⚪ Durs</option>
+            </select>
+          </div>
+          <p id="recordInfo" class="note"></p>
+        </section>
+
+        <section class="card">
+          <h3 class="cardTitle"><span>🤖</span> Adversaires</h3>
+          <div class="fieldPair">
+            <div class="field">
+              <label for="botSelect">Nombre de bots</label>
+              <input type="number" id="botSelect" min="0" max="100" step="1" value="10" inputmode="numeric" />
+            </div>
+            <div class="field gridPicker">
+              <label for="gridSelect">Place sur la grille</label>
+              <span class="gridCtrl">
+                <input type="number" id="gridSelect" min="1" max="101" step="1" value="7" inputmode="numeric" />
+                <label class="gridRand" title="Place de départ aléatoire"><input type="checkbox" id="gridRandom" /> 🎲 Aléatoire</label>
+              </span>
+            </div>
+          </div>
+          <div class="field levelPicker">
+            <label for="diffSelect">Niveau des bots <output id="diffValue">100</output></label>
+            <input type="range" id="diffSelect" min="50" max="150" step="5" value="100" />
+            <small id="diffInfo">Normal : bon rythme, quelques erreurs</small>
+          </div>
+        </section>
       </div>
-      <div class="optBtns">
-        <button type="button" id="optAll">Tout activer</button>
-        <button type="button" id="optNone">Tout désactiver</button>
+
+      <!-- ===== Colonne droite : jouer, en ligne, réglages ===== -->
+      <div class="menuCol">
+        <div id="lobby" class="card" hidden>
+          <h2 id="lobbyTitle">Salon</h2>
+          <ul id="lobbyList"></ul>
+          <p id="lobbyHint" class="help"></p>
+          <button id="lobbyStart" hidden>🏁 Lancer la course</button>
+          <details class="opts" id="netChampBox" hidden>
+            <summary>🏆 Championnat en ligne</summary>
+            <p class="help" id="netChampHelp">Clique sur les circuits dans l'ordre des courses (chacun une seule fois). Tous
+              les joueurs restent dans le salon entre les courses ; mêmes bots à chaque course. Points :
+              25-18-15-12-10-8-6-4-2-1, +1 pour le meilleur tour (top 10).</p>
+            <div id="netChampCircuits" class="champGrid"></div>
+            <button type="button" id="netChampStart" disabled>Choisis au moins 1 circuit</button>
+          </details>
+          <button id="lobbyLeave" class="ghostBtn">Quitter le salon</button>
+        </div>
+
+        <section class="card" id="playCard">
+          <h3 class="cardTitle"><span>▶️</span> Jouer</h3>
+          <div class="modeGrid">
+            <button id="onePlayer" class="mode"><b>🏎️ 1 Joueur</b><small>contre les bots</small></button>
+            <button id="twoPlayers" class="mode"><b>👥 2 Joueurs</b><small>sur le même PC</small></button>
+            <button id="chronoBtn" class="mode"><b>⏱️ Chrono</b><small>classement en ligne</small></button>
+            <button id="champBtn" class="mode"><b>🏆 Championnat</b><small>plusieurs courses</small></button>
+          </div>
+          <p id="menuError" hidden></p>
+          <details class="opts" id="chronoBox">
+            <summary>⏱️ Classement chrono</summary>
+            <p class="help">Un seul pilote, pneus identiques pour tous, tours illimités, départ lancé. Sortir de la piste
+              invalide le tour. Circuit et ambiance : ceux de la carte « Course ».</p>
+            <div id="chronoBoard"></div>
+          </details>
+          <details class="opts" id="champBox">
+            <summary>🏆 Championnat (points F1)</summary>
+            <p class="help">Clique sur les circuits dans l'ordre des courses (chacun une seule fois). Tours, ambiance, nombre
+              et niveau des bots : ceux réglés à gauche. Points : 25-18-15-12-10-8-6-4-2-1, +1 pour le meilleur tour (top 10).</p>
+            <div id="champCircuits"></div>
+            <button type="button" id="champStart" disabled>Choisis au moins 1 circuit</button>
+            <p id="champMsg" class="help"></p>
+            <div id="champResume"></div>
+          </details>
+        </section>
+
+        <details class="card opts" id="onlineBox">
+          <summary><span>🌐</span> Multijoueur en ligne <small>plusieurs PC</small></summary>
+          <div class="optGrid">
+            <label class="netField">Pseudo <input type="text" id="netName" maxlength="12" autocomplete="off"
+                placeholder="Ton pseudo" /></label>
+            <label class="netField">Serveur <input type="text" id="netServer" autocomplete="off" /></label>
+            <label class="netField">Salon <input type="text" id="netRoom" maxlength="12" autocomplete="off"
+                placeholder="code" /></label>
+          </div>
+          <div class="optBtns">
+            <button type="button" id="netCreate">Créer un salon</button>
+            <button type="button" id="netJoin">Rejoindre</button>
+          </div>
+          <p id="netMsg" class="help"></p>
+        </details>
+
+        <section class="card">
+          <h3 class="cardTitle"><span>⚙️</span> Réglages</h3>
+          <div class="field volBox">
+            <label for="volMenu">Volume <small>(← →)</small></label>
+            <span class="volCtrl">
+              <button type="button" class="volIcon" tabindex="-1" title="Couper le son (M)">🔊</button>
+              <input type="range" class="volSlider" id="volMenu" min="0" max="100" step="5" value="80" />
+              <output class="volValue">80 %</output>
+            </span>
+          </div>
+          <details class="opts">
+            <summary>Fonctionnalités (activer / désactiver)</summary>
+            <div class="optGrid">
+              <label class="opt"><input type="checkbox" id="opt_sound" checked /> 🔊 Son (moteur V10, pneus, pluie)</label>
+              <label class="opt"><input type="checkbox" id="opt_radio" checked /> 📻 Messages radio</label>
+              <label class="opt"><input type="checkbox" id="opt_fx" checked /> ✨ Effets visuels (tremblements, vignette,
+                poussière)</label>
+              <label class="opt"><input type="checkbox" id="opt_drs" checked /> 🚀 DRS et aspiration</label>
+              <label class="opt"><input type="checkbox" id="opt_tyres" checked /> 🛞 Pneus et arrêts aux stands</label>
+              <label class="opt"><input type="checkbox" id="opt_penalties" checked /> 🚩 Pénalités (limites de piste)</label>
+              <label class="opt"><input type="checkbox" id="opt_collisions" checked /> 💥 Collisions entre voitures</label>
+              <label class="opt"><input type="checkbox" id="opt_minimap" checked /> 🗺️ Minimap</label>
+              <label class="opt"><input type="checkbox" id="opt_board" checked /> 📊 Classement en direct</label>
+              <label class="opt"><input type="checkbox" id="opt_gearbox" checked /> ⚙️ Boîte de vitesses et voyants</label>
+              <label class="opt"><input type="checkbox" id="opt_ghost" checked /> 👻 Fantôme (contre-la-montre)</label>
+            </div>
+            <div class="optBtns">
+              <button type="button" id="optAll">Tout activer</button>
+              <button type="button" id="optNone">Tout désactiver</button>
+            </div>
+          </details>
+          <p id="padInfo" class="note"></p>
+          <div class="optBtns ds5Box">
+            <button type="button" id="ds5Btn" hidden>🎮 Activer les vibrations manette PS5</button>
+            <small id="ds5Info" class="help"></small>
+          </div>
+        </section>
+
+        <details class="card opts" id="keysBox">
+          <summary><span>🎮</span> Commandes</summary>
+          <table class="keys">
+            <thead><tr><th></th><th>Clavier</th><th>Manette</th></tr></thead>
+            <tbody>
+              <tr><th>Gaz</th><td><kbd>W</kbd> · P2 <kbd>↑</kbd></td><td>R2</td></tr>
+              <tr><th>Frein / arrière</th><td><kbd>S</kbd> · P2 <kbd>↓</kbd></td><td>L2</td></tr>
+              <tr><th>Direction</th><td><kbd>A</kbd> <kbd>D</kbd> · P2 <kbd>←</kbd> <kbd>→</kbd></td><td>Stick gauche</td></tr>
+              <tr><th>Prochains pneus</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> · P2 <kbd>8</kbd><kbd>9</kbd><kbd>0</kbd></td><td>L1 / R1</td></tr>
+              <tr><th>Caméra</th><td><kbd>C</kbd> (P1)</td><td>R3</td></tr>
+              <tr><th>Relancer le tour (chrono)</th><td><kbd>R</kbd></td><td>△</td></tr>
+              <tr><th>Pause</th><td><kbd>Échap</kbd> ou <kbd>P</kbd></td><td>Options</td></tr>
+              <tr><th>Son on / off</th><td><kbd>M</kbd></td><td>Croix ↑</td></tr>
+            </tbody>
+          </table>
+          <ul class="tips">
+            <li>Changer de pneus : entre dans la voie des stands et arrête-toi dans ton emplacement.</li>
+            <li>DRS et aspiration automatiques derrière une autre voiture.</li>
+            <li>En ligne : WASD ou flèches pour conduire ; l'hôte choisit tours, ambiance et options communes.</li>
+            <li>Vibrations manette : Chrome ou Edge conseillés.</li>
+          </ul>
+          <p id="circuitInfo" class="note"></p>
+        </details>
       </div>
-    </details>
-    <details class="opts" id="onlineBox">
-      <summary>🌐 Multijoueur en ligne (plusieurs PC)</summary>
-      <div class="optGrid">
-        <label class="netField">Pseudo <input type="text" id="netName" maxlength="12" autocomplete="off"
-            placeholder="Ton pseudo" /></label>
-        <label class="netField">Serveur <input type="text" id="netServer" autocomplete="off" /></label>
-        <label class="netField">Salon <input type="text" id="netRoom" maxlength="12" autocomplete="off"
-            placeholder="code" /></label>
-      </div>
-      <div class="optBtns">
-        <button type="button" id="netCreate">Créer un salon</button>
-        <button type="button" id="netJoin">Rejoindre</button>
-      </div>
-      <p id="netMsg" class="help"></p>
-    </details>
-    <button id="onePlayer">1 Joueur (contre le bot)</button>
-    <button id="twoPlayers">2 Joueurs</button>
-    <button id="chronoBtn">⏱️ Chrono (classement en ligne)</button>
-    <details class="opts" id="chronoBox">
-      <summary>🏆 Classement chrono</summary>
-      <p class="help">Un seul pilote, pneus identiques pour tous, tours illimités, départ lancé. Sortir de la piste
-        invalide le tour. Circuit et ambiance : ceux choisis ci-dessus.</p>
-      <div id="chronoBoard"></div>
-    </details>
-    <button id="champBtn">🏆 Championnat</button>
-    <details class="opts" id="champBox">
-      <summary>🏆 Championnat (plusieurs courses, points F1)</summary>
-      <p class="help">Clique sur les circuits dans l'ordre des courses (chacun une seule fois). Tours, ambiance, nombre
-        et niveau des bots : ceux réglés ci-dessus. Points : 25-18-15-12-10-8-6-4-2-1, +1 pour le meilleur tour (top 10).</p>
-      <div id="champCircuits"></div>
-      <button type="button" id="champStart" disabled>Choisis au moins 1 circuit</button>
-      <p id="champMsg" class="help"></p>
-      <div id="champResume"></div>
-    </details>
-    <div id="lobby" hidden>
-      <h2 id="lobbyTitle">Salon</h2>
-      <ul id="lobbyList"></ul>
-      <p id="lobbyHint" class="help"></p>
-      <button id="lobbyStart" hidden>🏁 Lancer la course</button>
-      <details class="opts" id="netChampBox" hidden>
-        <summary>🏆 Championnat en ligne</summary>
-        <p class="help" id="netChampHelp">Clique sur les circuits dans l'ordre des courses (chacun une seule fois). Tous
-          les joueurs restent dans le salon entre les courses ; mêmes bots à chaque course. Points :
-          25-18-15-12-10-8-6-4-2-1, +1 pour le meilleur tour (top 10).</p>
-        <div id="netChampCircuits" class="champGrid"></div>
-        <button type="button" id="netChampStart" disabled>Choisis au moins 1 circuit</button>
-      </details>
-      <button id="lobbyLeave" class="ghostBtn">Quitter le salon</button>
     </div>
-    <p id="menuError" hidden></p>
-    <p id="recordInfo" class="help"></p>
-    <p id="padInfo" class="help"></p>
-    <div class="optBtns ds5Box">
-      <button type="button" id="ds5Btn" hidden>🎮 Activer les vibrations manette PS5</button>
-      <small id="ds5Info" class="help"></small>
-    </div>
-    <p class="help">
-      P1 : W (gaz) S (frein / marche arrière) A D (direction)<br />
-      P2 : flèches<br />
-      Pause : Échap ou P &nbsp;|&nbsp; Son : M ou bouton 🔊 &nbsp;|&nbsp; Caméra : C (P1) ou R3 sur manette<br />
-      Pneus : 1 / 2 / 3 (P1) · 8 / 9 / 0 (P2) = prochains pneus, L1 / R1 sur manette<br />
-      Pour changer de pneus : entre dans la voie des stands (à droite) et arrête-toi dans ton emplacement<br />
-      DRS et aspiration automatiques derrière l'autre voiture<br />
-      Manette : stick gauche = direction, R2 = gaz, L2 = frein, Options = pause, croix ↑ = son on/off (vibrations : Chrome ou Edge conseillés)<br />
-      En ligne : WASD ou flèches pour conduire ; l'hôte choisit tours, ambiance et options communes<br />
-      <span id="circuitInfo"></span>
-    </p>
   </div>
-  <!-- aperçu du circuit sélectionné (à droite du menu, masqué avec lui) -->
-  <aside id="circuitPreview" aria-label="Aperçu du circuit">
-    <canvas id="previewCanvas"></canvas>
-    <div id="previewInfo"></div>
-  </aside>
 
   <div id="game" hidden>
     <canvas id="gameCanvas" width="1280" height="640"></canvas>

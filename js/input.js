@@ -283,7 +283,7 @@ function pollPadTyres() {
 const CAM_MODES = [
   { name: "Vue carte", rot: false },
   { name: "Caméra poursuite", rot: true, zoom: 1.0, y: 0.7 },
-  { name: "Caméra proche", rot: true, zoom: 1.5, y: 0.72 }
+  { name: "Caméra proche", rot: true, zoom: 1.3, y: 0.72 }
 ];
 const camMode = [0, 1].map((i) => { const m = storeGet("f1race.cam" + i, 0); return m >= 0 && m < CAM_MODES.length ? m : 0; });
 function cycleCam(idx) {
