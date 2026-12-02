@@ -208,10 +208,25 @@
     return gained;
   }
   // partagé avec le mode en ligne (online.js)
+  // Écran de résultats en 2 colonnes : la course à gauche, le championnat à droite, les boutons en bas
+  function layout() {
+    const sec = results.querySelector(".champSection");
+    if (!sec || results.classList.contains("champMode")) return;
+    results.classList.add("champMode");
+    const left = document.createElement("div"); left.className = "resRace";
+    const btns = document.createElement("div"); btns.className = "resBtns";
+    for (const el of [...results.children]) {
+      if (el === sec) continue;
+      if (el.tagName === "BUTTON") btns.appendChild(el); else left.appendChild(el);
+    }
+    const cols = document.createElement("div"); cols.className = "resCols";
+    cols.append(left, sec);
+    results.append(cols, btns);
+  }
+  // partagé avec le mode en ligne (online.js)
   window.ChampUI = {
-    award,
-    html: (s, gained, me) => results_header(s, me) + standingsTable(s, gained, me) + historyTable(s, me),
-    circuitsPicker: null
+    award, layout,
+    html: (s, gained, me) => results_header(s, me) + standingsTable(s, gained, me) + historyTable(s, me)
   };
 
   endRace = function () {
@@ -244,6 +259,7 @@
       toMenu.addEventListener("click", clearState);
       toMenu.focus();
     }
+    layout();                                             // course à gauche, championnat à droite
   };
 
   function results_header(s, me = ME) {

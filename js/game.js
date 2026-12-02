@@ -51,7 +51,7 @@ function resetRace() {
   cancelAnimationFrame(loopID);
   chunks.clear();                                       // morceaux pré-dessinés de l'ancien circuit
   skids.length = 0; skidPos = 0; particles.length = 0;
-  started = false; paused = false; raceOver = false; raceOverAt = 0;
+  started = false; paused = false; raceOver = false; raceOverAt = 0; firstFinishAt = null;
   lightsOn = 0; lightsVisible = false; stepCount = 0; lastLeader = 0;
   for (const k of Object.keys(rankMemo)) delete rankMemo[k];
   ghost.rec = []; ghost.play = null; ghost.dur = 0;

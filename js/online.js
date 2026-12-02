@@ -473,8 +473,8 @@
     if (!net.racing) return o.checkRaceEnd();
     if (stepCount % 2 === 0) sendState();
     if (net.host && stepCount % 3 === 0) sendBots();
-    // la course se termine quand tous les pilotes humains sont arrivés (les bots n'ont pas à être attendus)
-    if (!raceOver && cars.every((c) => c.finished || c.isBot)) { raceOver = true; raceOverAt = gameTime; }
+    // même règle qu'en solo : 30 s après l'arrivée du premier (ou dès que tout le monde, bots compris, a fini)
+    o.checkRaceEnd();
   };
 
   // En ligne, le menu n'arrête pas la course
@@ -511,6 +511,7 @@
         send({ t: "champ", st: net.champ });
       }
       renderChampResults();
+      window.ChampUI.layout();                            // course à gauche, championnat à droite
     }
     (toMenu || back).focus();
     if (net.pendingStart) { const m = net.pendingStart; setTimeout(() => startOnline(m), 400); }

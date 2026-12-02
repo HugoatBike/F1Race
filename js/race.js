@@ -174,13 +174,28 @@ function handleSectors(player, prefix) {
   }
 }
 
-/* ---------- Fin de course ---------- */
+/* ---------- Fin de course ----------
+   Comme en F1 : dès que le premier pilote franchit la ligne d'arrivée, les autres ont FINISH_WINDOW pour finir.
+   La course s'arrête quand ce délai est écoulé, ou plus tôt si tout le monde (bots compris) a fini.
+   Les pilotes qui n'ont pas fini sont classés d'après la distance parcourue (voir endRace). */
+const FINISH_WINDOW = 30000;
+let firstFinishAt = null;             // instant où le premier pilote a fini (remis à zéro par resetRace)
 function checkRaceEnd() {
   if (raceOver) return;
-  if (humans.every((h) => h.finished)) {
+  if (firstFinishAt === null) {
+    if (!cars.some((c) => c.finished)) return;
+    firstFinishAt = gameTime;
+    if (!humans.every((h) => h.finished)) toast(`🏁 Le vainqueur a franchi la ligne : ${FINISH_WINDOW / 1000} s pour finir !`, "warn", 3500);
+  }
+  if (cars.every((c) => c.finished || c.left) || gameTime - firstFinishAt >= FINISH_WINDOW) {
     raceOver = true;
     raceOverAt = gameTime;
   }
+}
+// Secondes restantes avant l'arrêt de la course (null tant que personne n'a fini)
+function finishCountdown() {
+  if (firstFinishAt === null || raceOver) return null;
+  return Math.max(0, Math.ceil((FINISH_WINDOW - (gameTime - firstFinishAt)) / 1000));
 }
 
 function endRace() {

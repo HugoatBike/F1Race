@@ -108,7 +108,7 @@
     <div class="row">Tours valides <b id="chLaps">0 / 0</b></div>
     <div class="row">Meilleur session <b id="chBest">---</b></div>
     <div class="row">Record perso <b id="chPb">---</b></div>
-    <p class="tip">Sortie de piste = tour invalidé.<br />Échap : pause / terminer la session</p>`;
+    <p class="tip">Sortie de piste = tour invalidé.<br />R / △ : recommencer le tour lancé<br />Échap : pause / terminer la session</p>`;
     const gameEl = document.querySelector("#game");
     if (!gameEl) return;                 // pas de conteneur de jeu dans index.html
     gameEl.appendChild(bar);
@@ -164,6 +164,31 @@
         p.vx = Math.cos(spot.angle) * v; p.vy = Math.sin(spot.angle) * v; p.velocity = v;
         p.comp = p.nextComp = 1; p.tyreGrip = 1; p.rpm = 0.6;
     }
+
+    // Recommencer le tour lancé : retour au point de départ lancé, le tour en cours est abandonné (non compté)
+    function restartLap() {
+        if (!ch.active || ch.ended || !started || paused || raceOver || !player1) return;
+        const p = player1;
+        Object.assign(p, { steer: 0, yawRate: 0, skid: 0, lastSkid: null, zone: 0, shake: 0, gear: 1, thr: 0, brk: 0,
+            sector: 0, sectorTimes: [0, 0, 0], lapStart: gameTime, wasOff: false });
+        placeFlying(p);
+        ch.armed = false; ch.valid = true;
+        for (let i = 1; i <= 3; i++) { const e = $("#p1_s" + i); if (e) { e.textContent = "S" + i + " --"; e.className = ""; } }
+        if (typeof stopRumble === "function") stopRumble();
+        toast("Tour recommencé : franchis la ligne pour lancer le chrono", "info", 2000);
+    }
+    window.addEventListener("keydown", (e) => {
+        const typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+        if (!e.repeat && e.code === "KeyR" && !typing) restartLap();
+    });
+    let triPrev = false;                                    // manette : Triangle (bouton 3, mapping standard)
+    (function padRestartLoop() {
+        const pads = typeof getPads === "function" ? getPads() : [];
+        const down = !!(pads[0] && pads[0].buttons[3] && pads[0].buttons[3].pressed);
+        if (down && !triPrev) restartLap();
+        triPrev = down;
+        requestAnimationFrame(padRestartLoop);
+    })();
 
     countdown = async function () {
         if (!ch.active) return o.countdown();

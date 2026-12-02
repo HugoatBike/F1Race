@@ -39,3 +39,19 @@
 .champPod.p1 { background: rgba(212, 160, 23, 0.18); }
 .champHist { text-align: left; margin-bottom: 14px; }
 .champHist summary { cursor: pointer; color: var(--muted); }
+
+/* ---------- Résultats + championnat : 2 colonnes (course à gauche, classement à droite) ---------- */
+#results { max-height: 96vh; overflow-y: auto; }
+#results.champMode { width: min(96vw, 1180px); padding: 22px 26px; }
+#results .resCols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; text-align: center; }
+#results.champMode .champSection { margin: 0; padding: 0 0 0 26px; border-top: 0; border-left: 2px solid #d4a017; }
+#results.champMode .tableWrap { max-height: 58vh; margin-bottom: 12px; }
+#results .resBtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+#results .resBtns .btn, #results .resBtns button { margin: 0; }
+@media (max-width: 900px) {
+  #results .resCols { grid-template-columns: 1fr; }
+  #results.champMode .champSection { padding: 14px 0 0; border-left: 0; border-top: 2px solid #d4a017; }
+}
+
+/* compte à rebours de fin de course (le premier a fini) */
+#raceTime.ending { color: #ffd23f; }

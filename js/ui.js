@@ -108,7 +108,9 @@ function renderBoard() {
 
 function renderHud() {
   for (const h of humans) renderHudFor(h.hudId, h, h.rank || 1);
-  raceTimeEl.textContent = fmt(gameTime);
+  const left = finishCountdown();                 // le premier a fini : compte à rebours avant l'arrêt de la course
+  raceTimeEl.textContent = left === null ? fmt(gameTime) : `🏁 Fin dans ${left} s`;
+  raceTimeEl.classList.toggle("ending", left !== null);
   fpsEl.textContent = `${Math.round(fps)} FPS`;
   if (botEnabled && OPT.board && frameCount % 6 === 0) renderBoard();
 }
