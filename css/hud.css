@@ -120,6 +120,13 @@ canvas { display: block; width: 100%; height: auto; background: #000; }
 .brow.me { background: rgba(255, 255, 255, 0.14); font-weight: 700; }
 .brow.me em, .brow.me b { color: var(--text); }
 .brow.out { opacity: 0.6; }
+/* pénalités (limites de piste) dans le classement */
+.brow span { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+.brow .pen, .brow .warn {
+  text-decoration: none; font: 700 9.5px Arial, sans-serif; border-radius: 3px; padding: 1px 3px; line-height: 12px;
+}
+.brow .pen { background: #e63946; color: #fff; }
+.brow .warn { background: rgba(255, 210, 63, 0.18); color: #ffd23f; }
 /* pneu dans le classement : anneau coloré qui se vide avec l'usure */
 .brow .tyre {
   position: relative; width: 17px; height: 17px; border-radius: 50%; text-decoration: none;

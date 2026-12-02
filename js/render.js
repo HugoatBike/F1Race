@@ -28,9 +28,12 @@ function drawCar(player, alpha) {
   ctx.fillStyle = player.color;
   ctx.font = player.human ? "bold 11px Arial" : "bold 9px Arial";
   ctx.textAlign = "center";
-  ctx.fillText(player.name, x, y - 14);
+  ctx.translate(x, y);
+  ctx.rotate(-camRot);                               // le nom reste à l'endroit quand la caméra tourne
+  ctx.fillText(player.name, 0, -14);
   ctx.restore();
 }
+let camRot = 0;                                      // rotation de la caméra de la vue en cours de dessin
 
 // Livrée d'un bot : on teinte la voiture de base avec la couleur du pilote
 function makeLivery(img, color) {
@@ -138,7 +141,7 @@ function drawEmissive(alpha, x0, y0, x1, y1) {
 }
 
 // Nuit : un calque sombre dans lequel on "perce" la lumière des phares et des lampadaires
-function drawNight(v, cx, cy, zoom, alpha, shx, shy) {
+function drawNight(v, cam, alpha, shx, shy) {
   if (!v.night) { v.night = document.createElement("canvas"); v.night.width = v.w; v.night.height = v.h; }
   const n = v.night.getContext("2d");
   n.setTransform(1, 0, 0, 1, 0, 0);
@@ -147,7 +150,8 @@ function drawNight(v, cx, cy, zoom, alpha, shx, shy) {
   n.fillStyle = "rgba(3,6,20,0.84)";
   n.fillRect(0, 0, v.w, v.h);
   n.globalCompositeOperation = "destination-out";
-  const toS = (x, y) => [v.w / 2 + (x - cx) * zoom, v.h / 2 + (y - cy) * zoom];
+  const { cx, cy, zoom, rot, ax, ay } = cam, rc = Math.cos(rot), rs = Math.sin(rot);
+  const toS = (x, y) => { const dx = x - cx, dy = y - cy; return [ax + (dx * rc - dy * rs) * zoom, ay + (dx * rs + dy * rc) * zoom]; };
   for (const L of track.lights) {
     const s = toS(L.x, L.y);
     if (s[0] < -220 || s[0] > v.w + 220 || s[1] < -220 || s[1] > v.h + 220) continue;
@@ -165,7 +169,7 @@ function drawNight(v, cx, cy, zoom, alpha, shx, shy) {
     const a = p.pa + (p.angle - p.pa) * alpha;
     n.save();
     n.translate(s[0], s[1]);
-    n.rotate(a);
+    n.rotate(a + rot);
     const len = 300 * zoom, wid = 110 * zoom;
     const g = n.createLinearGradient(0, 0, len, 0);
     g.addColorStop(0, "rgba(0,0,0,1)");
@@ -247,19 +251,49 @@ function drawScreenFx(v) {
 
 function renderView(v, alpha) {
   const p = v.p;
-  const cx = p.px + (p.x - p.px) * alpha + p.leadX;
-  const cy = p.py + (p.y - p.py) * alpha + p.leadY;
-  const zoom = p.zoom;
+  const px = p.px + (p.x - p.px) * alpha, py = p.py + (p.y - p.py) * alpha;
+  const mode = CAM_MODES[camMode[p === player2 ? 1 : 0]] || CAM_MODES[0];
+  let cx, cy, zoom = p.zoom, rot = 0, ax = v.w / 2, ay = v.h / 2, hw, hh;
+  if (!mode.rot) {
+    // vue carte : nord en haut, la caméra regarde devant la voiture
+    cx = px + p.leadX; cy = py + p.leadY;
+    hw = v.w / 2 / zoom + 8; hh = v.h / 2 / zoom + 8;
+    v.camA = undefined;
+  } else {
+    // poursuite : caméra souple, comme filmée depuis un véhicule qui suit la voiture
+    const a = p.pa + (p.angle - p.pa) * alpha;
+    const snap = v.camA === undefined || v.camP !== p || Math.hypot(px - v.camX, py - v.camY) > 400;   // départ, téléportation
+    if (snap) { v.camA = a; v.camP = p; v.camX = px; v.camY = py; }
+    // direction visée : surtout la trajectoire réelle (en glisse ou en tête-à-queue, la caméra ne tourne pas d'un coup)
+    let target = a;
+    const sp = Math.hypot(p.vx, p.vy);
+    if (sp > 0.4) {
+      const mv = Math.atan2(p.vy, p.vx);
+      const k = Math.min(1, (sp - 0.4) / 1.2) * 0.7;
+      target = a + Math.atan2(Math.sin(mv - a), Math.cos(mv - a)) * k;
+    }
+    const d = Math.atan2(Math.sin(target - v.camA), Math.cos(target - v.camA));
+    v.camA += d * Math.min(1, frameDt * 2.6);           // rotation lente et amortie
+    // position : la caméra suit avec un léger retard (la voiture glisse un peu à l'écran en accélérant / freinant)
+    const f = Math.min(1, frameDt * 7);
+    v.camX += (px - v.camX) * f; v.camY += (py - v.camY) * f;
+    rot = -v.camA - Math.PI / 2;                         // cap de la voiture vers le haut de l'écran
+    cx = v.camX; cy = v.camY;
+    ay = v.h * mode.y;                                   // voiture en bas de l'écran : on voit loin devant
+    zoom *= mode.zoom;
+    hw = hh = Math.hypot(Math.max(ax, v.w - ax), Math.max(ay, v.h - ay)) / zoom + 8;   // zone visible (tournée)
+  }
   const shx = OPT.fx ? (Math.random() - 0.5) * p.shake * 2 : 0;     // tremblement (chocs, vibreurs, vitesse)
   const shy = OPT.fx ? (Math.random() - 0.5) * p.shake * 2 : 0;
-  const hw = v.w / 2 / zoom + 8, hh = v.h / 2 / zoom + 8;
+  camRot = rot;
 
   const enter = () => {
     ctx.save();
     ctx.beginPath();
     ctx.rect(v.x, v.y, v.w, v.h);
     ctx.clip();
-    ctx.translate(v.x + v.w / 2 + shx, v.y + v.h / 2 + shy);
+    ctx.translate(v.x + ax + shx, v.y + ay + shy);
+    ctx.rotate(rot);
     ctx.scale(zoom, zoom);
     ctx.translate(-cx, -cy);
   };
@@ -289,7 +323,7 @@ function renderView(v, alpha) {
   if (weather === "night") {
     ctx.save();
     ctx.beginPath(); ctx.rect(v.x, v.y, v.w, v.h); ctx.clip();
-    drawNight(v, cx, cy, zoom, alpha, shx, shy);
+    drawNight(v, { cx, cy, zoom, rot, ax, ay }, alpha, shx, shy);
     ctx.restore();
   }
 

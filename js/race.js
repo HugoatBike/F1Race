@@ -6,7 +6,7 @@
 
 /* ---------- Classement en direct (distance parcourue sur le circuit) ---------- */
 function progress(p) {
-  if (p.finished) return 1e9 - p.totalTime;
+  if (p.finished) return 1e9 - p.totalTime - (p.penalty || 0);     // arrivés : classés au temps + pénalités
   let sa = track.s[p.ti];
   if (p.lap === 0 && p.sector === 0 && sa > track.length * 0.5) sa -= track.length; // encore derrière la ligne de départ
   return p.lap * track.length + sa;

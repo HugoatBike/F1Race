@@ -101,7 +101,12 @@ function renderBoard() {
         ? `<u class="tpit">PIT</u>`
         : `<u class="tyre" style="--tc:${cp.color};--life:${life}%" title="${cp.name} · usure ${100 - life} % · ${c.pitStops || 0} arrêt(s)">${letter}${stops}</u>`;
     }
-    return `<div class="brow${c.human ? " me" : ""}${c.gone ? " out" : ""}"><b>${i + 1}</b><i style="background:${c.color}"></i><span>${c.name}</span>${tyre}<em>${txt}</em></div>`;
+    // limites de piste : pénalités cumulées (+5 s tous les 3 avertissements) et avertissements en cours
+    let pen = "";
+    if (c.penalty) pen += `<s class="pen" title="Pénalités : +${c.penalty / 1000} s (ajoutées au temps final)">+${c.penalty / 1000}s</s>`;
+    const w = (c.warns || 0) % 3;
+    if (OPT.penalties && w && !c.finished) pen += `<s class="warn" title="Limites de piste : avertissement ${w}/3">⚠${w}</s>`;
+    return `<div class="brow${c.human ? " me" : ""}${c.gone ? " out" : ""}"><b>${i + 1}</b><i style="background:${c.color}"></i><span>${c.name}${pen}</span>${tyre}<em>${txt}</em></div>`;
   }).join("");
   boardEl.innerHTML = `<h2>Classement</h2>${rows}`;
 }

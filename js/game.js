@@ -27,7 +27,7 @@ function frame(ts) {
 
   frameDt = dt;
   frameCount++;
-  if (started && !raceOver) { pollPadPause(); pollPadTyres(); }
+  if (started && !raceOver) { pollPadPause(); pollPadTyres(); pollPadCam(); }
   if (dt > 0) fps = fps ? fps * 0.9 + (1 / dt) * 0.1 : 1 / dt;
 
   if (!paused) {

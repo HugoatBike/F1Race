@@ -16,6 +16,8 @@ window.addEventListener("keydown", (e) => {
   // M : couper / remettre le son (sauf quand on tape dans un champ texte)
   const typing = e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if (!e.repeat && e.code === "KeyM" && !typing) Sound.toggleMute();
+  // C : changer de caméra (P1)
+  if (!e.repeat && e.code === "KeyC" && !typing && player1) cycleCam(0);
   // ← → : volume, quand le menu ou la pause est affiché (en course, les flèches servent à conduire)
   if ((e.code === "ArrowLeft" || e.code === "ArrowRight") && !typing && volumeKeysActive()) Sound.stepVolume(e.code === "ArrowRight" ? 1 : -1);
   keys[e.code.toLowerCase()] = true;
@@ -271,6 +273,32 @@ function pollPadTyres() {
       if (down && !padTyrePrev[key]) setNextComp(h, (h.nextComp + dir + 3) % 3);
       padTyrePrev[key] = down;
     }
+  });
+}
+
+/* ---------- Caméras : C (P1) ou R3 (chaque manette pour son pilote) ----------
+   0 = vue carte (nord en haut, la caméra regarde devant la voiture)
+   1 = poursuite : la vue tourne avec la voiture (toujours vers le haut), placée en bas de l'écran pour voir loin devant
+   2 = proche : comme la poursuite, plus zoomée */
+const CAM_MODES = [
+  { name: "Vue carte", rot: false },
+  { name: "Caméra poursuite", rot: true, zoom: 1.0, y: 0.7 },
+  { name: "Caméra proche", rot: true, zoom: 1.5, y: 0.72 }
+];
+const camMode = [0, 1].map((i) => { const m = storeGet("f1race.cam" + i, 0); return m >= 0 && m < CAM_MODES.length ? m : 0; });
+function cycleCam(idx) {
+  camMode[idx] = (camMode[idx] + 1) % CAM_MODES.length;
+  storeSet("f1race.cam" + idx, camMode[idx]);
+  const p = humans[idx] || (idx === 0 ? player1 : player2);
+  toast(`${p && player2 ? p.name + " · " : ""}🎥 ${CAM_MODES[camMode[idx]].name}`, "info", 1400);
+}
+const padCamPrev = {};
+function pollPadCam() {
+  getPads().forEach((pad, idx) => {
+    if (idx > 1) return;
+    const down = !!(pad.buttons[11] && pad.buttons[11].pressed);   // R3 (clic du stick droit)
+    if (down && !padCamPrev[idx] && (idx === 0 ? player1 : player2)) cycleCam(idx);
+    padCamPrev[idx] = down;
   });
 }
 
