@@ -3,6 +3,8 @@
 #menu #chronoBtn:hover { background: #ee3b3b; }
 
 /* Panneau en jeu */
+#chronoBar .hudHead h2 { order: -1; }
+#chronoBar .pos { font-size: 0.78em; font-weight: 800; padding: 2px 7px; letter-spacing: 0.5px; }
 #chronoBar .pos.ok { background: var(--pb); }
 #chronoBar .pos.bad { background: #ff4d4d; color: #fff; }
 #chronoBar .tip { margin: 8px 0 0; font-size: 0.8em; color: var(--muted); line-height: 1.4; }

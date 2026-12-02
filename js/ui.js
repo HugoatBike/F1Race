@@ -13,29 +13,18 @@ function toast(text, kind, ms) {
   setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, ms || 2600);
 }
 
+// HUD d'un pilote en 2 parties :
+// - en haut : la tour de chrono (position, tour, chrono du tour, secteurs, dernier / meilleur tour)
+// - en bas : le tableau de bord de la voiture (régime, rapport, vitesse, DRS / aspiration / stands, pneus, glisse)
 function buildHud(prefix, name) {
   const el = document.querySelector(`#${prefix === "p1" ? "hudP1" : "hudP2"}`);
   el.id = `${prefix}_hud`;
   el.innerHTML = `
-    <div class="hudHead"><h2>${name}</h2><span class="pos" id="${prefix}_pos">1/2</span></div>
-    <div class="shift">${"<i></i>".repeat(10)}</div>
-    <div class="gearRow">
-      <b class="gear" id="${prefix}_gear">N</b>
-      <span class="chip" id="${prefix}_drs">DRS</span>
-      <span class="chip" id="${prefix}_draft">ASPI</span>
+    <div class="hudHead">
+      <span class="pos" id="${prefix}_pos">1</span>
+      <h2>${name}</h2>
+      <span class="lap" id="${prefix}_lap">Tour 1 / ${totalLaps}</span>
     </div>
-    <div class="tyreRow">
-      <b class="tyre" id="${prefix}_tyre">M</b>
-      <div class="bar"><i id="${prefix}_wear"></i></div>
-      <small id="${prefix}_wearTxt">0%</small>
-      <span class="chip" id="${prefix}_pit">PIT</span>
-    </div>
-    <div class="lap" id="${prefix}_lap">Tour 1 / ${totalLaps}</div>
-    <div class="speed">
-      <div class="bar"><i id="${prefix}_bar"></i></div>
-      <b id="${prefix}_kmh">0</b><small>km/h</small>
-    </div>
-    <div class="slipRow">Dérapage<div class="bar"><i id="${prefix}_slip"></i></div></div>
     <div class="cur" id="${prefix}_cur">0:00.000</div>
     <div class="sectors">
       <span id="${prefix}_s1">S1 --</span>
@@ -45,13 +34,41 @@ function buildHud(prefix, name) {
     <div class="row">Dernier <b id="${prefix}_last">---</b></div>
     <div class="row">Meilleur <b id="${prefix}_best">---</b></div>
   `;
-  hudLeds[prefix] = Array.from(el.querySelectorAll(".shift i"));
+  const old = document.querySelector(`#${prefix}_dash`);
+  if (old) old.remove();
+  const dash = document.createElement("div");
+  dash.id = `${prefix}_dash`;
+  dash.className = `dash ${prefix === "p1" ? "dashLeft" : "dashRight"}`;
+  dash.innerHTML = `
+    <div class="shift">${"<i></i>".repeat(10)}</div>
+    <div class="dashMain">
+      <b class="gear" id="${prefix}_gear">N</b>
+      <div class="speedBox">
+        <div class="speedNum"><b id="${prefix}_kmh">0</b><small>km/h</small></div>
+        <div class="bar"><i id="${prefix}_bar"></i></div>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip" id="${prefix}_drs">DRS</span>
+      <span class="chip" id="${prefix}_draft">ASPI</span>
+      <span class="chip" id="${prefix}_pit">PIT</span>
+    </div>
+    <div class="tyreRow">
+      <b class="tyre" id="${prefix}_tyre">M</b>
+      <div class="bar"><i id="${prefix}_wear"></i></div>
+      <small id="${prefix}_wearTxt">0%</small>
+    </div>
+    <div class="slipRow"><span>Glisse</span><div class="bar"><i id="${prefix}_slip"></i></div></div>
+  `;
+  el.parentNode.insertBefore(dash, el.nextSibling);
+  hudLeds[prefix] = Array.from(dash.querySelectorAll(".shift i"));
 }
 
 function renderHudFor(prefix, p, rank) {
   const $ = (id) => document.querySelector(`#${prefix}_${id}`);
   const shownLap = Math.min(p.lap + 1, totalLaps);
-  $("pos").textContent = `${rank}/${cars.length}`;
+  const posEl = $("pos"), posHtml = `${rank}<small>/${cars.length}</small>`;
+  if (posEl.dataset.v !== posHtml) { posEl.innerHTML = posHtml; posEl.dataset.v = posHtml; }   // (le mode chrono y écrit ⏱)
   $("lap").textContent = p.finished ? "Arrivé !" : `Tour ${shownLap} / ${totalLaps}`;
   $("kmh").textContent = Math.round(p.velocity * KMH_PER_PX);
   $("gear").textContent = p.gear === 0 ? "R" : p.velocity < 0.03 && !p.thr ? "N" : p.gear;

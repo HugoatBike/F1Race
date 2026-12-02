@@ -59,6 +59,7 @@ function resetRace() {
     const el = document.querySelector("#" + id);
     if (el) { el.id = orig; el.classList.remove("finished"); el.textContent = ""; }
   }
+  document.querySelectorAll("#game .dash").forEach((d) => d.remove());   // tableaux de bord (recréés par buildHud)
   if (pauseOverlay) pauseOverlay.hidden = true;
   if (results) results.hidden = true;
 }
