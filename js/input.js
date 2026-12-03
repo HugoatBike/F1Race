@@ -301,7 +301,7 @@ function sendRumble(pad, strong, weak, ms) {
 
 // Impulsion ponctuelle (choc, contact, passage de rapport)
 function rumble(padIndex, strong, weak, ms) {
-  if (padIndex === undefined) return;
+  if (padIndex === undefined || !OPT.rumble) return;
   const h = hapticOf(padIndex), now = performance.now();
   if (now > h.impUntil) { h.impS = 0; h.impW = 0; }
   h.impS = Math.max(h.impS, strong); h.impW = Math.max(h.impW, weak);
@@ -317,6 +317,7 @@ function padHaptics(p, padIndex) {
   const pad = getPad(padIndex);
   if (!pad) return;
   const h = hapticOf(padIndex), now = performance.now();
+  if (!OPT.rumble) { if (h.on) { sendRumble(pad, 0, 0, 0); h.on = false; } return; }   // vibrations désactivées
   let s = 0, w = 0;
   if (started && !paused && !p.finished) {
     const v = p.velocity;

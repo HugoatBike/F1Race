@@ -27,7 +27,7 @@ const circuitSelect = document.querySelector("#circuitSelect");
 const circuitInfo = document.querySelector("#circuitInfo");
 
 // Fonctionnalités activables depuis le menu (cases à cocher "opt_xxx")
-const OPT = { sound: true, radio: true, fx: true, drs: true, tyres: true, penalties: true, collisions: true, minimap: true, board: true, gearbox: true, ghost: true };
+const OPT = { sound: true, radio: true, fx: true, drs: true, tyres: true, penalties: true, collisions: true, minimap: true, board: true, gearbox: true, ghost: true, rumble: true };
 function readOptions() {
   for (const k of Object.keys(OPT)) {
     const el = document.querySelector("#opt_" + k);
