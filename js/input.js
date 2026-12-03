@@ -34,9 +34,151 @@ window.addEventListener("blur", () => {
 const PAD_DEADZONE = 0.12;
 let padPausePrev = false;
 
+/* ---------- Manette Steam (Steam Controller Valve, filaire ou dongle sans fil ; format Steam Deck aussi) ----------
+   Hors de Steam, le navigateur ne la voit pas comme une manette (elle imite clavier + souris : "lizard mode").
+   On la lit directement en WebHID (Chrome / Edge), on coupe le mode clavier/souris, et on la présente au jeu
+   comme une manette "standard" (mêmes numéros de boutons qu'une manette Xbox) : tout le reste marche tel quel.
+   Correspondance : stick = direction, R2 = gaz, L2 = frein, A/B/X/Y, LB/RB, clic du pad gauche = croix,
+   clic du pad droit = R3 (caméra), Start = pause, Back = select. Retour haptique par les pads tactiles.
+   Il faut l'autoriser une fois (bouton du menu) ; ensuite elle est reprise automatiquement. */
+const STEAM_VID = 0x28de;
+const steamHid = { devs: [] };                           // { dev, pad, haptic: {busy, pending}, lizardAt }
+function steamNewPad(n) {
+  return {
+    id: "Steam Controller (Valve, WebHID)", index: 100 + n, connected: false, mapping: "standard", timestamp: 0,
+    axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }))
+  };
+}
+function steamPads() { return steamHid.devs.filter((d) => d.pad.connected).map((d) => d.pad); }
+
+// rapport "feature" de 64 octets : [commande, longueur, données...] ; un seul envoi à la fois par manette
+function steamSend(d, bytes) {
+  const buf = new Uint8Array(64);
+  buf.set(bytes);
+  d.queue.push(buf);
+  const pump = () => {
+    if (d.busy || !d.queue.length) return;
+    d.busy = true;
+    d.dev.sendFeatureReport(0, d.queue.shift()).catch(() => { }).finally(() => { d.busy = false; pump(); });
+  };
+  pump();
+}
+// coupe le mode clavier/souris (les boutons ne tapent plus de touches, le pad droit ne bouge plus la souris)
+function steamLizardOff(d) {
+  steamSend(d, [0x81]);                                                  // efface les raccourcis clavier des boutons
+  steamSend(d, [0x87, 0x06, 0x07, 0x07, 0x00, 0x08, 0x07, 0x00]);         // pads gauche / droit : aucun mode souris
+  steamSend(d, [0x87, 0x03, 0x18, 0x00, 0x00]);                          // marge du pad droit : 0
+  d.lizardAt = performance.now();
+}
+function steamLizardOn(d) {
+  steamSend(d, [0x85]);                                                  // raccourcis clavier par défaut
+  steamSend(d, [0x8e]);                                                  // souris par défaut sur le pad droit
+}
+// impulsion haptique sur un pad tactile (side 0 = droit, 1 = gauche), intensité 0..1, durée en ms
+function steamPulse(d, side, mag, ms, hz) {
+  if (mag <= 0.01 || ms <= 0) return;
+  const period = Math.round(1e6 / hz), on = Math.round(period * (0.15 + 0.6 * clamp(mag, 0, 1)));
+  const count = Math.max(1, Math.round((ms * 1000) / period));
+  steamSend(d, [0x8f, 0x07, side, on & 0xff, on >> 8, period & 0xff, period >> 8, count & 0xff, count >> 8]);
+}
+function steamRumble(pad, strong, weak, ms) {
+  const d = steamHid.devs.find((x) => x.pad === pad);
+  if (!d || d.queue.length > 4) return;                                  // file pleine : on saute (pas de retard)
+  steamPulse(d, 1, strong, ms, 120);                                     // gauche : grave (gros moteur)
+  steamPulse(d, 0, weak, ms, 280);                                       // droit : aigu (petit moteur)
+}
+
+function steamInput(d, e) {
+  const v = e.data, n = v.byteLength;
+  const o = e.reportId ? -1 : 0;                                         // décalage si le navigateur retire un ID de rapport
+  if (n < 12) return;
+  const type = v.getUint8(2 + o), pad = d.pad;
+  const set = (i, on, val) => { const b = pad.buttons[i]; b.pressed = !!on; b.touched = !!on; b.value = val !== undefined ? val : on ? 1 : 0; };
+  const s16 = (at) => v.getInt16(at + o, true) / 32768;
+  if (type === 0x03 && n > 4 + o) {                                      // dongle : manette connectée / déconnectée
+    const st = v.getUint8(4 + o);
+    if (st === 1) pad.connected = false;
+    updatePadInfo(); steamStatus();
+    return;
+  }
+  if (type === 0x01 && n >= 24 + o) {                                    // Steam Controller
+    const b8 = v.getUint8(8 + o), b9 = v.getUint8(9 + o), b10 = v.getUint8(10 + o);
+    set(0, b8 & 0x80); set(1, b8 & 0x20); set(2, b8 & 0x40); set(3, b8 & 0x10);   // A B X Y
+    set(4, b8 & 0x08); set(5, b8 & 0x04);                                          // LB RB
+    set(6, v.getUint8(11 + o) > 8 || (b8 & 0x02), v.getUint8(11 + o) / 255);      // L2 (analogique)
+    set(7, v.getUint8(12 + o) > 8 || (b8 & 0x01), v.getUint8(12 + o) / 255);      // R2 (analogique)
+    set(8, b9 & 0x10); set(9, b9 & 0x40); set(16, b9 & 0x20);                      // Back, Start, Steam
+    set(10, b10 & 0x40); set(11, b10 & 0x04);                                      // clic stick, clic pad droit
+    set(12, b9 & 0x01); set(13, b9 & 0x08); set(14, b9 & 0x04); set(15, b9 & 0x02); // pad gauche cliqué = croix
+    // octets 16-19 : stick, sauf quand le pouce est sur le pad gauche (alors c'est la position sur le pad)
+    if (!(b10 & 0x08) || (b10 & 0x80)) { pad.axes[0] = s16(16); pad.axes[1] = -s16(18); }
+    else { pad.axes[0] = 0; pad.axes[1] = 0; }                                    // pouce sur le pad : stick au repos
+    pad.axes[2] = s16(20); pad.axes[3] = -s16(22);                                 // pad droit
+  } else if (type === 0x09 && n >= 56 + o) {                             // format Steam Deck
+    const b8 = v.getUint8(8 + o), b9 = v.getUint8(9 + o), b10 = v.getUint8(10 + o), b11 = v.getUint8(11 + o);
+    const lt = v.getUint16(44 + o, true) / 32767, rt = v.getUint16(46 + o, true) / 32767;
+    set(0, b8 & 0x80); set(1, b8 & 0x20); set(2, b8 & 0x40); set(3, b8 & 0x10);
+    set(4, b8 & 0x08); set(5, b8 & 0x04);
+    set(6, lt > 0.03 || (b8 & 0x02), clamp(lt, 0, 1)); set(7, rt > 0.03 || (b8 & 0x01), clamp(rt, 0, 1));
+    set(8, b9 & 0x10); set(9, b9 & 0x40); set(16, b9 & 0x20);
+    set(10, b10 & 0x40); set(11, b11 & 0x04);
+    set(12, b9 & 0x01); set(13, b9 & 0x08); set(14, b9 & 0x04); set(15, b9 & 0x02);
+    pad.axes[0] = s16(48); pad.axes[1] = -s16(50); pad.axes[2] = s16(52); pad.axes[3] = -s16(54);
+  } else return;
+  pad.timestamp = e.timeStamp || performance.now();
+  if (!pad.connected) { pad.connected = true; steamLizardOff(d); updatePadInfo(); steamStatus(); }
+  else if (pad.timestamp - d.lizardAt > 5000) steamLizardOff(d);         // certaines manettes le réactivent toutes seules
+}
+
+async function steamOpen(dev) {
+  try {
+    if (steamHid.devs.some((d) => d.dev === dev)) return;
+    // seules les interfaces "constructeur" (page 0xFF00) envoient l'état de la manette
+    if (dev.collections.length && !dev.collections.some((c) => c.usagePage >= 0xff00)) return;
+    if (!dev.opened) await dev.open();
+    const d = { dev, pad: steamNewPad(steamHid.devs.length), queue: [], busy: false, lizardAt: 0 };
+    steamHid.devs.push(d);
+    dev.addEventListener("inputreport", (e) => steamInput(d, e));
+    steamLizardOff(d);
+    steamStatus();
+  } catch (e) { steamStatus("⚠️ Impossible d'ouvrir la manette Steam (utilisée par une autre application ?)"); }
+}
+function steamStatus(msg) {
+  const b = document.querySelector("#steamBtn"), s = document.querySelector("#steamInfo");
+  if (!b) return;
+  b.hidden = !("hid" in navigator);
+  const on = steamPads().length;
+  if (s) s.textContent = msg || (on ? `🎮 Manette Steam active (${on})` : steamHid.devs.length ? "🎮 Manette Steam autorisée : allume-la pour jouer" : "");
+  if (steamHid.devs.length && !msg) b.textContent = "🎮 Ajouter une autre manette Steam";
+}
+if (typeof navigator !== "undefined" && navigator.hid) {
+  const isSteam = (d) => d.vendorId === STEAM_VID;
+  navigator.hid.getDevices().then((list) => list.filter(isSteam).forEach(steamOpen)).catch(() => { });   // déjà autorisées
+  navigator.hid.addEventListener("connect", (e) => { if (isSteam(e.device)) steamOpen(e.device); });
+  navigator.hid.addEventListener("disconnect", (e) => {
+    steamHid.devs = steamHid.devs.filter((d) => d.dev !== e.device);
+    updatePadInfo(); steamStatus();
+  });
+  // en quittant la page, la manette redevient clavier/souris (utile hors de Steam)
+  window.addEventListener("pagehide", () => steamHid.devs.forEach(steamLizardOn));
+  const b = document.querySelector("#steamBtn");
+  if (b) b.addEventListener("click", async () => {
+    try {
+      const list = await navigator.hid.requestDevice({ filters: [{ vendorId: STEAM_VID, usagePage: 0xff00 }] });
+      for (const d of list) await steamOpen(d);
+      steamHid.devs.forEach((d) => steamPulse(d, 1, 0.8, 150, 150));    // petit retour haptique de confirmation
+      if (!list.length) return;
+      if (!steamHid.devs.length) steamStatus("⚠️ Choisis l'entrée « Steam Controller » qui n'est ni clavier ni souris");
+    } catch (e) { /* fenêtre fermée */ }
+  });
+  steamStatus();
+}
+
 function getPads() {
-  if (typeof navigator === "undefined" || !navigator.getGamepads) return [];
-  return Array.from(navigator.getGamepads()).filter((p) => p && p.connected);
+  const native = typeof navigator !== "undefined" && navigator.getGamepads
+    ? Array.from(navigator.getGamepads()).filter((p) => p && p.connected) : [];
+  return native.concat(steamPads());
 }
 function getPad(i) { return i === undefined ? null : getPads()[i] || null; }
 
@@ -141,6 +283,7 @@ if (typeof navigator !== "undefined" && navigator.hid) {
 function sendRumble(pad, strong, weak, ms) {
   if (!pad) return;
   strong = clamp(strong, 0, 1); weak = clamp(weak, 0, 1);
+  if (pad.mapping === "standard" && pad.index >= 100) { steamRumble(pad, strong, weak, ms); return; }   // manette Steam (WebHID)
   const d5 = ds5For(pad);
   if (d5) { ds5Rumble(d5, strong, weak, ms); return; }
   const act = pad.vibrationActuator;
