@@ -56,6 +56,9 @@ const ROLL = 0.0004;
 const WHEELBASE = 12.6;         // 3,5 m
 const SLIP_PEAK = 0.12;         // angle de dérive (rad) où le pneu donne son adhérence maximale
 const SLIDE_RATIO = 0.8;        // adhérence restante quand le pneu glisse franchement
+// Densité de l'air (1 = niveau de la mer), remplacée par circuit.air : en altitude (Mexico, 2 240 m) l'air est
+// moins dense -> moins d'appui aérodynamique ET moins de traînée (virages rapides glissants, vitesse de pointe record)
+let AIR_DENSITY = 1;
 
 // --- Aide au virage (pilotes humains uniquement) ---
 // Chaque aide garde une MARGE sous la limite d'adhérence : la voiture ne glisse (presque) plus, mais

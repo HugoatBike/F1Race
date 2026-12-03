@@ -49,6 +49,10 @@
   <script src="js/circuits/madrid.js" defer></script>
   <script src="js/circuits/singapore-data.js" defer></script>
   <script src="js/circuits/singapore.js" defer></script>
+  <script src="js/circuits/mexico-data.js" defer></script>
+  <script src="js/circuits/mexico.js" defer></script>
+  <script src="js/circuits/brazil-data.js" defer></script>
+  <script src="js/circuits/brazil.js" defer></script>
   <script src="js/utils.js" defer></script>
   <script src="js/state.js" defer></script>
   <script src="js/engine-audio.js" defer></script>
@@ -66,6 +70,7 @@
   <script src="js/online.js" defer></script>
   <script src="js/chrono.js" defer></script> <!-- après online.js -->
   <script src="js/championship.js" defer></script> <!-- après chrono.js -->
+  <script src="js/qualifying.js" defer></script> <!-- après championship.js -->
 
 </head>
 
@@ -110,6 +115,11 @@
               <option value="1" selected>🟡 Médiums</option>
               <option value="2">⚪ Durs</option>
             </select>
+          </div>
+          <div class="field" id="qualiBox">
+            <label class="opt"><input type="checkbox" id="qualiToggle" /> ⏱️ Qualifications avant la course</label>
+            <small class="note">Un tour lancé avec tous les pilotes en même temps (seul le premier est visible, en
+              transparent) : le classement décide la grille de départ. Tous les modes sauf chrono ; en ligne, c'est l'hôte qui choisit.</small>
           </div>
           <p id="recordInfo" class="note"></p>
         </section>

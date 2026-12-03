@@ -10,6 +10,7 @@ function applyCircuit(c) {
   theme = { ...DEFAULT_THEME, ...(c.theme || {}) };
   patterns = null;                                   // textures recréées avec les couleurs du circuit
   TRACK_HALF_W = c.halfWidth || 52;
+  AIR_DENSITY = c.air || 1;
   PIT_S0 = c.pit.s0; PIT_S1 = c.pit.s1; PIT_BAY0 = c.pit.bay0; PIT_BAY_GAP = c.pit.bayGap;
   PIT_SIDE = c.pit.side === -1 ? -1 : 1;
 }
@@ -198,10 +199,11 @@ function buildSpeedProfile() {
 function makeSpeedProfile(vTop, brakeK, accel, muK) {
   const N = track.N;
   const prof = new Float64Array(N);
+  vTop *= Math.pow(AIR_DENSITY, -0.25);              // air moins dense : vitesse de pointe plus haute (bots compris)
   const mu = 0.92 * muK * (weather === "rain" ? WET_GRIP : 1);
   for (let i = 0; i < N; i++) {
     const mb = mu * (track.bank ? track.bank[i] : 1);     // virage relevé : plus d'adhérence
-    const denom = Math.abs(track.k[i]) - mb * DOWNFORCE;
+    const denom = Math.abs(track.k[i]) - mb * DOWNFORCE * AIR_DENSITY;
     const v = denom <= 1e-6 ? vTop : Math.sqrt(mb * GRIP_BASE / denom);
     prof[i] = Math.min(vTop, Math.max(0.7, v));
   }

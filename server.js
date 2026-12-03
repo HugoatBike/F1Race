@@ -157,6 +157,7 @@ function cleanCfg(c) {
   return {
     champ,
     circuit,
+    quali: !!c.quali,                  // qualifications (tour lancé) avant la course
     laps: Math.min(99, Math.max(1, parseInt(c.laps, 10) || 3)),
     weather: ["day", "rain", "night"].includes(c.weather) ? c.weather : "day",
     opts,
@@ -286,6 +287,18 @@ function handle(ws, m) {
       if (!room || room.host !== ws.pid || !m.st || typeof m.st !== "object") return;
       const st = cleanChamp(m.st);
       if (st) broadcast(room, { t: "champ", st }, ws.pid);
+      break;
+    }
+    case "qgrid": {                    // fin des qualifications : grille décidée par l'hôte -> relayée, puis 2e départ synchronisé
+      if (!room || !room.started || room.host !== ws.pid || !Array.isArray(m.order) || !Array.isArray(m.times)) return;
+      const order = m.order.slice(0, 200).map((v) => parseInt(v, 10) || 0);
+      const num = (v) => (typeof v === "number" && isFinite(v) ? Math.max(0, Math.min(1e7, Math.round(v))) : null);
+      const times = m.times.slice(0, 200).map((r) => (Array.isArray(r) ? [num(r[0]), r[1] ? 1 : 0, r[2] ? 1 : 0] : [null, 0, 0]));
+      broadcast(room, { t: "qgrid", order, times }, ws.pid);
+      room.went = false;               // chacun dit "ready" après l'écran des qualifications, puis "go"
+      room.ready = new Set();
+      clearTimeout(room.timer);
+      room.timer = setTimeout(() => go(room), START_TIMEOUT);
       break;
     }
     case "over":                       // la course est finie : le salon peut accueillir une nouvelle partie

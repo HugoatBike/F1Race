@@ -70,7 +70,7 @@ function updatePlayer(player, controls, padIndex) {
   const wet = weather === "rain" ? (here.zone <= 1 ? WET_GRIP : 0.85) : 1;
   const perf = (player.brain && player.brain.perf) || 1;           // bonus des bots de très haut niveau (1 = aucun)
   const bank = track.bank ? track.bank[here.i >= 0 ? here.i : player.ti] : 1;   // virage relevé (ex. la Monumental du Madring)
-  const grip = (GRIP_BASE + DOWNFORCE * speed * speed) * surf.grip * wet * player.tyreGrip * perf * bank;
+  const grip = (GRIP_BASE + DOWNFORCE * AIR_DENSITY * speed * speed) * surf.grip * wet * player.tyreGrip * perf * bank;
 
   // ---------- Direction : le braquage max dépend de l'adhérence disponible ----------
   const maxLock = Math.min(0.5, Math.atan(1.25 * WHEELBASE * grip / (speed * speed + 0.3)));
@@ -142,7 +142,7 @@ function updatePlayer(player, controls, padIndex) {
 
   // ---------- Application ----------
   const aero = (1 - 0.4 * player.draft) * (player.drs ? DRS_DRAG : 1);   // aspiration + aileron ouvert
-  vF += applied - DRAG * aero * vF * Math.abs(vF) - Math.sign(vF) * Math.min(Math.abs(vF), ROLL);
+  vF += applied - DRAG * AIR_DENSITY * aero * vF * Math.abs(vF) - Math.sign(vF) * Math.min(Math.abs(vF), ROLL);
   vL += latForce;
   vF *= surf.drag;
   vL *= surf.drag;

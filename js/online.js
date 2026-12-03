@@ -109,6 +109,7 @@
     // les réglages des bots (nombre, niveau) restent visibles : seul l'hôte peut les modifier
     menuError.hidden = true;
     el.lobby.hidden = false;
+    syncGridUI();                                         // (qualifications de l'hôte : la place choisie ne sert plus)
     renderLobby();
   }
 
@@ -126,7 +127,7 @@
       el.list.appendChild(li);
     });
     // seul l'hôte choisit les réglages de la course (y compris les bots)
-    const ctrl = [circuitSelect, lapSelect, weatherSelect, botSelect, diffSelect, $("#optAll"), $("#optNone"), ...NET_SHARED.map((k) => $("#opt_" + k))];
+    const ctrl = [circuitSelect, lapSelect, weatherSelect, botSelect, diffSelect, $("#qualiToggle"), $("#optAll"), $("#optNone"), ...NET_SHARED.map((k) => $("#opt_" + k))];
     for (const c of ctrl) if (c) c.disabled = !net.host;
     el.start.hidden = !net.host;
     let hint = net.host
@@ -166,7 +167,8 @@
     for (const k of NET_SHARED) opts[k] = !!OPT[k];
     return {
       circuit: selectedCircuitId(), laps: readLaps(), weather: weatherSelect.value, opts,
-      bots: readBots(), diff: readDiff(), assist: assistPolicy()
+      bots: readBots(), diff: readDiff(), assist: assistPolicy(),
+      quali: !!($("#qualiToggle") && $("#qualiToggle").checked)       // qualifications avant la course (choix de l'hôte)
     };
   }
   function applyCfg(cfg) {
@@ -182,6 +184,9 @@
     if (cfg.diff !== undefined) { diffSelect.value = botLevelOf(cfg.diff); updateDiffInfo(); }
     for (const k of NET_SHARED) { const c = $("#opt_" + k); if (c && cfg.opts) c.checked = !!cfg.opts[k]; }
     if (el.assist) el.assist.value = String(cfg.assist !== undefined ? cfg.assist : -1);
+    const qt = $("#qualiToggle");
+    if (qt) qt.checked = !!cfg.quali;                   // (sans "change" : ton propre réglage mémorisé n'est pas remplacé)
+    syncGridUI();
     syncOptionUI();
     updateCircuitInfo();
     updateRecordInfo();
@@ -221,6 +226,10 @@
       case "go":
         net.goReceived = true;
         if (net.goResolve) { net.goResolve(); net.goResolve = null; }
+        break;
+      case "qgrid":                                       // fin des qualifications : grille de l'hôte, puis 2e départ synchronisé
+        net.goReceived = false; net.goResolve = null;
+        if (window.Quali) window.Quali.netGrid(m);
         break;
       case "left": net.gone.add(m.id); removeRemote(m.id); break;
       case "err": {
@@ -391,7 +400,7 @@
     c.lastLap = m.ll === undefined ? null : m.ll;
     if (m.cp !== undefined) c.comp = m.cp;
     c.wear = m.w || 0; c.pitStops = m.ps || 0;
-    if (m.fin && !c.finished && !c.isBot) toast(c.name + " · Arrivé !", "info", 2200);
+    if (m.fin && !c.finished && !c.isBot && !(window.Quali && window.Quali.on())) toast(c.name + " · Arrivé !", "info", 2200);
     c.finished = !!m.fin;
   }
 
@@ -434,11 +443,11 @@
   /* ---------------------------------------------------------
      Départ synchronisé
      --------------------------------------------------------- */
-  function waitGo() {
+  function waitGo(noReady) {
     return new Promise((resolve) => {
       if (net.goReceived) return resolve();
       net.goResolve = resolve;
-      send({ t: "ready" });
+      if (!noReady) send({ t: "ready" });
       setTimeout(resolve, 40000);                         // sécurité
     });
   }
@@ -660,7 +669,7 @@
   if (el.assist) el.assist.addEventListener("change", () => { sendCfg(); renderLobby(); });   // l'hôte change la règle des aides
 
   // L'hôte renvoie ses réglages dès qu'il les change
-  for (const c of [circuitSelect, lapSelect, weatherSelect, botSelect, diffSelect, ...NET_SHARED.map((k) => $("#opt_" + k))]) {
+  for (const c of [circuitSelect, lapSelect, weatherSelect, botSelect, diffSelect, $("#qualiToggle"), ...NET_SHARED.map((k) => $("#opt_" + k))]) {
     if (c) c.addEventListener("change", sendCfg);
     if (c === lapSelect || c === botSelect || c === diffSelect) c.addEventListener("input", sendCfg);
   }
@@ -672,6 +681,23 @@
       if (net.host) sendCfg(); else if (net.cfg) applyCfg(net.cfg);
     }, 0));
   }
+
+  // Qualifications en ligne (js/qualifying.js) : synchronisation avec les autres PC
+  window.NetQ = {
+    quali: () => !!(net.racing && net.cfg && net.cfg.quali),
+    host: () => net.host,
+    waitGo,                                               // waitGo(true) : attend le "go" sans dire "prêt"
+    ready: () => send({ t: "ready" }),
+    lights: onlineCountdown,
+    sync() {                                              // états envoyés pendant les qualifications (comme en course)
+      if (stepCount % 2 === 0) sendState();
+      if (net.host && stepCount % 3 === 0) sendBots();
+    },
+    sendGrid(g) {                                         // (l'hôte ne reçoit pas son propre "qgrid" : il attend lui aussi le 2e "go")
+      net.goReceived = false; net.goResolve = null;
+      send({ t: "qgrid", order: g.order, times: g.times });
+    }
+  };
 
   loadPrefs();
 })();
