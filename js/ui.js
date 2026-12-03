@@ -104,8 +104,17 @@ function renderBoard() {
     if (c.finished) txt = "FIN";
     else if (i === 0) txt = `T${Math.min(c.lap + 1, totalLaps)}`;
     else {
-      const gap = progress(standings[i - 1]) - progress(c);
-      txt = gap > track.length ? `+${Math.floor(gap / track.length)}T` : `+${(gap / 210).toFixed(1)}`;
+      const prev = standings[i - 1];
+      if (prev.finished) {
+        // la voiture devant a fini : écart = temps depuis son arrivée + temps estimé pour finir (ou tours restants)
+        const rem = totalLaps * track.length - progress(c);
+        txt = rem > track.length
+          ? `+${Math.floor(rem / track.length)}T`
+          : `+${(Math.max(0, gameTime - (prev.finishedAt ?? gameTime)) / 1000 + rem / 210).toFixed(1)}`;
+      } else {
+        const gap = progress(prev) - progress(c);
+        txt = gap > track.length ? `+${Math.floor(gap / track.length)}T` : `+${(gap / 210).toFixed(1)}`;
+      }
     }
     // pneu monté : lettre + anneau de la couleur du pneu, qui se vide avec l'usure ; nombre d'arrêts
     let tyre = "";

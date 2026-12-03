@@ -5,21 +5,49 @@
    (ils freinent, patinent, glissent, tapent les murs, s'aspirent, doublent...)
    ========================================================= */
 function makeBotBrain(skill, diff) {
+  const s = clamp(skill, 0, 1);
+  // part de la trajectoire idéale suivie : les meilleurs prennent toute la corde, les autres un peu moins
+  const mix = Math.round(clamp(0.7 + 0.3 * s + 0.15 * (diff.attack || 0), 0, 1) * 20) / 20;
+  const plan = botRacePlan(diff, mix);         // sa trajectoire + sa vitesse conseillée (track.js)
   return {
     skill,
     pace: (0.9 + 0.1 * skill) * diff.pace * (weather === "rain" ? 0.96 : 1),   // les bots lents roulent ~10 % moins vite
-    lineSkill: 0.6 + 0.4 * skill,                 // précision de la trajectoire
+    mix,
     aggr: 0.3 + Math.random() * 0.7,              // envie de doubler
     mistakeProb: diff.mistake * (1.3 - skill),    // risque d'erreur par virage
     reaction: (120 + Math.random() * 330) * (1 - 0.7 * (diff.attack || 0)),   // temps de réaction au départ (ms)
-    profile: botSpeedProfile(diff),               // vitesse conseillée (plus agressive à haut niveau)
+    launch: 0.78 + Math.random() * 0.22,          // qualité du départ (patinage, embrayage) : 1 = parfait
+    profile: plan.prof,                           // vitesse conseillée sur SA trajectoire (plus agressive à haut niveau)
+    line: plan.line,
+    brakeK: (1 + 0.3 * (diff.attack || 0)) * (diff.perf || 1),
     gain: 10 + 30 * (diff.attack || 0),           // gaz francs : on remet plein gaz plus tôt
     perf: diff.perf || 1,                         // bonus d'adhérence / moteur (lu par la physique, car.js)
     passSide: Math.random() < 0.5 ? -1 : 1,
-    bias: (Math.random() - 0.5) * 8,
+    bias: (Math.random() - 0.5) * 6,
     lineOff: 0, stuck: 0, recover: 0, mistake: 1, lastCorner: -1,
     mode: "race", pitEndLap: Infinity                          // stratégie pneus : voir planTyres()
   };
+}
+
+// Vitesse max tenable si le bot garde le décalage latéral `off` (px) sur la portion à venir (ex. bloqué à
+// l'extérieur par une voiture à côté) : même formule d'adhérence que la physique, avec la place pour freiner.
+// Courbure d'une ligne parallèle au centre décalée de o : k / (1 - k·o).
+function offsetSpeedCap(bot, off) {
+  const br = bot.brain, N = track.N, v = bot.velocity;
+  const dec = (weather === "rain" ? 0.022 : 0.032) * br.brakeK * 0.9;
+  const mu = 0.92 * br.perf * (weather === "rain" ? WET_GRIP : 1);
+  const H = Math.min(160, Math.ceil(v * v / (2 * dec) / DS) + 12);
+  let cap = Infinity;
+  for (let m = 2; m <= H; m += 2) {
+    const i = (bot.ti + m) % N, k = track.k[i];
+    const ko = k / Math.max(0.3, 1 - k * off);
+    const mb = mu * track.bank[i];
+    const d = Math.abs(ko) - mb * DOWNFORCE * AIR_DENSITY;
+    if (d <= 1e-6) continue;
+    const vmax = Math.sqrt(mb * GRIP_BASE / d);
+    cap = Math.min(cap, Math.sqrt(vmax * vmax + 2 * dec * m * DS));
+  }
+  return cap;
 }
 
 /* =========================================================
@@ -149,39 +177,73 @@ function botControls(bot) {
   if (started && gameTime > 3000 && v < 0.12 && !bot.finished && !bot.pitMode) br.stuck++; else br.stuck = 0;
   if (br.stuck > 90) { br.recover = 110; br.stuck = 0; }
 
-  // Ligne idéale : on se décale vers l'intérieur du virage à venir
+  // Trajectoire idéale (track.line : extérieur - corde - extérieur), suivie à `mix` près selon le niveau
   const ahead = Math.round((24 + v * 26) / DS);
   const j = (i0 + ahead) % N;
-  let kAvg = 0;
-  for (let m = -10; m <= 40; m += 5) kAvg += track.k[(j + m + N) % N];
-  kAvg /= 11;
-  let off = clamp(kAvg * 9000 * br.lineSkill + br.bias, -lim, lim);
+  const lineAt = (i) => (br.line ? br.line[i] * br.mix : 0);
+  const straight = 1 - clamp(Math.abs(lineAt(j)) / Math.max(1, lim), 0, 1);
+  let ideal = clamp(lineAt(j) + br.bias * straight, -lim, lim);        // petite préférence perso en ligne droite
 
-  // Trafic : voiture devant (on la double si on peut), voitures à côté (on laisse de la place)
-  const myProg = progress(bot);
-  let front = null, frontGap = 1e9, side = 0;
+  // Départ : chacun sa trajectoire (sa file, son envol) avant de rejoindre la ligne idéale avant le 1er virage
+  if (br.p0 === undefined) {
+    br.p0 = progress(bot);
+    br.start = started && gameTime < 2000 && br.reaction > 0;               // pas en qualifs (départ lancé)
+    br.lane = clamp(lat * (1.4 + Math.random() * 1.2) + (Math.random() - 0.5) * lim * 0.6, -lim, lim);
+    br.merge = 180 + Math.random() * 520;                                    // distance avant de rejoindre la ligne
+  }
+  if (br.start) {
+    const run = progress(bot) - br.p0;
+    const f = clamp((run - 40) / br.merge, 0, 1);
+    ideal = br.lane + (ideal - br.lane) * f * f * (3 - 2 * f);
+    if (f >= 1 || bot.lap > 0) br.start = false;
+  }
+
+  // Trafic : on regarde les voitures PHYSIQUEMENT proches (abscisse sur la piste, donc aussi les retardataires)
+  //  - à côté (elles se chevauchent) : chacune garde son côté, on ne se rabat pas dessus
+  //  - devant dans notre ligne : on garde la distance pour freiner, et on tente de doubler si on va plus vite
+  const L = track.length, sMe = track.s[i0];
+  const SIDE = 24;                                                           // écart latéral minimal (rayon de choc : 18)
+  let lo = -lim, hi = lim, squeezeV = Infinity;
+  let front = null, frontGap = 1e9, frontLat = 0;
   for (const c of cars) {
-    if (c === bot || c.finished) continue;                                     // voitures arrivées : fantômes, on les ignore
-    const ds = progress(c) - myProg;
-    const dl = latOf(c) - lat;
-    if (ds > 0 && ds < 170 && Math.abs(dl) < 34 && ds < frontGap) { front = c; frontGap = ds; }
-    if (Math.abs(ds) < 26 && Math.abs(dl) < 32) side += (dl > 0 ? -1 : dl < 0 ? 1 : br.passSide) * (32 - Math.abs(dl));
+    if (c === bot || c.finished || c.gone) continue;                         // voitures arrivées : fantômes, on les ignore
+    let ds = track.s[c.ti] - sMe;
+    if (ds > L / 2) ds -= L; else if (ds < -L / 2) ds += L;
+    if (ds < -40 || ds > 260) continue;
+    const cl = latOf(c);
+    if (Math.abs(cl) > TRACK_HALF_W + 8 && br.mode === "race") continue;    // dans la voie des stands
+    const dl = cl - lat;
+    if (Math.abs(ds) < CAR_LENGTH + 4) {
+      if (Math.abs(dl) > SIDE + 24) continue;
+      if (dl > 2 || (Math.abs(dl) <= 2 && br.passSide < 0)) hi = Math.min(hi, cl - SIDE);
+      else lo = Math.max(lo, cl + SIDE);
+      if (ds > 0) squeezeV = Math.min(squeezeV, c.velocity);                // seules celles un peu devant nous imposent de céder
+    } else if (ds > 0 && ds < frontGap && (Math.abs(dl) < SIDE || Math.abs(cl - br.lineOff) < SIDE)) {
+      front = c; frontGap = ds; frontLat = cl;
+    }
   }
   let vCap = Infinity;
   if (front) {
-    const fl = latOf(front);
-    const dl = fl - lat;
-    let dir = dl > 6 ? -1 : dl < -6 ? 1 : br.passSide;
-    if (Math.abs(fl + dir * 29) > lim + 4) dir = -dir;                       // pas de place de ce côté
-    const wantLat = clamp(fl + dir * 29, -lim, lim);
-    const commit = frontGap < 70 + 90 * br.aggr;
-    if (commit && Math.abs(track.k[j]) < 0.0035) off = wantLat;               // pas de dépassement dans une épingle
-    // vitesse permettant encore de freiner derrière la voiture de devant (l'ancienne formule bloquait
-    // les bots sur la grille tant que la voiture devant eux n'avait pas démarré)
-    if (frontGap < 60 && Math.abs(dl) < 22) vCap = front.velocity * (1 + 0.04 * br.aggr) + Math.sqrt(2 * 0.025 * Math.max(0, frontGap - 22));
+    const vf = front.velocity;
+    // freinage possible derrière elle (décélération modérée : marge pour sa propre manœuvre)
+    vCap = Math.sqrt(vf * vf + 2 * 0.024 * Math.max(0, frontGap - CAR_LENGTH - 6));
+    // dépassement : on se décale si on est plus rapide, assez près, et pas en plein virage
+    const faster = v > vf + 0.05 || br.pace * (br.profile[j] || 1) > vf * 1.03;
+    if (faster && frontGap < 70 + 110 * br.aggr && Math.abs(track.k[j]) < 0.004) {
+      let dir = frontLat - lat > 6 ? -1 : frontLat - lat < -6 ? 1 : br.passSide;
+      if (Math.abs(frontLat + dir * (SIDE + 4)) > lim) dir = -dir;           // pas de place de ce côté
+      const want = frontLat + dir * (SIDE + 4);
+      if (Math.abs(want) <= lim) ideal = want;
+    }
   }
-  off = clamp(off + side * 0.6, -lim, lim);
-  if (bot.zone >= 2 && br.mode === "race") { off = 0; vCap = Math.min(vCap, 1.4); }   // hors piste : on revient doucement
+  let off = clamp(ideal, -lim, lim);
+  if (lo > hi) {                                                             // coincé entre deux voitures :
+    off = (lo + hi) / 2;                                                     // celui qui est derrière lève le pied
+    if (squeezeV < Infinity) vCap = Math.min(vCap, Math.max(0.3, squeezeV - 0.12));
+  } else off = clamp(off, lo, hi);
+  // hors de sa trajectoire (bloqué à l'extérieur ou à l'intérieur) : vitesse du virage sur la ligne réellement suivie
+  if (Math.abs(off - ideal) > 8 && br.mode === "race") vCap = Math.min(vCap, offsetSpeedCap(bot, off) * Math.min(1, br.pace));
+  if (bot.zone >= 2 && br.mode === "race") { off = clamp(lat * 0.5, -lim, lim); vCap = Math.min(vCap, 1.4); }   // hors piste : on revient doucement
 
   // Dans les stands : on file dans la voie, on freine jusqu'au limiteur et on s'arrête dans son emplacement
   let vPit = Infinity;
@@ -197,7 +259,8 @@ function botControls(bot) {
       if (ds < 10 && ds > -14 && v < 0.3 && bot.pitMode) return { ai: { throttle: 0, brake: 1, steer: 0 } };   // arrêt au stand
     }
   }
-  br.lineOff += (off - br.lineOff) * 0.1;
+  br.lineOff += (off - br.lineOff) * 0.14;
+  if (br.mode === "race" && lo <= hi) br.lineOff = clamp(br.lineOff, lo, hi);   // jamais vers une voiture à côté
 
   // Erreur de pilotage : parfois on aborde un virage trop vite
   for (let ci = 0; ci < track.corners.length; ci++) {
@@ -233,5 +296,6 @@ function botControls(bot) {
   let brake = err < -0.02 ? Math.min(1, (-err - 0.02) * 14) : 0;
   if (throttle > 0 && bot.skid > 0.4) throttle *= 0.5;                         // on dose les gaz si ça patine
   if (gameTime < br.reaction) { throttle = 0; brake = 0; }                     // temps de réaction au départ
+  else if (gameTime < br.reaction + 1600 && bot.lap === 0) throttle *= br.launch;   // envol plus ou moins réussi
   return { ai: { throttle, brake, steer } };
 }
