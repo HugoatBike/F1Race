@@ -185,25 +185,21 @@ const profileCache = new Map();
 // Plan de course d'un bot : sa trajectoire (décalage latéral en chaque point) et sa vitesse conseillée.
 // mix : part de la trajectoire idéale suivie (1 = corde parfaite, 0 = milieu de la piste).
 // La trajectoire est choisie entre « la plus courte » et « la moins courbée » : celle qui donne le meilleur
-// temps au tour AVEC ce profil (un bot qui accélère fort gagne à garder de la vitesse, un plus doux à couper court).
-// Le profil est calculé sur la courbure de CETTE trajectoire : le bot ne vise que des vitesses tenables.
+// temps au tour avec la physique de la voiture (voir physProfile).
+// Niveau (attack 0 -> 1) : part de l'adhérence exploitée en virage (muL) et au freinage (muB).
 function botRacePlan(diff, mix) {
   const a = diff.attack || 0;
   const m = mix === undefined ? 0 : Math.round(mix * 20) / 20;
   const key = a.toFixed(3) + "|" + m;
   if (!profileCache.has(key)) {
-    const perf = diff.perf || 1;                  // plus d'adhérence -> virages plus rapides, freinages plus courts
-    const make = (g) => a <= 0
-      ? makeSpeedProfile(5.0, 1, 0.007, 1, g.k, g.ds)
-      : makeSpeedProfile(5.0 + 0.8 * a, (1 + 0.3 * a) * perf, 0.007 + 0.025 * a, perf, g.k, g.ds);
+    const P = { muL: 0.90 + 0.08 * a, muB: 0.86 + 0.12 * a };
     let best = null;
     for (const w of track.lineShort && m > 0 ? [0, 0.25, 0.5, 0.75, 1] : [0]) {
-      const line = racingLineBlend(w);
-      const g = racingLineGeom(line, m), prof = make(g);
-      let t = 0; for (let i = 0; i < track.N; i++) t += (g.ds ? g.ds[i] : DS) / prof[i];
-      if (!best || t < best.t) best = { t, w, line, prof };
+      const line = m > 0 ? racingLineBlend(w) : null;
+      const g = racingLineGeom(line, m), pp = physProfile(g, P);
+      if (!best || pp.time < best.time) best = { time: pp.time, w, line, g, prof: pp.env, fwd: pp.fwd };
     }
-    profileCache.set(key, { prof: best.prof, line: best.line, w: best.w });
+    profileCache.set(key, { prof: best.prof, fwd: best.fwd, line: best.line, geom: best.g, w: best.w, time: best.time, muL: P.muL, muB: P.muB });
   }
   return profileCache.get(key);
 }
@@ -243,6 +239,55 @@ function makeSpeedProfile(vTop, brakeK, accel, muK, kArr, dsArr) {
   return prof;
 }
 
+/* ---------- Vitesse conseillée d'après la physique de la voiture (car.js) ----------
+   adhérence(v) = (GRIP_BASE + DOWNFORCE·air·v²) x relèvement x vibreur x pluie, partagée entre virage et
+   freinage/accélération (cercle d'adhérence) ; freinage max BRAKE ; moteur ENGINE·(1 - v/TOP_SPEED) limité par
+   la motricité (0,85 x adhérence) ; traînée et roulement. muL / muB : part de l'adhérence exploitée.
+   env : vitesse max en chaque point (virages + freinages) = ce que le bot vise ; fwd : vitesse réellement atteinte
+   en accélérant au mieux (sert à estimer le temps au tour). */
+function topSpeedOf(dragK) {
+  let v = 3;
+  for (let it = 0; it < 80; it++) v += (ENGINE * (1 - v / TOP_SPEED) - DRAG * (dragK || 1) * AIR_DENSITY * v * v - ROLL) * 20;
+  return v;
+}
+function physProfile(g, P) {
+  const N = track.N, K = g.k, sf = g.surf, ds = (i) => (g.ds ? g.ds[i] : DS);
+  const wet = weather === "rain" ? WET_GRIP : 1, air = AIR_DENSITY;
+  const vTop = topSpeedOf(), vMax = topSpeedOf(DRS_DRAG * 0.6);   // en ligne droite : aucune limite (DRS, aspiration)
+  const gripAt = (v, i) => (GRIP_BASE + DOWNFORCE * air * v * v) * track.bank[i] * (sf ? sf[i] : 1) * wet;
+  const env = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    const m = P.muL * track.bank[i] * (sf ? sf[i] : 1) * wet;
+    const d = Math.abs(K[i]) - m * DOWNFORCE * air;
+    env[i] = d <= 1e-9 ? vMax : Math.min(vMax, Math.sqrt(m * GRIP_BASE / d));
+  }
+  for (let pass = 0; pass < 3; pass++) {                    // freinages (en remontant la piste)
+    for (let i = N - 1; i >= 0; i--) {
+      const j = (i + 1) % N, v = env[j], gr = gripAt(v, i) * P.muB;
+      const aL = Math.min(gr, v * v * Math.abs(K[i]));
+      // comme la physique (car.js) : jusqu'à 1,1 x l'adhérence en ligne droite / léger appui (il reste 25 % en latéral),
+      // sinon on partage le cercle d'adhérence (freinage dégressif en entrée de virage)
+      const brk = Math.min(BRAKE * P.muB, aL <= 0.25 * gr ? 1.1 * gr : Math.sqrt(Math.max(0, gr * gr - aL * aL)));
+      const dec = brk + DRAG * air * v * v + ROLL;
+      env[i] = Math.min(env[i], Math.sqrt(v * v + 2 * dec * ds(i)));
+    }
+  }
+  const fwd = new Float64Array(N);
+  let v = env[0] * 0.5;
+  for (let lap = 0; lap < 2; lap++) {                       // accélérations (2 tours : on part lancé)
+    for (let i = 0; i < N; i++) {
+      const im = (i - 1 + N) % N, gr = gripAt(v, im);
+      if (v > vTop) v = vTop;                                // estimation du temps : sans DRS ni aspiration
+      const aL = Math.min(gr, v * v * Math.abs(K[im]));
+      const acc = Math.min(ENGINE * Math.max(0, 1 - v / TOP_SPEED), 0.85 * gr, Math.sqrt(Math.max(0, gr * gr - aL * aL))) - DRAG * air * v * v - ROLL;
+      v = Math.min(env[i], Math.sqrt(Math.max(0.01, v * v + 2 * acc * ds(im))));
+      fwd[i] = v;
+    }
+  }
+  let time = 0; for (let i = 0; i < N; i++) time += ds(i) / Math.max(0.2, fwd[i]);
+  return { env, fwd, time: time * STEP };
+}
+
 /* ---------- Trajectoire idéale (ligne de course) ----------
    On part de la ligne centrale et on la déforme comme un élastique, sans sortir de la piste (marge pour la
    demi-largeur de la voiture). Deux variantes :
@@ -250,12 +295,17 @@ function makeSpeedProfile(vTop, brakeK, accel, muK, kArr, dsArr) {
    - la moins courbée : on annule la variation de cap (grands rayons : extérieur - corde - extérieur).
    Les bots prennent le mélange des deux qui leur donne le meilleur temps (voir botRacePlan).
    Décalages latéraux en px, + = à droite. */
-const LINE_MARGIN = 10;                                  // distance minimale entre la ligne et le bord de l'asphalte
+// Limite de la ligne : centre de la voiture à LINE_MARGIN du bord de l'asphalte ; dans les virages, on peut
+// mordre sur le vibreur (zone 1, pas de pénalité, comme un pilote humain)
+const LINE_MARGIN = 6;
+function lineLimit(i) { return Math.max(4, TRACK_HALF_W - LINE_MARGIN + 0.8 * (track.e1[i] - TRACK_HALF_W)); }
 function buildRacingLine() {
   const N = track.N, X = track.x, Y = track.y, NX = track.nx, NY = track.ny;
-  const lim = Math.max(4, TRACK_HALF_W - LINE_MARGIN);
+  const LIM = new Float64Array(N);
+  for (let i = 0; i < N; i++) LIM[i] = lineLimit(i);
+  track.lineLim = LIM;
   const px = (i, o) => X[i] + NX[i] * o[i], py = (i, o) => Y[i] + NY[i] * o[i];
-  const relax = (o, i, tx, ty, r) => { const t = (tx - X[i]) * NX[i] + (ty - Y[i]) * NY[i]; o[i] = Math.max(-lim, Math.min(lim, o[i] + r * (t - o[i]))); };
+  const relax = (o, i, tx, ty, r) => { const t = (tx - X[i]) * NX[i] + (ty - Y[i]) * NY[i]; o[i] = Math.max(-LIM[i], Math.min(LIM[i], o[i] + r * (t - o[i]))); };
   // 1) la plus courte (multi-échelle : on tend d'abord à grande échelle, puis finement)
   const o = new Float64Array(N);
   for (const [m, iters] of [[40, 60], [24, 80], [12, 100], [6, 120], [3, 80]]) {
@@ -292,7 +342,10 @@ function racingLineBlend(w) {
 }
 // Courbure (signée comme track.k) et pas de la trajectoire « centre + mix x ligne »
 function racingLineGeom(line, mix) {
-  if (!line || mix <= 0) return { k: track.k, ds: null };
+  if (!line || mix <= 0) {
+    const th = new Float64Array(track.N); for (let i = 0; i < track.N; i++) th[i] = Math.atan2(track.ty[i], track.tx[i]);
+    return { k: track.k, ds: null, th, surf: null, off: new Float64Array(track.N) };
+  }
   let per = track.lineGeom.get(line);
   if (!per) { per = new Map(); track.lineGeom.set(line, per); }
   if (per.has(mix)) return per.get(mix);
@@ -308,7 +361,14 @@ function racingLineGeom(line, mix) {
     const den = Math.hypot(ax, ay) * Math.hypot(bx, by) * Math.hypot(cx, cy) || 1;
     kRaw[i] = 2 * (ax * by - ay * bx) / den;                // courbure du cercle passant par 3 points
   }
-  const g = { k: smoothLoop(kRaw, 4), ds };
+  const th = new Float64Array(N), surf = new Float64Array(N), off = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    const a = (i - 1 + N) % N, b = (i + 1) % N;
+    th[i] = Math.atan2(py[b] - py[a], px[b] - px[a]);
+    off[i] = line[i] * mix;
+    surf[i] = Math.abs(off[i]) > TRACK_HALF_W ? SURFACES[1].grip : 1;     // sur le vibreur : un peu moins d'adhérence
+  }
+  const g = { k: smoothLoop(kRaw, 1), ds, th, surf, off };
   per.set(mix, g);
   return g;
 }
