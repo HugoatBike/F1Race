@@ -8,7 +8,8 @@
    - tours illimités jusqu'à ce que tu termines la session (pause > « Terminer la session »)
    - départ lancé : la voiture démarre quelques mètres avant la ligne, déjà en vitesse
    - sortir de la piste (herbe, gravier, mur) = le tour en cours est invalidé
-   - meilleur temps sauvegardé localement (par circuit + ambiance)
+   - meilleur temps sauvegardé localement (par circuit + ambiance + niveau d'aide au virage)
+   - aide au virage : le temps est marqué ; classement « Sans aide » mis en avant, classement « Avec aides » à part
    - en fin de session : saisie d'un prénom et envoi au classement (serveur : /api/leaderboard)
    ========================================================= */
 (function () {
@@ -19,8 +20,10 @@
     const BEST_KEY = "f1race.chrono", NAME_KEY = "f1race.chronoName", AUTO_CH = "f1race.autoChrono";
     const FLY_MAX = 1500 * PX_PER_M;                       // recherche du dernier virage : au plus 1,5 km avant la ligne
 
-    const ch = { active: false, launching: false, armed: false, valid: true, laps: 0, validLaps: 0, best: null, pb: null, ended: false };
-    const keyOf = (c, w) => c + ":" + w;
+    const ch = { active: false, launching: false, armed: false, valid: true, laps: 0, validLaps: 0, best: null, pb: null, ended: false, assist: 0 };
+    const keyOf = (c, w, a) => c + ":" + w + (a ? ":a" + a : "");      // record perso séparé selon l'aide au virage
+    const ASSIST_SHORT = ["Sans aide", "Partielle", "Complète"];
+    const assistOf = (e) => (e && (e.assist === 1 || e.assist === 2) ? e.assist : 0);
     const bests = () => storeGet(BEST_KEY, {});
     const cleanName = (s) => String(s || "").replace(/[^\wÀ-ÿ \-]/g, "").trim().slice(0, 12) || "Anonyme";
     const setTxt = (sel, txt) => { const e = $(sel); if (e && e.textContent !== txt) e.textContent = txt; };
@@ -38,24 +41,25 @@
     async function fetchBoard(c, w) {
         const r = await fetch(apiBase() + "/api/leaderboard?circuit=" + encodeURIComponent(c) + "&weather=" + encodeURIComponent(w));
         if (!r.ok) throw new Error("HTTP " + r.status);
-        return (await r.json()).entries || [];
+        const j = await r.json();
+        return { entries: j.entries || [], assisted: j.assisted || [] };
     }
-    async function postScore(c, w, name, time) {
+    async function postScore(c, w, name, time, assist) {
         const r = await fetch(apiBase() + "/api/leaderboard", {
             method: "POST",
             headers: { "Content-Type": "text/plain" },         // (évite la requête de pré-vérification CORS)
-            body: JSON.stringify({ circuit: c, weather: w, name, time })
+            body: JSON.stringify({ circuit: c, weather: w, name, time, assist })
         });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
         return j;
     }
 
-    function lbTable(entries, me) {
+    function lbTable(entries, me, withAssist) {
         const t = document.createElement("table");
-        t.className = "lbTable";
+        t.className = "lbTable" + (withAssist ? " assisted" : "");
         const head = t.createTHead().insertRow();
-        for (const h of ["Pos.", "Prénom", "Temps", "Écart"]) {
+        for (const h of withAssist ? ["Pos.", "Prénom", "Aide", "Temps", "Écart"] : ["Pos.", "Prénom", "Temps", "Écart"]) {
             const th = document.createElement("th");
             th.textContent = h;
             head.appendChild(th);
@@ -64,12 +68,27 @@
         entries.forEach((e, i) => {
             const tr = body.insertRow();
             if (me && e.name === me) tr.className = "me";
-            [i + 1, e.name, fmt(e.time), i === 0 ? "" : "+" + ((e.time - entries[0].time) / 1000).toFixed(3)]
-                .forEach((v) => { tr.insertCell().textContent = v; });
+            const cells = [i + 1, e.name, fmt(e.time), i === 0 ? "" : "+" + ((e.time - entries[0].time) / 1000).toFixed(3)];
+            if (withAssist) cells.splice(2, 0, ASSIST_SHORT[assistOf(e)]);
+            cells.forEach((v) => { tr.insertCell().textContent = v; });
         });
         return t;
     }
     const textP = (txt) => { const p = document.createElement("p"); p.className = "help"; p.textContent = txt; return p; };
+
+    // Deux classements : « Sans aide » (le vrai classement, mis en avant) puis « Avec aides » (à part, plus discret)
+    function boards(data, me, max) {
+        const out = document.createElement("div");
+        const h1 = document.createElement("h3");
+        h1.className = "lbHead pure";
+        h1.textContent = "🏆 Sans aide";
+        out.append(h1, data.entries.length ? lbTable(data.entries.slice(0, max), me, false) : textP("Personne n'est encore au classement sans aide."));
+        const h2 = document.createElement("h4");
+        h2.className = "lbHead aided";
+        h2.textContent = "Avec aides au virage";
+        out.append(h2, data.assisted.length ? lbTable(data.assisted.slice(0, max), me, true) : textP("Aucun temps avec aides."));
+        return out;
+    }
 
     /* ---------------------------------------------------------
        Menu : classement du circuit / de l'ambiance choisis
@@ -79,13 +98,15 @@
     async function refreshMenuBoard() {
         if (!boardBox) return;
         const c = circuitSelect.value, w = weatherSelect.value, seq = ++boardSeq;
-        const mine = bests()[keyOf(c, w)];
+        const a = readAssist();
+        const mine = bests()[keyOf(c, w, a)];
         const name = CIRCUITS[c] ? CIRCUITS[c].name : c;
-        boardBox.replaceChildren(textP(name + " · " + WEATHER_LABEL[w] + (mine ? " · ton meilleur temps : " + fmt(mine) : " · pas encore de temps")));
+        boardBox.replaceChildren(textP(name + " · " + WEATHER_LABEL[w] + " · " + ASSIST_LABELS[a] +
+            (mine ? " · ton meilleur temps : " + fmt(mine) : " · pas encore de temps")));
         try {
-            const list = await fetchBoard(c, w);
+            const data = await fetchBoard(c, w);
             if (seq !== boardSeq) return;
-            boardBox.append(list.length ? lbTable(list.slice(0, 10), storeGet(NAME_KEY, "")) : textP("Personne n'est encore au classement."));
+            boardBox.append(boards(data, storeGet(NAME_KEY, ""), 10));
         } catch (e) {
             if (seq === boardSeq) boardBox.append(textP("Classement indisponible (lance le jeu avec « npm start »)."));
         }
@@ -93,7 +114,7 @@
     const box = $("#chronoBox");
     if (box) {
         box.addEventListener("toggle", () => { if (box.open) refreshMenuBoard(); });
-        for (const s of [circuitSelect, weatherSelect]) s.addEventListener("change", () => { if (box.open) refreshMenuBoard(); });
+        for (const s of [circuitSelect, weatherSelect, assistSelect]) if (s) s.addEventListener("change", () => { if (box.open) refreshMenuBoard(); });
     }
 
     /* ---------------------------------------------------------
@@ -108,6 +129,7 @@
     <div class="row">Tours valides <b id="chLaps">0 / 0</b></div>
     <div class="row">Meilleur session <b id="chBest">---</b></div>
     <div class="row">Record perso <b id="chPb">---</b></div>
+    <div class="row">Aide au virage <b id="chAssist">---</b></div>
     <p class="tip">Sortie de piste = tour invalidé.<br />R / △ : recommencer le tour lancé<br />Échap : pause / terminer la session</p>`;
     const gameEl = document.querySelector("#game");
     if (!gameEl) return;                 // pas de conteneur de jeu dans index.html
@@ -121,6 +143,9 @@
         setTxt("#chLaps", ch.validLaps + " / " + ch.laps);
         setTxt("#chBest", fmt(ch.best));
         setTxt("#chPb", fmt(ch.pb));
+        setTxt("#chAssist", ASSIST_SHORT[ch.assist]);
+        const ae = $("#chAssist");
+        if (ae && ae.className !== (ch.assist ? "aided" : "pure")) ae.className = ch.assist ? "aided" : "pure";
     }
 
     /* ---------------------------------------------------------
@@ -256,7 +281,7 @@
                 const had = ch.pb !== null;
                 ch.pb = lapTime;
                 const b = bests();
-                b[keyOf(circuit.id, weather)] = lapTime;
+                b[keyOf(circuit.id, weather, ch.assist)] = lapTime;
                 storeSet(BEST_KEY, b);
                 if (had) setTimeout(() => toast("🏆 Nouveau record personnel !", "purple", 3000), 1000);
             }
@@ -324,11 +349,11 @@
         showSummary();
     }
 
-    function showBoard(entries, me, note) {
+    function showBoard(data, me, note) {
         const host = $("#chTable");
         host.replaceChildren();
-        if (!entries.length) { host.textContent = note || "Aucun temps enregistré pour l'instant."; return; }
-        host.appendChild(lbTable(entries.slice(0, 20), me));
+        if (note) { host.textContent = note; return; }
+        host.appendChild(boards(data, me, 20));
     }
 
     function showSummary() {
@@ -346,8 +371,9 @@
       <button class="btn" id="chAgain">Rejouer en chrono</button>
       <button class="btn ghostBtn" id="chMenu">Menu</button>`;
         results.hidden = false;
-        $("#chTitle").textContent = ch.best === null ? "Aucun tour valide" : "Meilleur tour : " + fmt(ch.best);
-        $("#chStats").textContent = `${circuit.name} · ${WEATHER_LABEL[w]} · ${ch.validLaps} tour(s) valide(s) sur ${ch.laps}`;
+        $("#chTitle").textContent = ch.best === null ? "Aucun tour valide" : "Meilleur tour : " + fmt(ch.best) + (ch.assist ? " (" + ASSIST_LABELS[ch.assist].toLowerCase() + ")" : "");
+        $("#chStats").textContent = `${circuit.name} · ${WEATHER_LABEL[w]} · ${ASSIST_LABELS[ch.assist]} · ${ch.validLaps} tour(s) valide(s) sur ${ch.laps}`;
+        if (ch.assist && ch.best !== null) $("#chSend").textContent = "Enregistrer (classement avec aides)";
 
         const input = $("#chName"), send = $("#chSend"), msg = $("#chMsg");
         if (ch.best === null) $("#chSubmit").hidden = true;
@@ -363,12 +389,13 @@
             msg.style.color = "";
             msg.textContent = "Envoi…";
             try {
-                const r = await postScore(c, w, name, ch.best);
-                msg.textContent = !r.rank ? "Pas assez rapide pour entrer dans le top 50."
-                    : r.improved ? `Enregistré ! Tu es n°${r.rank} au classement.`
-                        : `Tu as déjà un meilleur temps avec ce prénom (n°${r.rank}).`;
+                const r = await postScore(c, w, name, ch.best, ch.assist);
+                const which = ch.assist ? "classement avec aides" : "classement sans aide";
+                msg.textContent = !r.rank ? `Pas assez rapide pour entrer dans le top 50 (${which}).`
+                    : r.improved ? `Enregistré ! Tu es n°${r.rank} au ${which}.`
+                        : `Tu as déjà un meilleur temps avec ce prénom (n°${r.rank} au ${which}).`;
                 input.disabled = true;
-                showBoard(r.entries, name);
+                showBoard({ entries: r.entries || [], assisted: r.assisted || [] }, name);
             } catch (e) {
                 msg.style.color = "#ff6b6b";
                 msg.textContent = "Envoi impossible : " + e.message;
@@ -382,8 +409,8 @@
         });
         $("#chMenu").addEventListener("click", () => location.reload());
 
-        fetchBoard(c, w).then((l) => showBoard(l, null))
-            .catch(() => showBoard([], null, "Classement indisponible (lance le jeu avec « npm start »)."));
+        fetchBoard(c, w).then((d) => showBoard(d, null))
+            .catch(() => showBoard(null, null, "Classement indisponible (lance le jeu avec « npm start »)."));
         if (ch.best !== null) input.focus(); else $("#chAgain").focus();
     }
 
@@ -391,8 +418,8 @@
        Lancement
        --------------------------------------------------------- */
     function launchChrono() {
-        Object.assign(ch, { active: true, launching: true, armed: false, valid: true, laps: 0, validLaps: 0, best: null, ended: false });
-        const pb = bests()[keyOf(circuitSelect.value, weatherSelect.value)];
+        Object.assign(ch, { active: true, launching: true, armed: false, valid: true, laps: 0, validLaps: 0, best: null, ended: false, assist: readAssist() });
+        const pb = bests()[keyOf(circuitSelect.value, weatherSelect.value, ch.assist)];
         ch.pb = pb === undefined ? null : pb;
         startGame(1);
     }

@@ -71,6 +71,7 @@ async function startGame(count) {
   totalLaps = readLaps();
   weather = weatherSelect ? weatherSelect.value : "day";
   readOptions();
+  assistLevel = readAssist();
   applyCircuit(CIRCUITS[selectedCircuitId()]);
   startTyre = tyreSelect ? parseInt(tyreSelect.value, 10) : 1;
   timeTrial = OPT.ghost && count === 1 && readBots() === 0;
@@ -271,6 +272,8 @@ function loadSettings() {
     if (gridSelect && st.grid > 0) gridSelect.value = st.grid;
   }
   syncGridUI();
+  if (assistSelect && st && st.assist !== undefined) assistSelect.value = String(st.assist);
+  updateAssistInfo();
   if (st && st.opts) {
     for (const k of Object.keys(OPT)) {
       const el = document.querySelector("#opt_" + k);
@@ -297,6 +300,17 @@ function loadSettings() {
   updateRecordInfo();
 }
 
+// Texte sous le choix de l'aide au virage
+function updateAssistInfo() {
+  const el = document.querySelector("#assistInfo");
+  if (!el) return;
+  el.textContent = [
+    "Aucune aide : à toi de doser gaz, frein et volant. C'est le plus rapide si tu conduis bien.",
+    "Aide partielle : limite le patinage, le blocage des roues et les grosses glisses. Un peu plus lent que sans aide.",
+    "Aide complète : la voiture ne glisse presque plus. Idéal pour débuter, mais plus lent qu'un bon pilote sans aide."
+  ][readAssist()];
+}
+
 // Les réglages qui dépendent d'une fonctionnalité sont grisés quand elle est désactivée
 function syncOptionUI() {
   const t = document.querySelector("#opt_tyres");
@@ -304,7 +318,7 @@ function syncOptionUI() {
 }
 
 function saveSettings() {
-  storeSet(SETTINGS_KEY, { circuit: circuitSelect.value, laps: readLaps(), weather: weatherSelect.value, bots: readBots(), diff: readDiff(), grid: readGridPref(), tyre: tyreSelect ? tyreSelect.value : "1", opts: (readOptions(), { ...OPT }) });
+  storeSet(SETTINGS_KEY, { circuit: circuitSelect.value, laps: readLaps(), weather: weatherSelect.value, bots: readBots(), diff: readDiff(), grid: readGridPref(), tyre: tyreSelect ? tyreSelect.value : "1", assist: readAssist(), opts: (readOptions(), { ...OPT }) });
 }
 
 // Recommencer la course (mêmes réglages) : on recharge la page et on relance automatiquement
@@ -327,6 +341,12 @@ function restartRace() {
   if (lapSelect) lapSelect.addEventListener("change", () => { lapSelect.value = readLaps(); });
   if (botSelect) botSelect.addEventListener("change", () => { botSelect.value = readBots(); });
   if (diffSelect) diffSelect.addEventListener("input", updateDiffInfo);
+  if (assistSelect) assistSelect.addEventListener("change", () => {
+    updateAssistInfo();
+    const st = storeGet(SETTINGS_KEY, {}) || {};                 // mémorisé tout de suite (le mode chrono ne sauvegarde pas les réglages)
+    st.assist = readAssist();
+    storeSet(SETTINGS_KEY, st);
+  });
   if (gridRandom) gridRandom.addEventListener("change", syncGridUI);
   if (gridSelect) gridSelect.addEventListener("change", () => { if (!gridRandom.checked) gridSelect.value = readGridPref(); });
   on("#menuBtn", () => location.reload());

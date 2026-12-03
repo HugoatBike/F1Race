@@ -25,6 +25,14 @@ const recordInfo = document.querySelector("#recordInfo");
 const padInfo = document.querySelector("#padInfo");
 const circuitSelect = document.querySelector("#circuitSelect");
 const circuitInfo = document.querySelector("#circuitInfo");
+const assistSelect = document.querySelector("#assistSelect");   // aide au virage : 0 sans, 1 partielle, 2 complète
+
+// Niveau d'aide au virage choisi dans le menu (appliqué aux pilotes humains au lancement de la course)
+let assistLevel = 0;
+function readAssist() {
+  const n = assistSelect ? parseInt(assistSelect.value, 10) : 0;
+  return n === 1 || n === 2 ? n : 0;
+}
 
 // Fonctionnalités activables depuis le menu (cases à cocher "opt_xxx")
 const OPT = { sound: true, radio: true, fx: true, drs: true, tyres: true, penalties: true, collisions: true, minimap: true, board: true, gearbox: true, ghost: true, rumble: true };

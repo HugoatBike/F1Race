@@ -57,6 +57,22 @@ const WHEELBASE = 12.6;         // 3,5 m
 const SLIP_PEAK = 0.12;         // angle de dérive (rad) où le pneu donne son adhérence maximale
 const SLIDE_RATIO = 0.8;        // adhérence restante quand le pneu glisse franchement
 
+// --- Aide au virage (pilotes humains uniquement) ---
+// Chaque aide garde une MARGE sous la limite d'adhérence : la voiture ne glisse (presque) plus, mais
+// un pilote sans aide qui dose bien gaz / frein / volant exploite 100 % des pneus et va plus vite.
+//  lat   : virage max autorisé (fraction de l'adhérence latérale disponible) - limiteur de braquage
+//  tc    : antipatinage (fraction de la motricité max utilisée à l'accélération)
+//  abs   : anti-blocage (fraction du freinage max)
+//  slide : dérive max tolérée (x angle de dérive optimal) ; au-delà la voiture est redressée, au prix de la vitesse
+//  over  : part du survirage conservée quand l'arrière glisse
+const ASSISTS = [
+  null,                                                                       // 0 : sans aide
+  { lat: 0.96, tc: 0.94, abs: 0.94, slide: 1.6, over: 0.5 },                  // 1 : partielle
+  { lat: 0.90, tc: 0.86, abs: 0.88, slide: 1.1, over: 0 }                     // 2 : complète
+];
+const ASSIST_LABELS = ["Sans aide", "Aide partielle", "Aide complète"];
+const ASSIST_SCRUB = 0.6;       // vitesse perdue quand l'aide redresse une glisse (x vitesse latérale supprimée)
+
 // --- Circuit ---
 let TRACK_HALF_W = 52;          // demi-largeur de la piste (remplacée par circuit.halfWidth si défini)
 const DS = 6;                   // distance entre deux points de la ligne centrale

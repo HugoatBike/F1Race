@@ -16,6 +16,15 @@
 .lbTable th { color: var(--muted); font-weight: 400; }
 .lbTable tr.me td { background: rgba(255, 255, 255, 0.1); font-weight: 700; }
 #chronoBoard { margin-top: 6px; }
+/* Classement sans aide (mis en avant) / avec aides (plus discret) */
+.lbHead { margin: 12px 0 4px; text-align: left; }
+.lbHead.pure { font-size: 15px; color: #ffd23f; }
+.lbHead.aided { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 16px; }
+.lbTable.assisted { font-size: 12px; opacity: 0.8; }
+.lbTable.assisted td:nth-child(3) { text-align: left; color: var(--muted); }
+.lbTable.assisted th:nth-child(3) { text-align: left; }
+#chronoBar b.pure { color: #ffd23f; }
+#chronoBar b.aided { color: var(--muted); }
 
 /* Fin de session */
 #results .help { color: var(--muted); font-size: 14px; margin: 6px 0 12px; min-height: 1.2em; }

@@ -50,6 +50,10 @@ function lbKeyOf(c, w) {
   c = String(c || ""); w = String(w || "");
   return /^[a-z0-9_-]{1,32}$/i.test(c) && ["day", "rain", "night"].includes(w) ? c.toLowerCase() + ":" + w : null;
 }
+// Aide au virage : 0 = sans aide (classement principal), 1 = partielle, 2 = complète (classement « avec aides » à part)
+function lbAssist(a) { a = Math.round(Number(a)); return a === 1 || a === 2 ? a : 0; }
+const LB_AIDE = ":aide";
+const lbBoards = (key) => ({ entries: (leaderboard[key] || []).slice(0, LB_MAX), assisted: (leaderboard[key + LB_AIDE] || []).slice(0, LB_MAX) });
 function cleanNameLb(n) { return String(n || "").replace(/[^\wÀ-ÿ \-]/g, "").trim().slice(0, 12) || "Joueur"; }
 
 function leaderboardApi(req, res) {
@@ -64,7 +68,7 @@ function leaderboardApi(req, res) {
     try { q = new URL(req.url, "http://x").searchParams; } catch (e) { return json(400, { error: "URL invalide" }); }
     const key = lbKeyOf(q.get("circuit"), q.get("weather"));
     if (!key) return json(400, { error: "Paramètres invalides" });
-    return json(200, { entries: (leaderboard[key] || []).slice(0, LB_MAX) });
+    return json(200, lbBoards(key));
   }
   if (req.method === "POST") {
     let body = "";
@@ -75,18 +79,21 @@ function leaderboardApi(req, res) {
       const key = lbKeyOf(m && m.circuit, m && m.weather);
       const time = Math.round(Number(m && m.time));
       if (!key || !(time >= LB_MIN_TIME && time <= LB_MAX_TIME)) return json(400, { error: "Temps invalide" });
-      if (!leaderboard[key] && Object.keys(leaderboard).length >= 200) return json(400, { error: "Trop de classements" });
+      const assist = lbAssist(m.assist);
+      const lkey = assist ? key + LB_AIDE : key;
+      if (!leaderboard[lkey] && Object.keys(leaderboard).length >= 400) return json(400, { error: "Trop de classements" });
       const name = cleanNameLb(m.name), low = name.toLowerCase();
-      const list = leaderboard[key] || (leaderboard[key] = []);
+      const list = leaderboard[lkey] || (leaderboard[lkey] = []);
       const mine = list.find((e) => e.name.toLowerCase() === low);
       let improved = true;
-      if (mine) { if (time < mine.time) { mine.time = time; mine.date = Date.now(); } else improved = false; }
-      else list.push({ name, time, date: Date.now() });
+      if (mine) {
+        if (time < mine.time) { mine.time = time; mine.date = Date.now(); if (assist) mine.assist = assist; } else improved = false;
+      } else list.push(assist ? { name, time, date: Date.now(), assist } : { name, time, date: Date.now() });
       list.sort((a, b) => a.time - b.time || a.date - b.date);
       if (list.length > LB_MAX) list.length = LB_MAX;
       const rank = list.findIndex((e) => e.name.toLowerCase() === low) + 1;   // 0 = hors du top 50
       saveLeaderboard();
-      json(200, { ok: true, improved, rank, entries: list });
+      json(200, { ok: true, improved, rank, assist, ...lbBoards(key) });
     });
     return;
   }

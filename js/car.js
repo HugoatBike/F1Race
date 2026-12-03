@@ -91,8 +91,13 @@ function updatePlayer(player, controls, padIndex) {
   }
 
   // ---------- Traction (propulsion) ----------
+  const A = player.human && !player.finished ? ASSISTS[assistLevel] : null;   // aide au virage (humains)
   const driving = wanted > 0 && vF >= 0;
   const cap = driving ? grip * 0.85 : grip * 1.1;
+  if (A) {   // antipatinage / ABS : la poussée reste un peu SOUS la limite (jamais de patinage ni de blocage)
+    if (driving) wanted = Math.min(wanted, cap * A.tc);
+    else if (wanted < 0 && vF > 0.05) wanted = Math.max(wanted, -cap * A.abs);
+  }
   const applied = Math.max(-cap, Math.min(cap, wanted));
   const wheelspin = driving ? Math.max(0, wanted / cap - 1) : 0;
   const lockup = !driving && wanted < 0 && vF > 0.05 ? Math.max(0, -wanted / cap - 1) : 0;
@@ -101,6 +106,22 @@ function updatePlayer(player, controls, padIndex) {
   const used = Math.min(grip, Math.abs(applied));
   let budget = Math.max(Math.sqrt(grip * grip - used * used), grip * 0.25);
   budget *= 1 - Math.min(0.4, (wheelspin + lockup) * 0.3);
+
+  if (A) {
+    // Limiteur de braquage : on ne tourne pas plus que ce que les pneus tiennent (avec une marge A.lat)
+    const lock = Math.atan(A.lat * WHEELBASE * budget / (vF * vF + 0.3));
+    if (Math.abs(player.steer) > lock) {
+      player.steer = Math.sign(player.steer) * lock;
+      yaw = (vF / WHEELBASE) * Math.tan(player.steer);
+    }
+    // Anti-glisse : au-delà de la dérive tolérée, la voiture est redressée mais perd de la vitesse
+    const limL = Math.tan(SLIP_PEAK * A.slide) * Math.max(Math.abs(vF), 0.8);
+    const excess = Math.abs(vL) - limL;
+    if (excess > 0) {
+      vL = Math.sign(vL) * limL;
+      vF -= Math.sign(vF) * Math.min(Math.abs(vF), excess * ASSIST_SCRUB);
+    }
+  }
 
   // ---------- Force latérale : courbe de pneu (pic puis glissement) ----------
   const slip = Math.atan2(vL, Math.max(Math.abs(vF), 0.8));
@@ -111,7 +132,7 @@ function updatePlayer(player, controls, padIndex) {
   const sliding = x > 1;
 
   // Survirage : l'arrière qui glisse fait tourner la voiture encore plus
-  if (sliding) yaw += -vL * (throttle ? 0.008 : 0.003);
+  if (sliding) yaw += -vL * (throttle ? 0.008 : 0.003) * (A ? A.over : 1);
 
   // ---------- Application ----------
   const aero = (1 - 0.4 * player.draft) * (player.drs ? DRS_DRAG : 1);   // aspiration + aileron ouvert

@@ -43,6 +43,8 @@
   <script src="js/circuits/portugal.js" defer></script>
   <script src="js/circuits/turkey-data.js" defer></script>
   <script src="js/circuits/turkey.js" defer></script>
+  <script src="js/circuits/baku-data.js" defer></script>
+  <script src="js/circuits/baku.js" defer></script>
   <script src="js/utils.js" defer></script>
   <script src="js/state.js" defer></script>
   <script src="js/engine-audio.js" defer></script>
@@ -161,7 +163,8 @@
           <details class="opts" id="chronoBox">
             <summary>⏱️ Classement chrono</summary>
             <p class="help">Un seul pilote, pneus identiques pour tous, tours illimités, départ lancé. Sortir de la piste
-              invalide le tour. Circuit et ambiance : ceux de la carte « Course ».</p>
+              invalide le tour. Circuit et ambiance : ceux de la carte « Course ». Les temps réalisés avec l'aide au
+              virage vont dans un classement à part : le classement principal est celui sans aide.</p>
             <div id="chronoBoard"></div>
           </details>
           <details class="opts" id="champBox">
@@ -200,6 +203,15 @@
               <input type="range" class="volSlider" id="volMenu" min="0" max="100" step="5" value="80" />
               <output class="volValue">80 %</output>
             </span>
+          </div>
+          <div class="field">
+            <label for="assistSelect">Aide au virage</label>
+            <select id="assistSelect">
+              <option value="0" selected>🏁 Sans aide</option>
+              <option value="1">🟡 Partielle</option>
+              <option value="2">🟢 Complète</option>
+            </select>
+            <small id="assistInfo" class="note"></small>
           </div>
           <details class="opts">
             <summary>Fonctionnalités (activer / désactiver)</summary>
