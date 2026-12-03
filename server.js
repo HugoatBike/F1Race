@@ -127,9 +127,10 @@ function broadcast(room, o, exceptId) {
   const s = JSON.stringify(o);
   for (const [id, c] of room.clients) if (id !== exceptId && c.readyState === 1) c.send(s);
 }
-const playersOf = (room) => [...room.clients].map(([id, c]) => ({ id, name: c.pname, grid: c.grid || 0 }));
+const playersOf = (room) => [...room.clients].map(([id, c]) => ({ id, name: c.pname, grid: c.grid || 0, assist: c.assist || 0 }));
 // place de départ voulue par un joueur : 1 à 101, ou 0 = aléatoire
 const cleanGrid = (g) => Math.min(101, Math.max(0, parseInt(g, 10) || 0));
+const cleanAssist = (a) => { a = parseInt(a, 10); return a === 1 || a === 2 ? a : 0; };   // aide au virage choisie par le joueur
 const sendPlayers = (room) => broadcast(room, { t: "players", players: playersOf(room), host: room.host });
 
 function cleanName(n) {
@@ -159,6 +160,8 @@ function cleanCfg(c) {
     laps: Math.min(99, Math.max(1, parseInt(c.laps, 10) || 3)),
     weather: ["day", "rain", "night"].includes(c.weather) ? c.weather : "day",
     opts,
+    // aide au virage imposée par l'hôte : -1 = chacun choisit, 0 = aucune aide pour personne, 1 / 2 = partielle / complète pour tous
+    assist: [0, 1, 2].includes(parseInt(c.assist, 10)) ? parseInt(c.assist, 10) : -1,
     bots: Math.min(100, Math.max(0, parseInt(c.bots, 10) || 0)),
     // niveau des bots : 50 à 150 (anciennes valeurs easy/normal/hard converties)
     diff: { easy: 70, normal: 100, hard: 125 }[c.diff] || Math.min(150, Math.max(50, parseInt(c.diff, 10) || 100))
@@ -233,14 +236,15 @@ function handle(ws, m) {
       ws.pid = r.nextId++;
       ws.pname = uniqueName(r, cleanName(m.name));
       ws.grid = cleanGrid(m.grid);
+      ws.assist = cleanAssist(m.assist);
       r.clients.set(ws.pid, ws);
       if (!r.host) r.host = ws.pid;
       send(ws, { t: "welcome", id: ws.pid, room: code, name: ws.pname });
       sendPlayers(r);
       break;
     }
-    case "pref":                       // chaque joueur choisit sa place de départ (dans le salon)
-      if (room && !room.started) { ws.grid = cleanGrid(m.grid); sendPlayers(room); }
+    case "pref":                       // chaque joueur choisit sa place de départ et son aide au virage (dans le salon)
+      if (room && !room.started) { ws.grid = cleanGrid(m.grid); if (m.assist !== undefined) ws.assist = cleanAssist(m.assist); sendPlayers(room); }
       break;
     case "cfg":
       if (room && room.host === ws.pid && !room.started) broadcast(room, { t: "cfg", cfg: cleanCfg(m.cfg) }, ws.pid);

@@ -65,13 +65,15 @@ const SLIDE_RATIO = 0.8;        // adhérence restante quand le pneu glisse fran
 //  abs   : anti-blocage (fraction du freinage max)
 //  slide : dérive max tolérée (x angle de dérive optimal) ; au-delà la voiture est redressée, au prix de la vitesse
 //  over  : part du survirage conservée quand l'arrière glisse
+//  esc   : contrôle de stabilité : coupe une partie des gaz quand la voiture est en appui dans un virage
+// Coût estimé sur un tour parfait (Red Bull Ring) : partielle ~ +2,4 %, complète ~ +4,8 % (≈ +1,5 s et +2,9 s sur 1:01)
 const ASSISTS = [
   null,                                                                       // 0 : sans aide
-  { lat: 0.96, tc: 0.94, abs: 0.94, slide: 1.6, over: 0.5 },                  // 1 : partielle
-  { lat: 0.90, tc: 0.86, abs: 0.88, slide: 1.1, over: 0 }                     // 2 : complète
+  { lat: 0.92, tc: 0.90, abs: 0.85, slide: 1.5, over: 0.5, esc: 0.25 },       // 1 : partielle
+  { lat: 0.85, tc: 0.80, abs: 0.75, slide: 1.1, over: 0, esc: 0.35 }          // 2 : complète
 ];
 const ASSIST_LABELS = ["Sans aide", "Aide partielle", "Aide complète"];
-const ASSIST_SCRUB = 0.6;       // vitesse perdue quand l'aide redresse une glisse (x vitesse latérale supprimée)
+const ASSIST_SCRUB = 1.0;       // vitesse perdue quand l'aide redresse une glisse (x vitesse latérale supprimée)
 
 // --- Circuit ---
 let TRACK_HALF_W = 52;          // demi-largeur de la piste (remplacée par circuit.halfWidth si défini)

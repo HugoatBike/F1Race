@@ -27,12 +27,14 @@ const circuitSelect = document.querySelector("#circuitSelect");
 const circuitInfo = document.querySelector("#circuitInfo");
 const assistSelect = document.querySelector("#assistSelect");   // aide au virage : 0 sans, 1 partielle, 2 complète
 
-// Niveau d'aide au virage choisi dans le menu (appliqué aux pilotes humains au lancement de la course)
+// Niveau d'aide au virage (appliqué aux pilotes humains au lancement de la course)
 let assistLevel = 0;
-function readAssist() {
+// ownAssist : TON choix dans le menu · readAssist : le niveau qui s'applique (en ligne, l'hôte peut l'imposer : online.js)
+function ownAssist() {
   const n = assistSelect ? parseInt(assistSelect.value, 10) : 0;
   return n === 1 || n === 2 ? n : 0;
 }
+function readAssist() { return ownAssist(); }
 
 // Fonctionnalités activables depuis le menu (cases à cocher "opt_xxx")
 const OPT = { sound: true, radio: true, fx: true, drs: true, tyres: true, penalties: true, collisions: true, minimap: true, board: true, gearbox: true, ghost: true, rumble: true };

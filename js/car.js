@@ -69,7 +69,8 @@ function updatePlayer(player, controls, padIndex) {
 
   const wet = weather === "rain" ? (here.zone <= 1 ? WET_GRIP : 0.85) : 1;
   const perf = (player.brain && player.brain.perf) || 1;           // bonus des bots de très haut niveau (1 = aucun)
-  const grip = (GRIP_BASE + DOWNFORCE * speed * speed) * surf.grip * wet * player.tyreGrip * perf;
+  const bank = track.bank ? track.bank[here.i >= 0 ? here.i : player.ti] : 1;   // virage relevé (ex. la Monumental du Madring)
+  const grip = (GRIP_BASE + DOWNFORCE * speed * speed) * surf.grip * wet * player.tyreGrip * perf * bank;
 
   // ---------- Direction : le braquage max dépend de l'adhérence disponible ----------
   const maxLock = Math.min(0.5, Math.atan(1.25 * WHEELBASE * grip / (speed * speed + 0.3)));
@@ -95,7 +96,12 @@ function updatePlayer(player, controls, padIndex) {
   const driving = wanted > 0 && vF >= 0;
   const cap = driving ? grip * 0.85 : grip * 1.1;
   if (A) {   // antipatinage / ABS : la poussée reste un peu SOUS la limite (jamais de patinage ni de blocage)
-    if (driving) wanted = Math.min(wanted, cap * A.tc);
+    if (driving) {
+      wanted = Math.min(wanted, cap * A.tc);
+      // contrôle de stabilité : en appui dans un virage, les gaz sont en partie coupés (sortie de virage plus lente)
+      const latUse = Math.min(1, Math.abs(vF * yaw) / grip);
+      wanted *= 1 - A.esc * Math.max(0, Math.min(1, (latUse - 0.4) / 0.6));
+    }
     else if (wanted < 0 && vF > 0.05) wanted = Math.max(wanted, -cap * A.abs);
   }
   const applied = Math.max(-cap, Math.min(cap, wanted));

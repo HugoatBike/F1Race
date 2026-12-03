@@ -45,6 +45,10 @@
   <script src="js/circuits/turkey.js" defer></script>
   <script src="js/circuits/baku-data.js" defer></script>
   <script src="js/circuits/baku.js" defer></script>
+  <script src="js/circuits/madrid-data.js" defer></script>
+  <script src="js/circuits/madrid.js" defer></script>
+  <script src="js/circuits/singapore-data.js" defer></script>
+  <script src="js/circuits/singapore.js" defer></script>
   <script src="js/utils.js" defer></script>
   <script src="js/state.js" defer></script>
   <script src="js/engine-audio.js" defer></script>
@@ -138,6 +142,16 @@
         <div id="lobby" class="card" hidden>
           <h2 id="lobbyTitle">Salon</h2>
           <ul id="lobbyList"></ul>
+          <div class="field" id="netAssistBox">
+            <label for="netAssist">Aide au virage <small>(choix de l'hôte)</small></label>
+            <select id="netAssist">
+              <option value="-1" selected>🎛️ Chacun choisit</option>
+              <option value="0">🏁 Aucune aide pour personne</option>
+              <option value="1">🟡 Aide partielle pour tous</option>
+              <option value="2">🟢 Aide complète pour tous</option>
+            </select>
+            <small id="netAssistInfo" class="note"></small>
+          </div>
           <p id="lobbyHint" class="help"></p>
           <button id="lobbyStart" hidden>🏁 Lancer la course</button>
           <details class="opts" id="netChampBox" hidden>

@@ -29,7 +29,7 @@
     name: $("#netName"), server: $("#netServer"), room: $("#netRoom"), msg: $("#netMsg"),
     create: $("#netCreate"), join: $("#netJoin"), box: $("#onlineBox"),
     lobby: $("#lobby"), title: $("#lobbyTitle"), list: $("#lobbyList"), hint: $("#lobbyHint"),
-    start: $("#lobbyStart"), leave: $("#lobbyLeave"),
+    start: $("#lobbyStart"), leave: $("#lobbyLeave"), assist: $("#netAssist"), assistInfo: $("#netAssistInfo"),
     champBox: $("#netChampBox"), champList: $("#netChampCircuits"), champStart: $("#netChampStart")
   };
   if (!el.lobby || !el.create) return;                  // index.html sans la section "en ligne"
@@ -84,7 +84,7 @@
     net.name = name;
     setNetButtons(false);
     netMsg("Connexion…");
-    ws.onopen = () => ws.send(JSON.stringify({ t: "join", room, name, create, grid: readGridPref() }));
+    ws.onopen = () => ws.send(JSON.stringify({ t: "join", room, name, create, grid: readGridPref(), assist: ownAssist() }));
     ws.onmessage = onMessage;
     ws.onclose = () => {
       if (net.ws !== ws) return;                         // fermeture volontaire après une erreur
@@ -121,7 +121,8 @@
       dot.className = "dot";
       dot.style.background = NET_COLORS[i % NET_COLORS.length];
       const place = p.grid === undefined ? "" : p.grid ? " · P" + p.grid : " · 🎲";   // place de départ voulue
-      li.append(dot, document.createTextNode((p.id === net.hostId ? "👑 " : "") + p.name + (p.id === net.id ? " (toi)" : "") + place));
+      const aid = assistPolicy() < 0 && p.assist !== undefined ? ASSIST_TAG[p.assist] || "" : "";   // aide de chacun (si libre)
+      li.append(dot, document.createTextNode((p.id === net.hostId ? "👑 " : "") + p.name + (p.id === net.id ? " (toi)" : "") + place + aid));
       el.list.appendChild(li);
     });
     // seul l'hôte choisit les réglages de la course (y compris les bots)
@@ -135,6 +136,27 @@
     if (!net.host && net.missingCircuit) hint = missingMsg(net.missingCircuit);
     el.hint.textContent = hint;
     renderChampPicker();
+    syncAssistUI();
+  }
+
+  /* ---------- Aide au virage : l'hôte décide (chacun choisit / personne / tout le monde) ---------- */
+  const ASSIST_TAG = [" · 🏁 sans aide", " · 🟡 aide partielle", " · 🟢 aide complète"];
+  // -1 = chacun choisit ; 0, 1, 2 = niveau imposé à tous
+  function assistPolicy() {
+    if (!net.active) return -1;
+    if (net.host) return el.assist ? parseInt(el.assist.value, 10) : -1;
+    return net.cfg && net.cfg.assist !== undefined ? net.cfg.assist : -1;      // (ancien hôte : chacun choisit)
+  }
+  readAssist = function () { const f = assistPolicy(); return f >= 0 ? f : ownAssist(); };
+  function syncAssistUI() {
+    const f = assistPolicy();
+    if (el.assist) el.assist.disabled = !net.host;
+    if (assistSelect) assistSelect.disabled = net.active && f >= 0;            // niveau imposé : ton réglage est ignoré
+    if (el.assistInfo) el.assistInfo.textContent = !net.active ? ""
+      : f < 0 ? "Chaque joueur utilise son propre réglage (carte « Réglages »)."
+        : f === 0 ? "Imposé par l'hôte : personne n'a d'aide."
+          : "Imposé par l'hôte : " + ASSIST_LABELS[f].toLowerCase() + " pour tout le monde.";
+    if (typeof updateAssistInfo === "function") updateAssistInfo();
   }
 
   /* ---------- Réglages de l'hôte, partagés avec les autres joueurs ---------- */
@@ -144,7 +166,7 @@
     for (const k of NET_SHARED) opts[k] = !!OPT[k];
     return {
       circuit: selectedCircuitId(), laps: readLaps(), weather: weatherSelect.value, opts,
-      bots: readBots(), diff: readDiff()
+      bots: readBots(), diff: readDiff(), assist: assistPolicy()
     };
   }
   function applyCfg(cfg) {
@@ -159,6 +181,7 @@
     if (cfg.bots !== undefined) botSelect.value = String(cfg.bots);
     if (cfg.diff !== undefined) { diffSelect.value = botLevelOf(cfg.diff); updateDiffInfo(); }
     for (const k of NET_SHARED) { const c = $("#opt_" + k); if (c && cfg.opts) c.checked = !!cfg.opts[k]; }
+    if (el.assist) el.assist.value = String(cfg.assist !== undefined ? cfg.assist : -1);
     syncOptionUI();
     updateCircuitInfo();
     updateRecordInfo();
@@ -631,8 +654,10 @@
   });
 
   // Place de départ : réglage personnel (pas imposé par l'hôte), envoyé au serveur dès qu'il change
-  const sendGrid = () => { if (net.active && !net.racing) send({ t: "pref", grid: readGridPref() }); };
+  const sendGrid = () => { if (net.active && !net.racing) send({ t: "pref", grid: readGridPref(), assist: ownAssist() }); };
   for (const c of [gridSelect, gridRandom]) if (c) { c.addEventListener("change", sendGrid); c.addEventListener("input", sendGrid); }
+  if (assistSelect) assistSelect.addEventListener("change", sendGrid);          // ton aide au virage (affichée dans le salon)
+  if (el.assist) el.assist.addEventListener("change", () => { sendCfg(); renderLobby(); });   // l'hôte change la règle des aides
 
   // L'hôte renvoie ses réglages dès qu'il les change
   for (const c of [circuitSelect, lapSelect, weatherSelect, botSelect, diffSelect, ...NET_SHARED.map((k) => $("#opt_" + k))]) {

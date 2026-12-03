@@ -306,8 +306,8 @@ function updateAssistInfo() {
   if (!el) return;
   el.textContent = [
     "Aucune aide : à toi de doser gaz, frein et volant. C'est le plus rapide si tu conduis bien.",
-    "Aide partielle : limite le patinage, le blocage des roues et les grosses glisses. Un peu plus lent que sans aide.",
-    "Aide complète : la voiture ne glisse presque plus. Idéal pour débuter, mais plus lent qu'un bon pilote sans aide."
+    "Aide partielle : limite le patinage, le blocage des roues et les grosses glisses. Environ 1,5 s plus lent par minute de tour qu'un tour parfait sans aide.",
+    "Aide complète : la voiture ne glisse presque plus. Idéal pour s'amuser ou débuter, mais environ 3 s plus lent par minute de tour."
   ][readAssist()];
 }
 
@@ -318,7 +318,7 @@ function syncOptionUI() {
 }
 
 function saveSettings() {
-  storeSet(SETTINGS_KEY, { circuit: circuitSelect.value, laps: readLaps(), weather: weatherSelect.value, bots: readBots(), diff: readDiff(), grid: readGridPref(), tyre: tyreSelect ? tyreSelect.value : "1", assist: readAssist(), opts: (readOptions(), { ...OPT }) });
+  storeSet(SETTINGS_KEY, { circuit: circuitSelect.value, laps: readLaps(), weather: weatherSelect.value, bots: readBots(), diff: readDiff(), grid: readGridPref(), tyre: tyreSelect ? tyreSelect.value : "1", assist: ownAssist(), opts: (readOptions(), { ...OPT }) });
 }
 
 // Recommencer la course (mêmes réglages) : on recharge la page et on relance automatiquement
@@ -344,7 +344,7 @@ function restartRace() {
   if (assistSelect) assistSelect.addEventListener("change", () => {
     updateAssistInfo();
     const st = storeGet(SETTINGS_KEY, {}) || {};                 // mémorisé tout de suite (le mode chrono ne sauvegarde pas les réglages)
-    st.assist = readAssist();
+    st.assist = ownAssist();
     storeSet(SETTINGS_KEY, st);
   });
   if (gridRandom) gridRandom.addEventListener("change", syncGridUI);

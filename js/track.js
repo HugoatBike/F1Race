@@ -21,6 +21,7 @@ function buildTrack() {
   const corners = [];
   const marks = [];
   const drsRaw = [];
+  const segRange = {};                               // nom du segment -> [premier point, dernier point]
   for (const seg of circuit.segments) {
     const a = px.length - 1;
     if (seg[0] === "S") {
@@ -49,6 +50,7 @@ function buildTrack() {
       if (circuit.drsStraights.includes(seg[1])) drsRaw.push([a + 6, px.length - 1 - 6]);   // zone DRS sur un grand arc
       corners.push({ name: seg[1], i: Math.round((a + px.length - 1) / 2), turn: Math.sign(th), r: R });
     }
+    segRange[seg[1]] = [a, px.length - 1];
   }
 
   // zones DRS consécutives (droite + arc proches) fusionnées en une seule
@@ -128,6 +130,21 @@ function buildTrack() {
   track = { N, x: X, y: Y, tx, ty, nx, ny, s, k, cf, e1, e2, e3, grid, length, W, H, corners, marks, gates: [], drsZones: OPT.drs ? drsRaw.map(([a, b]) => [a, Math.min(b, N - 1)]) : [], lights: [] };
   for (let i = 0; i < N; i += 60) track.lights.push({ x: X[i], y: Y[i] });
 
+  // Virages relevés (circuit.banking : [{ from, to, grip }] = noms de segments) : supplément d'adhérence
+  // latérale, monté et descendu progressivement aux extrémités ; 1 partout ailleurs
+  const bank = new Float32Array(N).fill(1);
+  for (const b of circuit.banking || []) {
+    const r0 = segRange[b.from], r1 = segRange[b.to];
+    if (!r0 || !r1) continue;
+    const i0 = r0[0], i1 = r1[1], ramp = 15;
+    for (let i = i0 - ramp; i <= i1 + ramp; i++) {
+      const f = i < i0 ? (i - (i0 - ramp)) / ramp : i > i1 ? ((i1 + ramp) - i) / ramp : 1;
+      const m = ((i % N) + N) % N;
+      bank[m] = Math.max(bank[m], 1 + (b.grip - 1) * Math.max(0, Math.min(1, f)));
+    }
+  }
+  track.bank = bank;
+
   // Voie des stands (côté intérieur de la ligne droite des stands) et emplacements
   const sRel = new Float64Array(N);
   const pitIdx = new Uint8Array(N);
@@ -183,8 +200,9 @@ function makeSpeedProfile(vTop, brakeK, accel, muK) {
   const prof = new Float64Array(N);
   const mu = 0.92 * muK * (weather === "rain" ? WET_GRIP : 1);
   for (let i = 0; i < N; i++) {
-    const denom = Math.abs(track.k[i]) - mu * DOWNFORCE;
-    const v = denom <= 1e-6 ? vTop : Math.sqrt(mu * GRIP_BASE / denom);
+    const mb = mu * (track.bank ? track.bank[i] : 1);     // virage relevé : plus d'adhérence
+    const denom = Math.abs(track.k[i]) - mb * DOWNFORCE;
+    const v = denom <= 1e-6 ? vTop : Math.sqrt(mb * GRIP_BASE / denom);
     prof[i] = Math.min(vTop, Math.max(0.7, v));
   }
   for (let pass = 0; pass < 2; pass++) {
