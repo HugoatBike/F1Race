@@ -132,7 +132,7 @@ function prepareTrackPaths() {
   P.stands = [];
   const L = track.length;
   const idxS = (sv) => { let i = 0; while (i < N - 1 && track.s[i] < (sv + L) % L) i++; return i; };
-  for (const [sv, n] of circuit.stands.straights) P.stands.push(standPaths(idxS(sv), idxS(sv) + n, -1, 14, 38, rnd));
+  for (const [sv, n] of circuit.stands.straights) P.stands.push(standPaths(idxS(sv), idxS(sv) + n, -PIT_SIDE, 14, 38, rnd));
   for (const nm of circuit.stands.corners) {
     const c = track.corners.find((q) => q.name === nm);
     if (c) P.stands.push(standPaths(c.i - 25, c.i + 25, -c.turn, 56, 78, rnd));
@@ -141,7 +141,7 @@ function prepareTrackPaths() {
   P.pits = new Path2D();
   const i0 = idxS(circuit.pit.building), i1 = i0 + 190;
   for (let m = i0; m <= i1; m++) {
-    const i = (m + N) % N, o = track.e3[i] + 40;
+    const i = (m + N) % N, o = (track.e3[i] + 40) * PIT_SIDE;
     const X = track.x[i] + track.nx[i] * o, Y = track.y[i] + track.ny[i] * o;
     if (m === i0) P.pits.moveTo(X, Y); else P.pits.lineTo(X, Y);
   }
@@ -150,7 +150,7 @@ function prepareTrackPaths() {
     let o = track.e3[i] + 100;
     if (!circuit.pit.fit) return o;
     for (let t = track.e3[i] + 46; t < o; t += 4) {
-      const l = locate(track.x[i] + track.nx[i] * t, track.y[i] + track.ny[i] * t);
+      const l = locate(track.x[i] + track.nx[i] * t * PIT_SIDE, track.y[i] + track.ny[i] * t * PIT_SIDE);
       if (l.i >= 0) {
         const di = Math.abs(l.i - i), cyc = Math.min(di, N - di);
         if (cyc > 70 && l.dist < TRACK_HALF_W + 10) return t - 4;
@@ -165,7 +165,7 @@ function prepareTrackPaths() {
     for (let k = 0; k < outer.length; k++) outer[k] = Math.min(cp[k], cp[Math.max(0, k - 3)], cp[Math.min(cp.length - 1, k + 3)]);
   }
   for (let m = i1; m >= i0; m--) {
-    const i = (m + N) % N, o = Math.max(track.e3[i] + 48, outer[m - i0]);
+    const i = (m + N) % N, o = Math.max(track.e3[i] + 48, outer[m - i0]) * PIT_SIDE;
     P.pits.lineTo(track.x[i] + track.nx[i] * o, track.y[i] + track.ny[i] * o);
   }
   P.pits.closePath();
@@ -195,16 +195,16 @@ function prepareTrackPaths() {
   for (let i = 0; i < N; i++) if (track.pitIdx[i]) laneIdx.push(i);
   laneIdx.sort((a, b) => track.sRel[a] - track.sRel[b]);     // dans l'ordre de la course (l'indice 0 est au milieu)
   laneIdx.forEach((i, n) => {
-    const X = track.x[i] + track.nx[i] * TRACK_HALF_W, Y = track.y[i] + track.ny[i] * TRACK_HALF_W;
+    const X = track.x[i] + track.nx[i] * TRACK_HALF_W * PIT_SIDE, Y = track.y[i] + track.ny[i] * TRACK_HALF_W * PIT_SIDE;
     if (n === 0) P.pitLane.moveTo(X, Y); else P.pitLane.lineTo(X, Y);
   });
   for (let n = laneIdx.length - 1; n >= 0; n--) {
-    const i = laneIdx[n], o = TRACK_HALF_W + PIT_W;
+    const i = laneIdx[n], o = (TRACK_HALF_W + PIT_W) * PIT_SIDE;
     P.pitLane.lineTo(track.x[i] + track.nx[i] * o, track.y[i] + track.ny[i] * o);
   }
   P.pitLane.closePath();
   laneIdx.forEach((i, n) => {
-    const o = TRACK_HALF_W + PIT_W;
+    const o = (TRACK_HALF_W + PIT_W) * PIT_SIDE;
     const X = track.x[i] + track.nx[i] * o, Y = track.y[i] + track.ny[i] * o;
     if (n === 0) P.pitOuter.moveTo(X, Y); else P.pitOuter.lineTo(X, Y);
   });
@@ -240,7 +240,7 @@ function drawTrackLayers(g) {
       g.restore();
     });
     {
-      const i = P.pitEntry, o = TRACK_HALF_W + 17;
+      const i = P.pitEntry, o = (TRACK_HALF_W + 17) * PIT_SIDE;
       g.save();
       g.translate(track.x[i] + track.nx[i] * o, track.y[i] + track.ny[i] * o);
       g.rotate(Math.atan2(track.ty[i], track.tx[i]));

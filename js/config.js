@@ -37,6 +37,7 @@ const PIT_TIME = 2600;          // durée d'un arrêt (ms)
 // Repères de la voie des stands : valeurs par défaut, remplacées par applyCircuit() selon le circuit choisi
 let PIT_S0 = -620;              // début de la voie des stands (px avant la ligne d'arrivée)
 let PIT_S1 = 700;               // fin de la voie des stands (px après la ligne)
+let PIT_SIDE = 1;              // côté de la voie des stands : 1 = à droite (sens de la course), -1 = à gauche
 let PIT_BAY0 = -300;            // position du premier emplacement
 let PIT_BAY_GAP = 36;           // espace entre deux emplacements
 const PEN_WARN_COOLDOWN = 4000; // délai minimum entre deux avertissements de limites de piste

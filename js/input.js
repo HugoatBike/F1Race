@@ -426,7 +426,7 @@ function pollPadTyres() {
    2 = proche : comme la poursuite, plus zoomée */
 const CAM_MODES = [
   { name: "Vue carte", rot: false },
-  { name: "Caméra poursuite", rot: true, zoom: 1.0, y: 0.7 },
+  { name: "Caméra poursuite", rot: true, zoom: 0.9, y: 0.7 },
   { name: "Caméra proche", rot: true, zoom: 1.3, y: 0.72 }
 ];
 const camMode = [0, 1].map((i) => { const m = storeGet("f1race.cam" + i, 0); return m >= 0 && m < CAM_MODES.length ? m : 0; });

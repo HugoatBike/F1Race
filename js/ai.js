@@ -187,7 +187,7 @@ function botControls(bot) {
   let vPit = Infinity;
   if (br.mode !== "race") {
     const bay = track.bays[bot.bay];
-    off = off + (TRACK_HALF_W + 20 - off) * clamp((rs - (PIT_S0 - 260)) / 200, 0, 1);   // on glisse progressivement vers la voie
+    off = off + ((TRACK_HALF_W + 20) * PIT_SIDE - off) * clamp((rs - (PIT_S0 - 260)) / 200, 0, 1);   // on glisse progressivement vers la voie
     if (br.mode === "out" && rs > PIT_S1 - 140) off = 0;                       // on se réinsère en bout de voie
     vPit = Math.sqrt(PIT_LIMIT * PIT_LIMIT + 2 * 0.03 * Math.max(0, PIT_S0 + 20 - rs));
     if (rs > PIT_S0) vPit = Math.min(vPit, PIT_LIMIT * 0.92);

@@ -11,6 +11,7 @@ function applyCircuit(c) {
   patterns = null;                                   // textures recréées avec les couleurs du circuit
   TRACK_HALF_W = c.halfWidth || 52;
   PIT_S0 = c.pit.s0; PIT_S1 = c.pit.s1; PIT_BAY0 = c.pit.bay0; PIT_BAY_GAP = c.pit.bayGap;
+  PIT_SIDE = c.pit.side === -1 ? -1 : 1;
 }
 
 function buildTrack() {
@@ -143,7 +144,7 @@ function buildTrack() {
     for (let m = 0; m < N; m++) { const d = Math.abs(sRel[m] - sb); if (d < bd) { bd = d; ib = m; } }
     track.bays.push({
       i: ib, sRel: sb,
-      x: X[ib] + nx[ib] * (TRACK_HALF_W + 20), y: Y[ib] + ny[ib] * (TRACK_HALF_W + 20),
+      x: X[ib] + nx[ib] * (TRACK_HALF_W + 20) * PIT_SIDE, y: Y[ib] + ny[ib] * (TRACK_HALF_W + 20) * PIT_SIDE,
       angle: Math.atan2(ty[ib], tx[ib])
     });
   }
@@ -240,7 +241,7 @@ function locate(x, y, hint) {
   LOC.dist = dist;
   LOC.d = (x - track.x[best]) * track.nx[best] + (y - track.y[best]) * track.ny[best];
   LOC.zone = dist <= TRACK_HALF_W ? 0 : dist <= track.e1[best] ? 1 : dist <= track.e2[best] ? 2 : dist <= track.e3[best] - 5 ? 3 : 4;
-  if (OPT.tyres && track.pitIdx[best] && LOC.d > 0 && dist > TRACK_HALF_W && dist <= TRACK_HALF_W + PIT_W) { LOC.zone = 0; LOC.pit = true; }   // voie des stands = asphalte
+  if (OPT.tyres && track.pitIdx[best] && LOC.d * PIT_SIDE > 0 && dist > TRACK_HALF_W && dist <= TRACK_HALF_W + PIT_W) { LOC.zone = 0; LOC.pit = true; }   // voie des stands = asphalte
   return LOC;
 }
 

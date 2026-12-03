@@ -207,8 +207,8 @@ const DecorKit = (function () {
         if (track.cf[i] > 0.02) continue;
         const r = track.sRel[i];
         for (const sg of [1, -1]) {
-          if (sg < 0 && r > -520 && r < 520) continue;
-          if (sg > 0 && r > -700 && r < 760) continue;
+          if (sg !== PIT_SIDE && r > -520 && r < 520) continue;                                            // côté tribunes
+          if (sg === PIT_SIDE && r > Math.min(-700, PIT_S0 - 80) && r < Math.max(760, PIT_S1 + 60)) continue;   // côté stands
           const o = E3[i] + 9, L = 34;
           const pts = k.tRect(i, sg, 0, o, L, 4);
           k.poly("board" + ((i / step | 0) % nCol), pts);
