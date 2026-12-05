@@ -99,15 +99,17 @@ function botLevelOf(v) {
 }
 // pace : vitesse visée (x profil physique de la piste ; 1 = ce que permet la part d'adhérence exploitée)
 // mistake : risque d'erreur par virage · spread : écart de niveau entre le meilleur et le moins bon bot
-// perf : bonus d'adhérence et de moteur des bots -> 0 : les bots ont EXACTEMENT la même voiture que le joueur
-const PERF_MAX = 0;
-// attack (0 à 1, au-dessus de 100) : les bots exploitent de plus en plus l'adhérence (virage 90 % -> 98 %,
-// freinage 84 % -> 97 %, voir botRacePlan) et ont de meilleurs réflexes au départ
+// perf : bonus d'adhérence et de moteur des bots au-dessus de 100 (+PERF_MAX à 150 ; 0 = EXACTEMENT la même
+// voiture que le joueur). Les bots gardent une marge sous la limite pour ne pas glisser : ce bonus la compense.
+// Réglage : 0,10 -> niveau 150 ≈ 1:02.4 au Red Bull Ring et ≈ 1:14.4 à Monza (tour seul, sans DRS ni aspiration)
+const PERF_MAX = 0.10;
+// attack (0 à 1, au-dessus de 100) : les bots exploitent un peu plus l'adhérence (virage 90 % -> 93 %,
+// freinage 88 % -> 93 %, voir botRacePlan), ont plus de bonus (perf) et de meilleurs réflexes au départ
 function difficultyFor(v) {
   const t = (botLevelOf(v) - 100) / 50;            // -1 (50) … 0 (100) … +1 (150)
   return t <= 0
     ? { pace: 1 + 0.10 * t, mistake: 0.07 - 0.05 * t, spread: 0.75 - 0.10 * t, attack: 0 }
-    : { pace: 1, mistake: 0.07 * (1 - t), spread: 0.75 - 0.65 * t, attack: t, perf: 1 + PERF_MAX * t * t };
+    : { pace: 1, mistake: 0.07 * (1 - t), spread: 0.75 - 0.65 * t, attack: t, perf: 1 + PERF_MAX * t };
 }
 // Texte affiché sous la jauge
 function botLevelLabel(v) {

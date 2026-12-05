@@ -137,6 +137,7 @@ function drawEmissive(alpha, x0, y0, x1, y1) {
       }
     }
   }
+  if (circuit.drawEmissive) circuit.drawEmissive(ctx, x0, y0, x1, y1);   // lumières propres au circuit (ex. la Sphere à Las Vegas)
   ctx.globalCompositeOperation = "source-over";
 }
 

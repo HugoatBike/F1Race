@@ -15,6 +15,46 @@ function applyCircuit(c) {
   PIT_SIDE = c.pit.side === -1 ? -1 : 1;
 }
 
+// Dégagements réduits là où deux portions de piste se frôlent (circuit.squeeze, ex. Zandvoort : le Hugenholtz
+// passe à ~40 m de la grille de départ) : chaque portion garde sa moitié de l'espace, la voie des stands reste libre
+function squeezeRunoff(N, X, Y, nx, ny, s, length, e1, e2, e3) {
+  const G = new Map(), GC = 128;
+  for (let i = 0; i < N; i++) { const gk = Math.floor(X[i] / GC) * 4096 + Math.floor(Y[i] / GC); let a = G.get(gk); if (!a) G.set(gk, (a = [])); a.push(i); }
+  const pitAt = (i) => { const r = s[i] > length * 0.5 ? s[i] - length : s[i]; return r >= PIT_S0 && r <= PIT_S1; };
+  const laneW = TRACK_HALF_W + PIT_W + 6;
+  const cap = Float64Array.from(e3);                 // par défaut : dégagement normal
+  for (let i = 0; i < N; i++) {
+    const gx = Math.floor(X[i] / GC), gy = Math.floor(Y[i] / GC);
+    let bd = Infinity, bj = -1;
+    for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
+      const arr = G.get((gx + a) * 4096 + gy + b); if (!arr) continue;
+      for (const j of arr) {
+        const di = Math.abs(i - j); if (Math.min(di, N - di) < 120) continue;          // même portion de piste
+        const d = Math.hypot(X[j] - X[i], Y[j] - Y[i]); if (d < bd) { bd = d; bj = j; }
+      }
+    }
+    if (bj < 0 || bd > e3[i] + e3[bj] + PIT_W + 40) continue;
+    const sideI = Math.sign((X[bj] - X[i]) * nx[i] + (Y[bj] - Y[i]) * ny[i]) || 1;     // côté où se trouve l'autre portion
+    const sideJ = Math.sign((X[i] - X[bj]) * nx[bj] + (Y[i] - Y[bj]) * ny[bj]) || 1;
+    const laneI = pitAt(i) && sideI === PIT_SIDE, laneJ = pitAt(bj) && sideJ === PIT_SIDE;
+    let c;
+    if (laneI) c = Math.max(laneW, bd / 2);                       // ma voie des stands est de ce côté : je la garde
+    else if (laneJ) c = bd - Math.max(laneW, bd / 2) - 14;        // la voie des stands d'en face : je lui laisse la place
+    else c = bd / 2 - 6;
+    cap[i] = Math.min(e3[i], Math.max(TRACK_HALF_W + 6, c));
+  }
+  // minimum glissant puis moyenne : transitions douces, jamais au-dessus de la limite du point
+  const mn = new Float64Array(N), av = new Float64Array(N);
+  for (let i = 0; i < N; i++) { let m = Infinity; for (let t = -12; t <= 12; t++) m = Math.min(m, cap[(i + t + N) % N]); mn[i] = m; }
+  for (let i = 0; i < N; i++) { let sum = 0; for (let t = -6; t <= 6; t++) sum += mn[(i + t + N) % N]; av[i] = sum / 13; }
+  for (let i = 0; i < N; i++) {
+    if (av[i] >= e3[i]) continue;
+    e3[i] = av[i];
+    e2[i] = Math.min(e2[i], e3[i] - 4);
+    e1[i] = Math.min(e1[i], e2[i]);
+  }
+}
+
 function buildTrack() {
   // 1) On "roule" le tracé : lignes droites et arcs de cercle
   let x = 0, y = 0, h = (circuit.heading || 0) * Math.PI / 180;   // cap initial (0 par défaut)
@@ -118,6 +158,7 @@ function buildTrack() {
     e2[i] = e1[i] + 32 * cf[i] * ro;
     e3[i] = e2[i] + (52 - 14 * cf[i]) * ro;
   }
+  if (circuit.squeeze) squeezeRunoff(N, X, Y, nx, ny, s, length, e1, e2, e3);
 
   // 7) Grille de recherche rapide
   const grid = new Map();
@@ -184,18 +225,24 @@ let speedProfile = null;
 const profileCache = new Map();
 // Plan de course d'un bot : sa trajectoire (décalage latéral en chaque point) et sa vitesse conseillée.
 // mix : part de la trajectoire idéale suivie (1 = corde parfaite, 0 = milieu de la piste).
-// La trajectoire est choisie entre « la plus courte » et « la moins courbée » : celle qui donne le meilleur
-// temps au tour avec la physique de la voiture (voir physProfile).
+// La trajectoire est choisie entre la trajectoire optimisée enregistrée (tools/optimize-lines.js) et les mélanges
+// « la plus courte » / « la moins courbée » : celle qui donne le meilleur temps au tour avec la physique de la
+// voiture (voir physProfile).
 // Niveau (attack 0 -> 1) : part de l'adhérence exploitée en virage (muL) et au freinage (muB).
+// latK / circ : en freinant dans un virage, le plan compte 30 % d'appui en plus (corrections de volant) et
+// n'utilise que 92 % du cercle d'adhérence, comme le pilotage (ai.js) : sinon le bot arrive trop vite et glisse.
 function botRacePlan(diff, mix) {
   const a = diff.attack || 0;
   const m = mix === undefined ? 0 : Math.round(mix * 20) / 20;
-  const key = a.toFixed(3) + "|" + m;
+  const perf = diff.perf || 1;
+  const key = a.toFixed(3) + "|" + m + "|" + perf.toFixed(3);
   if (!profileCache.has(key)) {
-    const P = { muL: 0.90 + 0.08 * a, muB: 0.86 + 0.12 * a };
+    const P = { muL: 0.90 + 0.03 * a, muB: 0.88 + 0.05 * a, perf, latK: 1.3, circ: 0.92 };
     let best = null;
-    for (const w of track.lineShort && m > 0 ? [0, 0.25, 0.5, 0.75, 1] : [0]) {
-      const line = m > 0 ? racingLineBlend(w) : null;
+    // candidates : la trajectoire optimisée (tools/optimize-lines.js) et les mélanges calculés ici
+    const cands = m > 0 ? [0, 0.25, 0.5, 0.75, 1].map((w) => [w, racingLineBlend(w)]) : [[0, null]];
+    if (m > 0 && track.lineOpt) cands.push(["opt", track.lineOpt]);
+    for (const [w, line] of cands) {
       const g = racingLineGeom(line, m), pp = physProfile(g, P);
       if (!best || pp.time < best.time) best = { time: pp.time, w, line, g, prof: pp.env, fwd: pp.fwd };
     }
@@ -254,20 +301,22 @@ function physProfile(g, P) {
   const N = track.N, K = g.k, sf = g.surf, ds = (i) => (g.ds ? g.ds[i] : DS);
   const wet = weather === "rain" ? WET_GRIP : 1, air = AIR_DENSITY;
   const vTop = topSpeedOf(), vMax = topSpeedOf(DRS_DRAG * 0.6);   // en ligne droite : aucune limite (DRS, aspiration)
-  const gripAt = (v, i) => (GRIP_BASE + DOWNFORCE * air * v * v) * track.bank[i] * (sf ? sf[i] : 1) * wet;
+  const pf = P.perf || 1;                                   // bonus d'adhérence / moteur des bots de haut niveau
+  const gripAt = (v, i) => (GRIP_BASE + DOWNFORCE * air * v * v) * track.bank[i] * (sf ? sf[i] : 1) * wet * pf;
   const env = new Float64Array(N);
   for (let i = 0; i < N; i++) {
-    const m = P.muL * track.bank[i] * (sf ? sf[i] : 1) * wet;
+    const m = P.muL * track.bank[i] * (sf ? sf[i] : 1) * wet * pf;
     const d = Math.abs(K[i]) - m * DOWNFORCE * air;
     env[i] = d <= 1e-9 ? vMax : Math.min(vMax, Math.sqrt(m * GRIP_BASE / d));
   }
   for (let pass = 0; pass < 3; pass++) {                    // freinages (en remontant la piste)
     for (let i = N - 1; i >= 0; i--) {
       const j = (i + 1) % N, v = env[j], gr = gripAt(v, i) * P.muB;
-      const aL = Math.min(gr, v * v * Math.abs(K[i]));
+      const aL = Math.min(gr, v * v * Math.abs(K[i]) * (P.latK || 1));
       // comme la physique (car.js) : jusqu'à 1,1 x l'adhérence en ligne droite / léger appui (il reste 25 % en latéral),
       // sinon on partage le cercle d'adhérence (freinage dégressif en entrée de virage)
-      const brk = Math.min(BRAKE * P.muB, aL <= 0.25 * gr ? 1.1 * gr : Math.sqrt(Math.max(0, gr * gr - aL * aL)));
+      const cb = P.circ || 1;                                // part du cercle d'adhérence utilisée en freinant en appui
+      const brk = Math.min(BRAKE * P.muB, aL <= 0.25 * gr ? 1.1 * gr : Math.sqrt(Math.max(0, (cb * gr) ** 2 - aL * aL)));
       const dec = brk + DRAG * air * v * v + ROLL;
       env[i] = Math.min(env[i], Math.sqrt(v * v + 2 * dec * ds(i)));
     }
@@ -279,7 +328,7 @@ function physProfile(g, P) {
       const im = (i - 1 + N) % N, gr = gripAt(v, im);
       if (v > vTop) v = vTop;                                // estimation du temps : sans DRS ni aspiration
       const aL = Math.min(gr, v * v * Math.abs(K[im]));
-      const acc = Math.min(ENGINE * Math.max(0, 1 - v / TOP_SPEED), 0.85 * gr, Math.sqrt(Math.max(0, gr * gr - aL * aL))) - DRAG * air * v * v - ROLL;
+      const acc = Math.min(ENGINE * pf * Math.max(0, 1 - v / TOP_SPEED), 0.85 * gr, Math.sqrt(Math.max(0, gr * gr - aL * aL))) - DRAG * air * v * v - ROLL;
       v = Math.min(env[i], Math.sqrt(Math.max(0.01, v * v + 2 * acc * ds(im))));
       fwd[i] = v;
     }
@@ -331,6 +380,49 @@ function buildRacingLine() {
   track.lineBlends = new Map();
   track.lineGeom = new Map();
   track.line = racingLineBlend(1);
+  // trajectoire optimisée enregistrée (js/circuits/racing-lines.js), si elle correspond bien à ce circuit
+  const RL = typeof RACING_LINES !== "undefined" && circuit && RACING_LINES[circuit.id];
+  track.lineOpt = RL && RL.n === N && RL.hw === TRACK_HALF_W && Math.abs(RL.len - track.length) < 2 ? decodeRacingLine(RL.d, N, LIM) : null;
+}
+
+// Trajectoire enregistrée : décalage échantillonné tous les ~3 points (pas de 0,05 px, entiers 16 bits en base64),
+// relu par interpolation cubique (la trajectoire est lisse)
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+function encodeRacingLine(o) {
+  const N = o.length, M = Math.round(N / 3);
+  let bits = "", out = "";
+  const bytes = [];
+  for (let k = 0; k < M; k++) {
+    const u = k * N / M, a = Math.floor(u), f = u - a;
+    const val = o[a % N] * (1 - f) + o[(a + 1) % N] * f;
+    const q = Math.max(-32768, Math.min(32767, Math.round(val / 0.05))) & 0xffff;
+    bytes.push(q & 255, q >> 8);
+  }
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i] << 16) | ((bytes[i + 1] || 0) << 8) | (bytes[i + 2] || 0);
+    const len = Math.min(3, bytes.length - i);
+    for (let j = 0; j <= len; j++) out += B64[(n >> (18 - 6 * j)) & 63];
+  }
+  return out;
+}
+function decodeRacingLine(str, N, LIM) {
+  const bytes = [];
+  for (let i = 0; i < str.length; i += 4) {
+    const c = str.slice(i, i + 4);
+    let n = 0;
+    for (let j = 0; j < 4; j++) n = (n << 6) | (j < c.length ? B64.indexOf(c[j]) : 0);
+    for (let j = 0; j < c.length - 1; j++) bytes.push((n >> (16 - 8 * j)) & 255);
+  }
+  const M = bytes.length >> 1, S = new Float64Array(M);
+  for (let k = 0; k < M; k++) { const q = bytes[2 * k] | (bytes[2 * k + 1] << 8); S[k] = (q > 32767 ? q - 65536 : q) * 0.05; }
+  const o = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    const u = i * M / N, k = Math.floor(u), t = u - k;
+    const p0 = S[(k - 1 + M) % M], p1 = S[k % M], p2 = S[(k + 1) % M], p3 = S[(k + 2) % M];
+    const v = p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+    o[i] = LIM ? Math.max(-LIM[i], Math.min(LIM[i], v)) : v;
+  }
+  return o;
 }
 // Mélange : 0 = la plus courte, 1 = la moins courbée
 function racingLineBlend(w) {
