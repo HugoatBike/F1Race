@@ -558,7 +558,7 @@
     el.champBox.hidden = !net.host;
     if (!net.host) return;
     el.champList.textContent = "";
-    for (const c of Object.values(CIRCUITS)) {
+    for (const c of circuitList()) {
       const b = document.createElement("button");
       b.type = "button";
       const n = net.champPick.indexOf(c.id);

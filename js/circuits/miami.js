@@ -261,13 +261,8 @@ CIRCUITS.miami = {
     // ---- 3) Avenues et autoroute (au niveau du sol) ----
     for (const a of C.osm.road) { const p = pts(a); k.line("road", p, W_ROAD / 2 + 4); k.line("roadMid", p, 4); strokes.push([path(p), W_ROAD + 30]); }
     for (const a of C.osm.motorway) { const p = pts(a); k.line("mway", p, W_MWAY / 2 + 4); k.line("mwayLine", p, 4); strokes.push([path(p), W_MWAY + 30]); }
-    // bretelles du Turnpike : ponts au-dessus de la piste (dessinés par-dessus)
-    for (const a of C.osm.link) {
-      const p = pts(a);
-      k.line("linkSh", k.shift(p, 12, 16), W_LINK / 2 + 20);
-      k.line("linkEdge", p, W_LINK / 2 + 6); k.line("link", p, W_LINK / 2 + 4); k.line("linkMid", p, 4);
-      strokes.push([path(p), W_LINK + 30]);
-    }
+    // bretelles du Turnpike : ponts au-dessus de la piste, dessinés au-dessus des voitures (C.drawOverlay plus bas)
+    for (const a of C.osm.link) strokes.push([path(pts(a)), W_LINK + 30]);
 
     // ---- 4) Hard Rock Stadium : toit-canopée blanc, gradins, terrain ----
     for (const a of C.osm.stadium) {
@@ -411,11 +406,37 @@ CIRCUITS.miami = {
     { n: "palmSh", fill: "rgba(0,0,0,0.25)" },
     { n: "frond", stroke: "#3c8a3a", w: 3.2 },
     { n: "palmC", fill: "#6b4f2a" },
-    ...["#e8457c", "#f2f2f2", "#1d9aa5", "#1f3f8f"].map((c, q) => ({ n: "board" + q, fill: c })),
-    // bretelles du Turnpike : ponts au-dessus de la piste
-    { n: "linkSh", stroke: "rgba(0,0,0,0.28)", w: W_LINK + 4, after: true },
-    { n: "linkEdge", stroke: "#c7cbd1", w: W_LINK + 6, after: true },
-    { n: "link", stroke: "#56595f", w: W_LINK, after: true },
-    { n: "linkMid", stroke: "rgba(255,255,255,0.6)", w: 1.2, dash: [12, 10], after: true }
+    ...["#e8457c", "#f2f2f2", "#1d9aa5", "#1f3f8f"].map((c, q) => ({ n: "board" + q, fill: c }))
   ]);
+
+  // bretelles du Turnpike : ponts au-dessus de la piste, les voitures passent dessous
+  let cache = null;
+  C.isUnder = () => true;
+  function build() {
+    const out = { track, links: [] };
+    for (const a of C.osm.link) {
+      const p = [];
+      for (let q = 0; q + 1 < a.length; q += 2) p.push([track.x[0] + a[q] * PX_PER_M, track.y[0] + a[q + 1] * PX_PER_M]);
+      if (p.length < 2) continue;
+      const path = new Path2D(); p.forEach(([x, y], q) => (q ? path.lineTo(x, y) : path.moveTo(x, y)));
+      const xs = p.map((v) => v[0]), ys = p.map((v) => v[1]), m = W_LINK + 60;
+      out.links.push({ path, box: [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m] });
+    }
+    return out;
+  }
+  C.drawOverlay = function (g, vx0, vy0, vx1, vy1) {
+    if (!track || !C.osm) return;
+    if (!cache || cache.track !== track) cache = build();
+    const vis = cache.links.filter((d) => !(d.box[2] < vx0 || d.box[0] > vx1 || d.box[3] < vy0 || d.box[1] > vy1));
+    if (!vis.length) return;
+    g.save();
+    g.lineJoin = "round"; g.lineCap = "round";
+    for (const d of vis) { g.save(); g.translate(12, 16); g.strokeStyle = "rgba(0,0,0,0.3)"; g.lineWidth = W_LINK + 10; g.stroke(d.path); g.restore(); }
+    g.lineCap = "butt";
+    for (const d of vis) { g.strokeStyle = "#c7cbd1"; g.lineWidth = W_LINK + 6; g.stroke(d.path); }
+    for (const d of vis) { g.strokeStyle = "#56595f"; g.lineWidth = W_LINK; g.stroke(d.path); }
+    g.setLineDash([12, 10]); g.strokeStyle = "rgba(255,255,255,0.6)"; g.lineWidth = 1.2;
+    for (const d of vis) g.stroke(d.path);
+    g.restore();
+  };
 })();

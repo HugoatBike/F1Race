@@ -33,7 +33,7 @@
   const list = $("#champCircuits"), startBtn = $("#champStart"), msg = $("#champMsg"), resume = $("#champResume");
   function renderPicker() {
     list.textContent = "";
-    for (const c of Object.values(CIRCUITS)) {
+    for (const c of circuitList()) {
       const b = document.createElement("button");
       b.type = "button";
       const n = picked.indexOf(c.id);

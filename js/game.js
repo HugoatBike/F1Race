@@ -241,7 +241,7 @@ const WEATHER_LABEL = { day: "jour", rain: "pluie", night: "nuit" };
 // Liste des circuits du menu (remplie à partir de CIRCUITS) et ligne d'infos
 function populateCircuits() {
   if (!circuitSelect) return;
-  for (const c of Object.values(CIRCUITS)) circuitSelect.add(new Option(c.name, c.id));
+  for (const c of circuitList()) circuitSelect.add(new Option(c.name, c.id));
   circuitSelect.value = DEFAULT_CIRCUIT;
 }
 // Identifiant du circuit réellement utilisé (le menu peut être vide si le circuit mémorisé n'existe plus)

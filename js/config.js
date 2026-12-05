@@ -141,6 +141,16 @@ const DEFAULT_THEME = {
 // --- Circuits : chaque fichier de js/circuits/ s'enregistre ici (CIRCUITS.<id> = {...}) ---
 const CIRCUITS = {};
 const DEFAULT_CIRCUIT = "silverstone";
+// Ordre des menus : le calendrier F1 2027, puis les circuits hors calendrier
+const SEASON_ORDER = [
+  "bahrain", "jeddah", "australia", "japan", "shanghai", "miami", "canada", "monaco", "portugal", "silverstone",
+  "redbull", "spa", "hungary", "monza", "madrid", "baku", "turkey", "singapore", "austin", "mexico", "brazil",
+  "lasvegas", "qatar", "abudhabi"
+];
+function circuitList() {
+  const rank = (c) => { const i = SEASON_ORDER.indexOf(c.id); return i < 0 ? SEASON_ORDER.length : i; };
+  return Object.values(CIRCUITS).sort((a, b) => rank(a) - rank(b));   // tri stable : hors calendrier dans l'ordre de chargement
+}
 
 // --- Stockage local ---
 const SETTINGS_KEY = "f1race.settings", RECORDS_KEY = "f1race.records", AUTO_KEY = "f1race.auto";
