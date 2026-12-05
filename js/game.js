@@ -6,7 +6,7 @@
    ========================================================= */
 
 /* ---------- Lecture des champs numériques du menu (valeur vide ou invalide corrigée) ---------- */
-function readBots() { return Math.max(0, Math.min(100, parseInt(botSelect.value, 10) || 0)); }   // 0 à 100 bots
+function readBots() { return Math.max(0, Math.min(50, parseInt(botSelect.value, 10) || 0)); }    // 0 à 50 bots
 function readDiff() { return botLevelOf(diffSelect.value); }                                       // 50 à 150
 // Valeur + texte d'explication sous la jauge (couleur : vert -> rouge)
 function updateDiffInfo() {
@@ -134,7 +134,7 @@ async function startGame(count) {
 // Préférence du joueur : numéro de place (1 = pole) ou 0 = aléatoire
 function readGridPref() {
   if (gridRandom && gridRandom.checked) return 0;
-  return Math.max(1, Math.min(101, parseInt(gridSelect && gridSelect.value, 10) || HUMAN_GRID_POS + 1));
+  return Math.max(1, Math.min(51, parseInt(gridSelect && gridSelect.value, 10) || HUMAN_GRID_POS + 1));
 }
 function syncGridUI() { if (gridSelect && gridRandom) gridSelect.disabled = gridRandom.checked; }
 
@@ -241,7 +241,11 @@ const WEATHER_LABEL = { day: "jour", rain: "pluie", night: "nuit" };
 // Liste des circuits du menu (remplie à partir de CIRCUITS) et ligne d'infos
 function populateCircuits() {
   if (!circuitSelect) return;
-  for (const c of circuitList()) circuitSelect.add(new Option(c.name, c.id));
+  let grp = null;
+  for (const c of circuitList()) {                               // groupes : Grands Prix de la saison, puis les autres
+    if (!grp || grp.label !== circuitGroup(c)) { grp = document.createElement("optgroup"); grp.label = circuitGroup(c); circuitSelect.appendChild(grp); }
+    grp.appendChild(new Option(c.name, c.id));
+  }
   circuitSelect.value = DEFAULT_CIRCUIT;
 }
 // Identifiant du circuit réellement utilisé (le menu peut être vide si le circuit mémorisé n'existe plus)
@@ -290,7 +294,7 @@ function loadSettings() {
   let migrated = false;
   for (const w of ["day", "rain", "night"]) {
     if (records[w] === undefined) continue;
-    const k = recordKey(w, DEFAULT_CIRCUIT);
+    const k = recordKey(w, "silverstone");
     if (!records[k] || records[w] < records[k]) records[k] = records[w];
     delete records[w];
     migrated = true;

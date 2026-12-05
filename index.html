@@ -41,6 +41,8 @@
   <script src="js/circuits/monza.js" defer></script>
   <script src="js/circuits/shanghai.js" defer></script>
   <script src="js/circuits/miami.js" defer></script>
+  <script src="js/circuits/imola-data.js" defer></script>
+  <script src="js/circuits/imola.js" defer></script>
   <script src="js/circuits/portugal-data.js" defer></script>
   <script src="js/circuits/portugal.js" defer></script>
   <script src="js/circuits/turkey-data.js" defer></script>
@@ -138,19 +140,19 @@
           <div class="fieldPair">
             <div class="field">
               <label for="botSelect">Nombre de bots</label>
-              <input type="number" id="botSelect" min="0" max="100" step="1" value="10" inputmode="numeric" />
+              <input type="number" id="botSelect" min="0" max="50" step="1" value="10" inputmode="numeric" />
             </div>
             <div class="field gridPicker">
               <label for="gridSelect">Place sur la grille</label>
               <span class="gridCtrl">
-                <input type="number" id="gridSelect" min="1" max="101" step="1" value="7" inputmode="numeric" />
+                <input type="number" id="gridSelect" min="1" max="51" step="1" value="5" inputmode="numeric" />
                 <label class="gridRand" title="Place de départ aléatoire"><input type="checkbox" id="gridRandom" /> 🎲 Aléatoire</label>
               </span>
             </div>
           </div>
           <div class="field levelPicker">
             <label for="diffSelect">Niveau des bots <output id="diffValue">100</output></label>
-            <input type="range" id="diffSelect" min="50" max="50" step="5" value="10" />
+            <input type="range" id="diffSelect" min="50" max="150" step="5" value="100" />
             <small id="diffInfo">Normal : bon rythme, quelques erreurs</small>
           </div>
         </section>

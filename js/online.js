@@ -558,7 +558,9 @@
     el.champBox.hidden = !net.host;
     if (!net.host) return;
     el.champList.textContent = "";
+    let grp = null, col = null;                                   // un bloc de 3 colonnes par groupe
     for (const c of circuitList()) {
+      if (circuitGroup(c) !== grp) { grp = circuitGroup(c); const h = document.createElement("div"); h.className = "champSep"; h.textContent = grp; el.champList.appendChild(h); col = document.createElement("div"); col.className = "champCols"; el.champList.appendChild(col); }
       const b = document.createElement("button");
       b.type = "button";
       const n = net.champPick.indexOf(c.id);
@@ -571,7 +573,8 @@
         if (k >= 0) net.champPick.splice(k, 1); else net.champPick.push(c.id);   // chaque circuit une seule fois
         renderChampPicker();
       });
-      el.champList.appendChild(b);
+      col.appendChild(b);
+      col.style.gridTemplateRows = `repeat(${Math.ceil(col.children.length / 3)}, auto)`;   // remplissage colonne par colonne
     }
     const n = net.champPick.length;
     el.champStart.disabled = !n;

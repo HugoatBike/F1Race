@@ -88,7 +88,7 @@ const WORLD_MARGIN = 420;
 // --- Pilotes IA ---
 const BOT_NAMES = ["Verstappen", "Leclerc", "Hamilton", "Norris", "Piastri", "Russell", "Antonelli", "Alonso", "Stroll", "Gasly", "Colapinto", "Sainz", "Albon", "Hulkenberg", "Bortoleto", "Ocon", "Bearman", "Hadjar", "Lawson", "Perez"];
 const BOT_COLORS = ["#200be4", "#d61010", "#d61010", "#e68a22", "#15d6dd", "#15d6dd", "#0e8855", "#116bbe", "#dfdfdf", "#5b7e16", "#504b4d", "#b08968"];
-const HUMAN_GRID_POS = 6;       // les humains partent en milieu de grille (pour avoir des dépassements à faire)
+const HUMAN_GRID_POS = 4;       // les humains partent en milieu de grille (pour avoir des dépassements à faire)
 // Niveau des bots : jauge de 50 à 150 (100 = normal). Anciennes valeurs (easy/normal/hard) converties.
 const BOT_LEVEL_MIN = 50, BOT_LEVEL_MAX = 150, BOT_LEVEL_DEFAULT = 100;
 const OLD_LEVELS = { easy: 70, normal: 100, hard: 125 };
@@ -140,7 +140,7 @@ const DEFAULT_THEME = {
 
 // --- Circuits : chaque fichier de js/circuits/ s'enregistre ici (CIRCUITS.<id> = {...}) ---
 const CIRCUITS = {};
-const DEFAULT_CIRCUIT = "silverstone";
+const DEFAULT_CIRCUIT = "bahrain";       // 1er Grand Prix de la saison
 // Ordre des menus : le calendrier F1 2027, puis les circuits hors calendrier
 const SEASON_ORDER = [
   "bahrain", "jeddah", "australia", "japan", "shanghai", "miami", "canada", "monaco", "portugal", "silverstone",
@@ -150,6 +150,10 @@ const SEASON_ORDER = [
 function circuitList() {
   const rank = (c) => { const i = SEASON_ORDER.indexOf(c.id); return i < 0 ? SEASON_ORDER.length : i; };
   return Object.values(CIRCUITS).sort((a, b) => rank(a) - rank(b));   // tri stable : hors calendrier dans l'ordre de chargement
+}
+// Titre du groupe d'un circuit dans les menus (séparation saison / autres)
+function circuitGroup(c) {
+  return SEASON_ORDER.includes(c.id) ? "🏁 Grands Prix de la saison 2027" : "🛣️ Autres circuits";
 }
 
 // --- Stockage local ---

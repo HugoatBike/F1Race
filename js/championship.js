@@ -33,7 +33,9 @@
   const list = $("#champCircuits"), startBtn = $("#champStart"), msg = $("#champMsg"), resume = $("#champResume");
   function renderPicker() {
     list.textContent = "";
+    let grp = null, col = null;                                   // un bloc de 3 colonnes par groupe
     for (const c of circuitList()) {
+      if (circuitGroup(c) !== grp) { grp = circuitGroup(c); const h = document.createElement("div"); h.className = "champSep"; h.textContent = grp; list.appendChild(h); col = document.createElement("div"); col.className = "champCols"; list.appendChild(col); }
       const b = document.createElement("button");
       b.type = "button";
       const n = picked.indexOf(c.id);
@@ -46,7 +48,8 @@
         if (k >= 0) picked.splice(k, 1); else picked.push(c.id);     // chaque circuit une seule fois
         renderPicker();
       });
-      list.appendChild(b);
+      col.appendChild(b);
+      col.style.gridTemplateRows = `repeat(${Math.ceil(col.children.length / 3)}, auto)`;   // remplissage colonne par colonne
     }
     startBtn.textContent = picked.length ? `🏁 Lancer le championnat (${picked.length} course${picked.length > 1 ? "s" : ""})` : "Choisis au moins 1 circuit";
     startBtn.disabled = !picked.length;

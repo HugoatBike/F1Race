@@ -128,8 +128,8 @@ function broadcast(room, o, exceptId) {
   for (const [id, c] of room.clients) if (id !== exceptId && c.readyState === 1) c.send(s);
 }
 const playersOf = (room) => [...room.clients].map(([id, c]) => ({ id, name: c.pname, grid: c.grid || 0, assist: c.assist || 0 }));
-// place de départ voulue par un joueur : 1 à 101, ou 0 = aléatoire
-const cleanGrid = (g) => Math.min(101, Math.max(0, parseInt(g, 10) || 0));
+// place de départ voulue par un joueur : 1 à 51, ou 0 = aléatoire
+const cleanGrid = (g) => Math.min(51, Math.max(0, parseInt(g, 10) || 0));
 const cleanAssist = (a) => { a = parseInt(a, 10); return a === 1 || a === 2 ? a : 0; };   // aide au virage choisie par le joueur
 const sendPlayers = (room) => broadcast(room, { t: "players", players: playersOf(room), host: room.host });
 
@@ -163,7 +163,7 @@ function cleanCfg(c) {
     opts,
     // aide au virage imposée par l'hôte : -1 = chacun choisit, 0 = aucune aide pour personne, 1 / 2 = partielle / complète pour tous
     assist: [0, 1, 2].includes(parseInt(c.assist, 10)) ? parseInt(c.assist, 10) : -1,
-    bots: Math.min(100, Math.max(0, parseInt(c.bots, 10) || 0)),
+    bots: Math.min(50, Math.max(0, parseInt(c.bots, 10) || 0)),
     // niveau des bots : 50 à 150 (anciennes valeurs easy/normal/hard converties)
     diff: { easy: 70, normal: 100, hard: 125 }[c.diff] || Math.min(150, Math.max(50, parseInt(c.diff, 10) || 100))
   };
