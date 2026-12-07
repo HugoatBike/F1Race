@@ -217,6 +217,8 @@ function buildTrack() {
   track.gates = [idxAt(sf[0]), idxAt(sf[1]), 0].map((i) => ({
     x: X[i], y: Y[i], tx: tx[i], ty: ty[i], nx: nx[i], ny: ny[i], hw: e3[i], i
   }));
+  // la ligne d'arrivée doit couper toute la voie des stands (circuits urbains : dégagement plus étroit que la voie)
+  track.gates[2].hwPit = Math.max(e3[0], TRACK_HALF_W + PIT_W + 12);
 
   buildSpeedProfile();
   return track;

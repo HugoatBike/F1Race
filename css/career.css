@@ -67,3 +67,70 @@
 #careerCol .tableWrap { max-height: 320px; margin-bottom: 0; }
 .cNum { color: var(--muted); }
 #results .cSub { margin: 10px 0 4px; font-size: 14px; color: var(--muted); text-align: left; }
+
+/* ---------- Emplacements de sauvegarde ---------- */
+.cSlots { padding: 8px; }
+.cSlotRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+#menu .cSlot {
+  margin: 0; padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; text-align: center;
+  background: #262a31; border: 2px solid transparent; color: var(--text);
+}
+#menu .cSlot:hover { background: #30343c; }
+#menu .cSlot[aria-pressed="true"] { border-color: #d62828; background: #2e2326; }
+.cSlot b { font-size: 12.5px; }
+.cSlot small { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cSlot.empty small { font-style: italic; }
+
+/* ---------- Graphique : performance des voitures ---------- */
+.cTabs { display: flex; gap: 4px; padding: 3px; margin-bottom: 8px; background: #262a31; border-radius: 8px; }
+#menu .cTabs button { flex: 1; margin: 0; padding: 6px 4px; font-size: 12.5px; background: transparent; color: var(--muted); }
+#menu .cTabs button:hover { background: #30343c; color: var(--text); }
+#menu .cTabs button[aria-selected="true"] { background: #3d424c; color: var(--text); font-weight: 700; }
+.cPlot { position: relative; }
+.cPlot svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cPlot svg:focus-visible { outline: 2px solid var(--done); outline-offset: 2px; border-radius: 4px; }
+.cGrid { stroke: rgba(255, 255, 255, 0.07); stroke-width: 1; }
+.cAxis { fill: var(--muted); font-size: 11px; font-family: inherit; }
+.cLine { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; transition: opacity 0.15s; }
+.cLine.mine { stroke-width: 3.6; }
+.cLine.dim { opacity: 0.15; }
+.cBase { stroke: rgba(255, 255, 255, 0.35); stroke-width: 1; }
+.cTick { stroke: rgba(255, 255, 255, 0.35); stroke-width: 1; }
+.cAxis.now { fill: var(--text); font-weight: 700; }
+.cFuture { fill: rgba(255, 255, 255, 0.025); }
+#careerWide { margin-top: 14px; }
+.cEnd { stroke: #1e2126; stroke-width: 2; }
+.cLabel { fill: var(--text); font-size: 12px; font-weight: 700; font-family: inherit; }
+.cCross { stroke: rgba(255, 255, 255, 0.35); stroke-width: 1; }
+.cHit { fill: transparent; cursor: crosshair; }
+.cTip {
+  position: absolute; top: 0; z-index: 2; min-width: 180px; padding: 8px 10px; pointer-events: none;
+  background: #121418; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+  font-size: 12px; line-height: 1.55;
+}
+.cTip p { margin: 0 0 4px; color: var(--muted); }
+.cTip p b { color: var(--text); }
+.cTip div { display: grid; grid-template-columns: 16px 10px 1fr auto; align-items: center; gap: 6px; color: var(--muted); }
+.cTip div.on { color: var(--text); font-weight: 700; }
+.cTip div span:first-child { text-align: right; }
+.cTip i { width: 10px; height: 10px; border-radius: 2px; }
+.cTip b { font-variant-numeric: tabular-nums; }
+.cLegend { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 4px; margin-top: 4px; }
+#menu .cLegend button {
+  display: inline-flex; align-items: center; gap: 6px; width: auto; margin: 0; padding: 4px 8px; font-size: 12.5px;
+  background: transparent; color: var(--text); border: 1px solid transparent; font-weight: 600;
+}
+#menu .cLegend button:hover { background: #262a31; }
+#menu .cLegend button.dim { color: var(--muted); opacity: 0.6; }
+#menu .cLegend button.mine { font-weight: 800; }
+.cLegend button i { width: 18px; height: 3px; border-radius: 2px; flex: none; }
+#menu .cLegend button.mine i { height: 4px; }
+#menu .cLegend button[aria-pressed="true"] { color: var(--text); border-color: rgba(255, 255, 255, 0.3); }
+.cDataTable { margin-top: 8px; }
+.cDataTable summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.cTableBox { margin-top: 6px; }
+
+/* ---------- Mise en page de l'onglet carrière : sauvegardes en haut, 2 colonnes équilibrées ---------- */
+#careerTop { margin-bottom: 14px; }
+#careerSide { display: flex; flex-direction: column; gap: 14px; }
+#careerSide:empty { display: none; }

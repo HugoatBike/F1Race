@@ -59,9 +59,15 @@ function offsetSpeedCap(bot, off) {
    ========================================================= */
 const WEAR_PER_PX = 6.5e-6;                 // usure par px parcouru pour un pneu d'usure 1 (mesurée en simulation)
 
+// Prudence des bots : ils prévoient 15 % d'usure de plus que mesuré et évitent de finir un relais au-delà de 85 %
+// (sur une course courte, un pneu ne dure que 2-3 tours : la moindre erreur d'estimation le menait à 100 %)
+const TYRE_SAFE_WEAR = 0.85, WEAR_SAFETY = 1.15;
+// Un arrêt coûte plus que son temps mesuré (trafic à la sortie, risque) : comme en F1, les bots n'en font
+// un de plus que s'il rapporte nettement (sinon : 2 arrêts en tendres dès 20 tours)
+const PIT_AVERSION = 2;
 function tyreLapFactor(comp, w) {           // temps au tour relatif (1 = médium neuf)
   const g = COMPOUNDS[comp].grip * (1 - 0.28 * Math.min(1, w) * Math.min(1, w));
-  return 1 + 0.6 * (1 / Math.sqrt(g) - 1) + (w > 0.92 ? 0.06 * (w - 0.92) / 0.08 : 0);   // au-delà : risque de crevaison / tête-à-queue
+  return 1 + 0.6 * (1 / Math.sqrt(g) - 1) + (w > TYRE_SAFE_WEAR ? 0.3 * ((Math.min(1, w) - TYRE_SAFE_WEAR) / (1 - TYRE_SAFE_WEAR)) ** 2 : 0);   // au-delà : risque de crevaison / tête-à-queue
 }
 
 function pitLossLaps() {                    // temps perdu par un arrêt, en fraction de tour
@@ -80,7 +86,7 @@ function bestTyrePlan(R, c0, w0, rate, bias, other) {
   const cum = (c, w, L) => { let s = 0; for (let l = 0; l < L; l++) s += tyreLapFactor(c, w + rate[c] * (l + 0.5)); return s + bias[c] * L; };
   // tables : coût d'un relais neuf de n tours, pour chaque pneu
   const fresh = comps.map((c) => { const a = [0]; for (let n = 1; n <= R; n++) a.push(a[n - 1] + tyreLapFactor(c, rate[c] * (n - 0.5)) + bias[c]); return a; });
-  const loss = pitLossLaps();
+  const loss = pitLossLaps() * PIT_AVERSION;
   let best = { cost: Infinity };
   for (const s0 of c0 >= 0 ? [c0] : comps) {
     const first = []; for (let n = 0; n <= R; n++) first.push(c0 >= 0 ? cum(s0, w0, n) : fresh[s0][n]);
@@ -130,7 +136,7 @@ function planTyres(bot, initial) {
   }
   const R = totalLaps - bot.lap;
   if (R <= 0) { br.pitEndLap = Infinity; return; }
-  const rate = [0, 1, 2].map((c) => br.wearBase * COMPOUNDS[c].wear);
+  const rate = [0, 1, 2].map((c) => br.wearBase * COMPOUNDS[c].wear * WEAR_SAFETY);
   if (!initial) br.used.add(bot.comp);
   const rule = pitMandatory();
   const other = !rule || br.used.size > 1 ? -2 : initial ? -1 : [...br.used][0];
@@ -140,6 +146,16 @@ function planTyres(bot, initial) {
   br.pitEndLap = next ? bot.lap + next.after : Infinity;     // rentrer aux stands à la fin de ce tour-là
   br.plan = plan.stops.map((s) => ({ lap: bot.lap + s.after, comp: s.comp }));
   bot.nextComp = next ? next.comp : bot.comp;
+}
+
+// Arrêt avancé par le garde-fou d'usure : le pneu le plus tendre qui tient les `laps` tours restants
+// (sans dépasser TYRE_SAFE_WEAR), en changeant de type si la règle de l'arrêt obligatoire l'exige
+function compToFinish(bot, laps) {
+  const br = bot.brain;
+  const mustChange = pitMandatory() && br.used && br.used.size < 2;
+  const okC = (c) => !(mustChange && br.used.has(c));
+  for (const c of [0, 1, 2]) if (okC(c) && br.wearBase * COMPOUNDS[c].wear * WEAR_SAFETY * laps <= TYRE_SAFE_WEAR) return c;
+  return okC(2) ? 2 : 1;
 }
 
 // Passage sur la ligne : on mesure l'usure du tour écoulé et on revoit la stratégie
@@ -181,8 +197,19 @@ function botControls(bot) {
   // Stratégie : si les pneus sont usés, on rentre aux stands au prochain passage
   if (br.mode === "race") {
     // la stratégie dit de s'arrêter à la fin de ce tour (ou pneus à l'agonie) -> on entre dans la voie des stands
-    const due = bot.lap + 1 >= br.pitEndLap || (bot.wear > 0.95 && bot.lap < totalLaps - 1);
-    if (OPT.tyres && !bot.finished && due && bot.pitStops < 4 && rs > PIT_S0 - 200 && rs < PIT_S0 - 110) br.mode = "in";
+    // garde-fou : usure réelle depuis le dernier arrêt -> pneus morts avant le prochain passage = on rentre maintenant
+    const ran = progress(bot) - (br.stint0 || 0);
+    const perLap = ran > track.length * 0.5 ? bot.wear / ran * track.length : 0;     // usure réelle par tour de ce relais
+    const worn = perLap > 0 && bot.wear + perLap > TYRE_SAFE_WEAR + 0.05 && bot.lap < totalLaps - 1;
+    const lastLap = bot.lap >= totalLaps - 1 && !(pitMandatory() && !bot.pitStops);   // pas d'arrêt dans le dernier tour (sauf obligatoire)
+    const due = !lastLap && (bot.lap + 1 >= br.pitEndLap || worn || (bot.wear > 0.95 && bot.lap < totalLaps - 1));
+    if (OPT.tyres && !bot.finished && due && bot.pitStops < 4 && rs > PIT_S0 - 200 && rs < PIT_S0 - 110) {
+      br.mode = "in";
+      if (worn && bot.lap + 1 < br.pitEndLap) {                               // arrêt avancé : pneu qui tient jusqu'au bout
+        br.wearBase = Math.max(br.wearBase, perLap / COMPOUNDS[bot.comp].wear);  // l'estimation était trop optimiste
+        bot.nextComp = compToFinish(bot, totalLaps - bot.lap - 1);
+      }
+    }
   } else if (br.mode === "in" && bot.pitDone) {
     br.mode = "out"; bot.pitDone = false;
   } else if (br.mode === "out" && rs > PIT_S1 - 80) {
@@ -289,7 +316,10 @@ function botControls(bot) {
     vPit = Math.sqrt(PIT_LIMIT * PIT_LIMIT + 2 * 0.03 * Math.max(0, PIT_S0 + 20 - rs));
     if (rs > PIT_S0) vPit = Math.min(vPit, PIT_LIMIT * 0.92);
     if (br.mode === "in" && bay) {
-      const ds = bay.sRel - rs;
+      let ds = bay.sRel - rs;
+      // près de l'emplacement : distance mesurée le long de l'emplacement lui-même (voie des stands dans une courbe,
+      // ex. Bakou : l'abscisse de la ligne centrale ne correspond plus, le bot s'arrêtait 15 px trop tôt et attendait)
+      if (Math.abs(ds) < 80) ds = -((bot.x - bay.x) * Math.cos(bay.angle) + (bot.y - bay.y) * Math.sin(bay.angle));
       if (ds > -3) vPit = Math.min(vPit, Math.sqrt(2 * 0.012 * Math.max(0, ds - 6)) + 0.03);
       if (ds < 10 && ds > -14 && v < 0.3 && bot.pitMode) return { ai: { throttle: 0, brake: 1, steer: 0 } };   // arrêt au stand
     }

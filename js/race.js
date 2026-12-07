@@ -100,7 +100,9 @@ function crossedGate(p, g) {
   if (!(s1 < 0 && s2 >= 0)) return false;
   const t = s1 / (s1 - s2);
   const cx = p.px + dx * t, cy = p.py + dy * t;
-  return Math.abs((cx - g.x) * g.nx + (cy - g.y) * g.ny) < g.hw;
+  const lat = (cx - g.x) * g.nx + (cy - g.y) * g.ny;
+  // ligne d'arrivée : du côté des stands, elle traverse aussi la voie (sinon le tour avec arrêt n'est pas compté)
+  return Math.abs(lat) < (g.hwPit && lat * PIT_SIDE > 0 ? g.hwPit : g.hw);
 }
 
 function setSector(prefix, index, time, player) {

@@ -283,6 +283,7 @@ function changeTyres(p) {
     Sound.pitTone();
   } else if (p.brain) {
     p.brain.lapWear0 = undefined;                    // tour avec arrêt : pas de mesure d'usure
+    p.brain.stint0 = progress(p);                    // début du relais (garde-fou d'usure, ai.js)
     planTyres(p, false);                             // nouveaux pneus : on revoit la suite de la stratégie
   }
   for (let k = 0; k < 10 && particles.length < 380; k++) {

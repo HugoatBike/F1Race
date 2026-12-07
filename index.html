@@ -108,6 +108,9 @@
       <button type="button" role="tab" data-tab="career" aria-selected="false">🏆 Carrière 2027</button>
     </nav>
 
+    <!-- Onglet Carrière : emplacements de sauvegarde (rempli par js/career.js) -->
+    <div class="careerOnly" id="careerTop"></div>
+
     <div class="menuCols">
       <!-- ===== Onglet Carrière : colonne gauche (remplie par js/career.js) ===== -->
       <div class="menuCol careerOnly" id="careerCol"></div>
@@ -179,6 +182,8 @@
 
       <!-- ===== Colonne droite : jouer, en ligne, réglages ===== -->
       <div class="menuCol">
+        <!-- Onglet Carrière : classements (rempli par js/career.js) -->
+        <div class="careerOnly" id="careerSide"></div>
         <div id="lobby" class="card quickOnly" hidden>
           <h2 id="lobbyTitle">Salon</h2>
           <ul id="lobbyList"></ul>
@@ -325,6 +330,8 @@
         </details>
       </div>
     </div>
+    <!-- Onglet Carrière : graphique en pleine largeur (rempli par js/career.js) -->
+    <div class="careerOnly" id="careerWide"></div>
   </div>
 
   <div id="game" hidden>
