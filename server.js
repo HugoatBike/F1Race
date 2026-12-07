@@ -33,17 +33,65 @@ const TYPES = {
 };
 const PUBLIC = new Set(["index.html", "css", "js", "img"]);   // rien d'autre n'est servi (ni server.js, ni node_modules)
 /* ---------- Classement chrono ---------- */
-const LB_FILE = path.join(ROOT, "leaderboard.json");
+// Le disque d'un hébergeur comme Render est effacé à chaque redémarrage/déploiement :
+// si UPSTASH_REDIS_REST_URL et UPSTASH_REDIS_REST_TOKEN sont définis, le classement est
+// stocké dans Upstash Redis (persistant). Sinon, fichier local (DATA_DIR ou dossier du jeu).
+const LB_FILE = path.join(process.env.DATA_DIR || ROOT, "leaderboard.json");
+const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || "").replace(/\/+$/, "");
+const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || "";
+const REDIS_KEY = process.env.LEADERBOARD_KEY || "f1race:leaderboard";
+const useRedis = !!(REDIS_URL && REDIS_TOKEN);
 const LB_MAX = 50;                               // entrées gardées par circuit/ambiance
 const LB_MIN_TIME = 15000, LB_MAX_TIME = 600000; // temps plausibles (ms)
 let leaderboard = {};
-try { leaderboard = JSON.parse(fs.readFileSync(LB_FILE, "utf8")); } catch (e) { leaderboard = {}; }
+
+async function redis(cmd) {
+  const r = await fetch(REDIS_URL, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + REDIS_TOKEN, "Content-Type": "application/json" },
+    body: JSON.stringify(cmd)
+  });
+  const o = await r.json();
+  if (!r.ok || o.error) throw new Error(o.error || "HTTP " + r.status);
+  return o.result;
+}
+
+function loadLocal() {
+  try { return JSON.parse(fs.readFileSync(LB_FILE, "utf8")) || {}; } catch (e) { return {}; }
+}
+
+const lbReady = (async () => {
+  if (!useRedis) { leaderboard = loadLocal(); return; }
+  for (let i = 0; i < 5; i++) {
+    try {
+      const raw = await redis(["GET", REDIS_KEY]);
+      // Première utilisation : on reprend le fichier local comme point de départ
+      leaderboard = raw ? JSON.parse(raw) : loadLocal();
+      if (!raw) await redis(["SET", REDIS_KEY, JSON.stringify(leaderboard)]);
+      console.log("Classement chargé depuis Upstash Redis (" + Object.keys(leaderboard).length + " classements)");
+      return;
+    } catch (e) {
+      console.error("Lecture Redis échouée (essai " + (i + 1) + ") :", e.message);
+      await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
+    }
+  }
+  // Ne jamais écraser Redis avec un classement vide si on n'a pas pu le lire
+  throw new Error("Classement Redis inaccessible");
+})();
+let lbOk = true;
+lbReady.catch((e) => { lbOk = false; console.error(e.message); });
+
 let lbTimer = null;
 function saveLeaderboard() {
   clearTimeout(lbTimer);
   lbTimer = setTimeout(() => {
+    const data = JSON.stringify(leaderboard);
+    if (useRedis) {
+      redis(["SET", REDIS_KEY, data]).catch((e) => console.error("Sauvegarde Redis échouée :", e.message));
+      return;
+    }
     const tmp = LB_FILE + ".tmp";
-    fs.writeFile(tmp, JSON.stringify(leaderboard), (err) => { if (!err) fs.rename(tmp, LB_FILE, () => {}); });
+    fs.writeFile(tmp, data, (err) => { if (!err) fs.rename(tmp, LB_FILE, () => {}); });
   }, 500);
 }
 function lbKeyOf(c, w) {
@@ -63,6 +111,12 @@ function leaderboardApi(req, res) {
     res.end(JSON.stringify(o));
   };
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
+  if (!lbOk) return json(503, { error: "Classement indisponible" });
+  // Attendre le chargement initial (Redis) avant de lire ou d'écrire
+  lbReady.then(() => leaderboardHandle(req, res, json), () => json(503, { error: "Classement indisponible" }));
+}
+
+function leaderboardHandle(req, res, json) {
   if (req.method === "GET") {
     let q;
     try { q = new URL(req.url, "http://x").searchParams; } catch (e) { return json(400, { error: "URL invalide" }); }
