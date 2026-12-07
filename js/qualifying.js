@@ -306,8 +306,8 @@
     computeStandings();
     lightsVisible = false; lightsOn = 0;
     render(1);
+    await startLights(Q.online);                           // feux de départ, comme avant la course
     toast("Qualifications : un tour lancé, franchis la ligne pour lancer le chrono", "good", 3500);
-    await sleep(1500);
 
     const done = new Promise((r) => { Q.resolve = r; });
     gameTime = 0; accumulator = 0; lastTs = 0; stepCount = 0;
@@ -328,6 +328,31 @@
     Object.assign(OPT, Q.savedOpt);
     Q.on = false;
     rebuildGrid(order);
+  }
+
+  // Feux de départ des qualifs : 5 feux rouges puis extinction (attente fixe en ligne pour rester synchronisé)
+  async function startLights(fixed) {
+    lightsVisible = true;
+    for (let n = 1; n <= 5; n++) {
+      lightsOn = n;
+      render(1);
+      Sound.light();
+      for (let k = 0; k < 16; k++) {
+        for (const c of cars) {
+          const rev = n >= 4 && k < 10 && (c.human || Math.random() < 0.02 || c.thr > 0.5);
+          c.thr = rev ? 1 : 0;
+          c.rpm += ((rev ? 0.8 + 0.1 * Math.sin(k + c.rank) : 0.3) - c.rpm) * 0.4;
+        }
+        Sound.update();
+        await sleep(50);
+      }
+    }
+    await sleep(fixed ? 900 : 500 + Math.random() * 900);
+    lightsOn = 0;
+    lightsVisible = false;
+    for (const c of cars) { c.thr = 0; c.rpm = 0.3; }
+    Sound.lightsOut();
+    render(1);
   }
 
   // En ligne : ordre et temps décidés par l'hôte (voitures parties : retirées ; inconnues : en fond de grille)
