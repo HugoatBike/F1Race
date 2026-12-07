@@ -134,3 +134,10 @@
 #careerTop { margin-bottom: 14px; }
 #careerSide { display: flex; flex-direction: column; gap: 14px; }
 #careerSide:empty { display: none; }
+/* Export / import d'une sauvegarde */
+.cSlotIO { display: flex; gap: 6px; margin-top: 6px; }
+#menu .cSlotIO button { flex: 1; margin: 0; padding: 7px 10px; font-size: 13px; background: #353a43; min-height: 34px; }
+#menu .cSlotIO button:hover:not(:disabled) { background: #444a55; }
+#menu .cSlotIO button:disabled { opacity: 0.45; cursor: not-allowed; }
+#menu .cSlots .cIOMsg { margin: 6px 2px 0; text-align: center; }
+#menu .cSlots .cIOMsg:empty { display: none; }

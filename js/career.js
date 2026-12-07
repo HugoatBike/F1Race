@@ -405,7 +405,14 @@
       cells.push(`<button type="button" class="cSlot${st && st.v ? "" : " empty"}" data-slot="${n}" aria-pressed="${n === slot}">
         <b>💾 ${L("Slot", "Emplacement")} ${n}</b><small>${who}</small><small>${what}</small></button>`);
     }
-    return `<section class="card cSlots"><div class="cSlotRow">${cells.join("")}</div></section>`;
+    const has = !!(load() || {}).v;
+    return `<section class="card cSlots"><div class="cSlotRow">${cells.join("")}</div>
+      <div class="cSlotIO">
+        <button type="button" id="cExport"${has ? "" : " disabled"} title="${L("Download this save as a file", "Télécharger cette sauvegarde dans un fichier")}">⬇️ ${L("Export", "Exporter")} (${L("slot", "emplacement")} ${slot})</button>
+        <button type="button" id="cImport" title="${L("Load a save file into this slot", "Charger un fichier de sauvegarde dans cet emplacement")}">⬆️ ${L("Import", "Importer")} (${L("slot", "emplacement")} ${slot})</button>
+        <input type="file" id="cImportFile" accept=".json,application/json" hidden />
+      </div>
+      <p class="help cIOMsg" id="cIOMsg" role="status" aria-live="polite"></p></section>`;
   }
   function bindSlots() {
     top.querySelectorAll(".cSlot").forEach((b) => b.addEventListener("click", () => {
@@ -413,6 +420,53 @@
       storeSet(SLOT_KEY, slot);
       render();
     }));
+    const msg = (t, bad) => { const m = $("#cIOMsg"); if (m) { m.textContent = t; m.style.color = bad ? "#ff6b6b" : ""; } };
+    // Export : fichier JSON avec la carrière de l'emplacement choisi
+    $("#cExport").addEventListener("click", () => {
+      const s = load();
+      if (!s || !s.v) return;
+      const d = drv(s, s.me) || {};
+      const file = { app: SAVE_APP, version: 1, exported: new Date().toISOString(), career: s };
+      const blob = new Blob([JSON.stringify(file)], { type: "application/json" });
+      const a = document.createElement("a");
+      const who = String(d.name || "career").normalize("NFD").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+      a.href = URL.createObjectURL(blob);
+      a.download = `divebomb-career-${who}-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      msg(L("✅ Save exported.", "✅ Sauvegarde exportée."));
+    });
+    // Import : remplace l'emplacement choisi (confirmation s'il contient déjà une carrière)
+    const input = $("#cImportFile");
+    $("#cImport").addEventListener("click", () => input.click());
+    input.addEventListener("change", async () => {
+      const f = input.files && input.files[0];
+      input.value = "";
+      if (!f) return;
+      let s;
+      try {
+        const j = JSON.parse(await f.text());
+        s = j && j.app === SAVE_APP ? j.career : j;              // fichier exporté (ou carrière brute)
+      } catch (e) { return msg(L("❌ This file isn't a valid save.", "❌ Ce fichier n'est pas une sauvegarde valide."), true); }
+      const err = checkSave(s);
+      if (err) return msg("❌ " + err, true);
+      const cur = load();
+      if (cur && cur.v && !confirm(L(`Replace the career in slot ${slot}? It will be lost (export it first if you want to keep it).`,
+        `Remplacer la carrière de l'emplacement ${slot} ? Elle sera perdue (exporte-la d'abord pour la garder).`))) return;
+      save(s);
+      render();
+      msg(L(`✅ Save imported into slot ${slot}.`, `✅ Sauvegarde importée dans l'emplacement ${slot}.`));
+    });
+  }
+  // Vérifie qu'un objet est bien une carrière utilisable ("" si tout va bien, sinon le problème)
+  const SAVE_APP = "divebomb-career";
+  function checkSave(s) {
+    const ok = s && typeof s === "object" && s.v && Array.isArray(s.races) && s.races.length && Array.isArray(s.drivers) &&
+      s.teams && typeof s.teams === "object" && s.points && s.cpoints && Array.isArray(s.history) && Number.isInteger(s.idx) && drv(s, s.me);
+    if (!ok) return L("This file isn't a valid career save.", "Ce fichier n'est pas une sauvegarde de carrière valide.");
+    const missing = s.races.filter((id) => !CIRCUITS[id]);
+    if (missing.length) return L(`Unknown circuit(s) in this save: ${missing.join(", ")} (update the game).`, `Circuit(s) inconnu(s) dans cette sauvegarde : ${missing.join(", ")} (mets le jeu à jour).`);
+    return "";
   }
 
   /* ---------------------------------------------------------
