@@ -122,6 +122,12 @@ async function startGame(count) {
   computeStandings();
 
   await countdown();
+  if (pitMandatory()) {                                // tour conseillé pour l'arrêt, selon le pneu de départ (usure ≈ 85 %)
+    const pitLap = (h) => Math.max(1, Math.min(totalLaps - 1, Math.round(0.85 * WEAR_RACE_SHARE * Math.max(TYRE_RULE_LAPS, totalLaps) / COMPOUNDS[h.comp].wear)));
+    const hs = humans.filter(Boolean);
+    const txt = hs.map((h) => `${hs.length > 1 ? h.name + " · " : ""}${COMPOUNDS[h.comp].name} : pit vers le tour ${pitLap(h)}`).join("  |  ");
+    setTimeout(() => toast(`Arrêt obligatoire · ${txt}`, "info", 4500), 2800);
+  }
 
   gameTime = 0;
   accumulator = 0;

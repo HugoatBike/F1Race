@@ -424,6 +424,8 @@
       car.img = q.img; car.sprite = q.sprite;
       car.name = q.name; car.color = q.color;
       if (q.skill !== undefined) car.skill = q.skill;
+      if (q.carPerf) car.carPerf = q.carPerf;               // carrière : voiture de l'équipe
+      if (q.careerId !== undefined) car.careerId = q.careerId;
       if (q.netId !== undefined) { car.netId = q.netId; car.remote = !!q.remote; car.isBot = q.isBot; }   // en ligne
       if (q.human) {
         car.human = true; car.bot = false;
@@ -432,7 +434,8 @@
         hs[oldHumans.indexOf(q)] = car;
       } else if (q.bot) {                                  // bot conduit par ce PC (solo, ou hôte en ligne)
         car.human = false; car.bot = true;
-        car.brain = makeBotBrain(q.brain ? q.brain.skill : (q.skill || 0.8), diff);
+        // même voiture qu'en qualifs (bonus du niveau, voiture de l'équipe en carrière)
+        car.brain = makeBotBrain(q.brain ? q.brain.skill : (q.skill || 0.8), q.brain ? { ...diff, perf: q.brain.perf } : diff);
         planTyres(car, true);
       } else {                                             // voiture distante (autre joueur, ou bot de l'hôte)
         car.human = false; car.bot = false;

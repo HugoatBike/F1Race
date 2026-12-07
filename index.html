@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/results.css" />
   <link rel="stylesheet" href="css/online.css" />
   <link rel="stylesheet" href="css/chrono.css" />
+  <link rel="stylesheet" href="css/career.css" />
 
 
   <!-- Scripts : l'ORDRE compte (tous partagent le même espace global) -->
@@ -90,6 +91,8 @@
   <script src="js/chrono.js" defer></script> <!-- après online.js -->
   <script src="js/championship.js" defer></script> <!-- après chrono.js -->
   <script src="js/qualifying.js" defer></script> <!-- après championship.js -->
+  <script src="js/career-data.js" defer></script> <!-- grille de la saison (équipes, pilotes) -->
+  <script src="js/career.js" defer></script> <!-- après qualifying.js -->
 
 </head>
 
@@ -100,9 +103,17 @@
       <p>Règle ta course, puis choisis un mode de jeu</p>
     </header>
 
+    <nav class="menuTabs" id="menuTabs" role="tablist">
+      <button type="button" role="tab" data-tab="quick" aria-selected="true">🏁 Course rapide</button>
+      <button type="button" role="tab" data-tab="career" aria-selected="false">🏆 Carrière 2027</button>
+    </nav>
+
     <div class="menuCols">
+      <!-- ===== Onglet Carrière : colonne gauche (remplie par js/career.js) ===== -->
+      <div class="menuCol careerOnly" id="careerCol"></div>
+
       <!-- ===== Colonne gauche : la course ===== -->
-      <div class="menuCol">
+      <div class="menuCol quickOnly">
         <section class="card">
           <h3 class="cardTitle"><span>🏁</span> Course</h3>
           <aside id="circuitPreview" aria-label="Aperçu du circuit">
@@ -168,7 +179,7 @@
 
       <!-- ===== Colonne droite : jouer, en ligne, réglages ===== -->
       <div class="menuCol">
-        <div id="lobby" class="card" hidden>
+        <div id="lobby" class="card quickOnly" hidden>
           <h2 id="lobbyTitle">Salon</h2>
           <ul id="lobbyList"></ul>
           <div class="field" id="netAssistBox">
@@ -194,7 +205,7 @@
           <button id="lobbyLeave" class="ghostBtn">Quitter le salon</button>
         </div>
 
-        <section class="card" id="playCard">
+        <section class="card quickOnly" id="playCard">
           <h3 class="cardTitle"><span>▶️</span> Jouer</h3>
           <div class="modeGrid">
             <button id="onePlayer" class="mode"><b>🏎️ 1 Joueur</b><small>contre les bots</small></button>
@@ -221,7 +232,7 @@
           </details>
         </section>
 
-        <details class="card opts" id="onlineBox">
+        <details class="card opts quickOnly" id="onlineBox">
           <summary><span>🌐</span> Multijoueur en ligne <small>plusieurs PC</small></summary>
           <div class="optGrid">
             <label class="netField">Pseudo <input type="text" id="netName" maxlength="12" autocomplete="off"
@@ -247,7 +258,7 @@
               <output class="volValue">80 %</output>
             </span>
           </div>
-          <div class="field">
+          <div class="field quickOnly">
             <label for="assistSelect">Aide au virage</label>
             <select id="assistSelect">
               <option value="0" selected>🏁 Sans aide</option>

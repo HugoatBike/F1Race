@@ -101,8 +101,22 @@ function bestTyrePlan(R, c0, w0, rate, bias, other) {
   if (best.cost === Infinity) return bestTyrePlan(R, c0, w0, rate, bias, -2);   // règle impossible à tenir (1 tour restant…)
   return best;
 }
-// Règle F1 : en course sèche d'au moins 6 tours, il faut utiliser 2 types de pneus différents
-const TYRE_RULE_LAPS = 6;
+// Arrêt obligatoire : à partir de 5 tours, au moins un passage aux stands (les bots changent aussi de type de pneu)
+const TYRE_RULE_LAPS = 5;
+const PIT_MISS_PENALTY = 30000;             // pénalité (ms) si l'arrêt obligatoire n'a pas été fait
+function pitMandatory() { return OPT.tyres && !timeTrial && totalLaps >= TYRE_RULE_LAPS; }
+
+// Usure calée sur la longueur de la course : un médium tient ~65 % de la course (un arrêt presque obligatoire),
+// donc plus il y a de tours, moins les pneus s'usent à chaque tour (pas de pluie d'arrêts sur les longues courses)
+const WEAR_RACE_SHARE = 0.65;
+let wearScaleCache = { key: "", v: 1 };
+function wearScale() {
+  if (!track) return 1;
+  const laps = Math.max(TYRE_RULE_LAPS, totalLaps || 0);
+  const key = laps + ":" + track.length;
+  if (wearScaleCache.key !== key) wearScaleCache = { key, v: 1 / (WEAR_RACE_SHARE * laps * WEAR_PER_PX * track.length) };
+  return wearScaleCache.v;
+}
 
 // (Re)calcule la stratégie d'un bot. initial = au départ : choisit aussi le pneu de départ.
 function planTyres(bot, initial) {
@@ -110,7 +124,7 @@ function planTyres(bot, initial) {
   if (!br || !track) return;
   if (!OPT.tyres) { br.pitEndLap = Infinity; return; }
   if (br.wearBase === undefined) {
-    br.wearBase = WEAR_PER_PX * track.length * (0.9 + 0.2 * Math.random());     // estimation avant mesure
+    br.wearBase = WEAR_PER_PX * wearScale() * track.length * (0.9 + 0.2 * Math.random());     // estimation avant mesure
     br.tyreBias = [0, 1, 2].map(() => (Math.random() - 0.5) * 0.025);           // préférences propres à chaque équipe (± 1,2 %)
     br.used = new Set();
   }
@@ -118,7 +132,7 @@ function planTyres(bot, initial) {
   if (R <= 0) { br.pitEndLap = Infinity; return; }
   const rate = [0, 1, 2].map((c) => br.wearBase * COMPOUNDS[c].wear);
   if (!initial) br.used.add(bot.comp);
-  const rule = totalLaps >= TYRE_RULE_LAPS && weather !== "rain";
+  const rule = pitMandatory();
   const other = !rule || br.used.size > 1 ? -2 : initial ? -1 : [...br.used][0];
   const plan = bestTyrePlan(R, initial ? -1 : bot.comp, initial ? 0 : bot.wear, rate, br.tyreBias, other);
   if (initial) { bot.comp = plan.start; bot.tyreGrip = COMPOUNDS[bot.comp].grip; br.used.add(bot.comp); }

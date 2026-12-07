@@ -166,8 +166,15 @@ function handleSectors(player, prefix) {
     player.sectorTimes = [0, 0, 0];
     if (player.brain) botLapDone(player);                // bots : mesure de l'usure + stratégie revue
 
+    if (player.human && pitMandatory() && !player.pitStops && player.lap === totalLaps - 1) {
+      setTimeout(() => toast(`${player.name} · Arrêt aux stands obligatoire non fait : +${PIT_MISS_PENALTY / 1000} s à l'arrivée !`, "warn", 3500), 1800);
+    }
     if (player.lap >= totalLaps) {
       player.finished = true;
+      if (pitMandatory() && !player.pitStops) {           // arrêt obligatoire oublié : pénalité
+        player.penalty += PIT_MISS_PENALTY;
+        if (player.human) setTimeout(() => toast(`${player.name} · Pénalité +${PIT_MISS_PENALTY / 1000} s : pas d'arrêt aux stands`, "warn", 3500), 1200);
+      }
       if (player.human) toast("Drapeau à damier !", "good", 3000);
       if (prefix) document.querySelector(`#${prefix}_hud`).classList.add("finished");
     }

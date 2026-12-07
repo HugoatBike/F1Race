@@ -71,7 +71,8 @@ function updatePlayer(player, controls, padIndex) {
   const wet = weather === "rain" ? (here.zone <= 1 ? WET_GRIP : 0.85) : 1;
   const perf = (player.brain && player.brain.perf) || 1;           // bonus des bots de très haut niveau (1 = aucun)
   const bank = track.bank ? track.bank[here.i >= 0 ? here.i : player.ti] : 1;   // virage relevé (ex. la Monumental du Madring)
-  const grip = (GRIP_BASE + DOWNFORCE * AIR_DENSITY * speed * speed) * surf.grip * wet * player.tyreGrip * perf * bank;
+  const cp = player.carPerf;                                     // carrière : voiture de l'équipe (1 = voiture de base)
+  const grip = (GRIP_BASE * (cp ? cp.chassis : 1) + DOWNFORCE * (cp ? cp.aero : 1) * AIR_DENSITY * speed * speed) * surf.grip * wet * player.tyreGrip * perf * bank;
 
   // ---------- Direction : le braquage max dépend de l'adhérence disponible ----------
   const maxLock = Math.min(0.5, Math.atan(1.25 * WHEELBASE * grip / (speed * speed + 0.3)));
@@ -85,7 +86,7 @@ function updatePlayer(player, controls, padIndex) {
   if (player.finished) {
     wanted = -Math.sign(vF) * Math.min(Math.abs(vF), BRAKE * 0.5);
   } else if (throttle) {
-    wanted = vF < 0 ? BRAKE * throttle : ENGINE * perf * throttle * Math.max(0, 1 - vF / TOP_SPEED);
+    wanted = vF < 0 ? BRAKE * throttle : ENGINE * perf * (cp ? cp.engine : 1) * throttle * Math.max(0, 1 - vF / TOP_SPEED);
   } else if (brakeKey) {
     wanted = vF > 0.05 ? -BRAKE * brakeKey : -REVERSE_ENGINE * brakeKey * Math.max(0, 1 + vF / REVERSE_TOP);
   } else {
@@ -239,7 +240,7 @@ function updatePlayer(player, controls, padIndex) {
   const cmp = COMPOUNDS[player.comp];
   if (OPT.tyres && !player.pitTimer) {
     const latG = Math.abs(player.yawRate * vF);
-    player.wear = Math.min(1, player.wear + cmp.wear * (WEAR_BASE * (0.3 + speed / TOP_REF) + WEAR_SLIP * player.skid + WEAR_LAT * Math.min(2, latG / 0.03)));
+    player.wear = Math.min(1, player.wear + cmp.wear * wearScale() * (WEAR_BASE * (0.3 + speed / TOP_REF) + WEAR_SLIP * player.skid + WEAR_LAT * Math.min(2, latG / 0.03)));
   }
   player.tyreGrip = OPT.tyres ? cmp.grip * (1 - 0.28 * player.wear * player.wear) : 1;   // l'adhérence s'effondre vers la fin
   if (player.human) padHaptics(player, padIndex);                    // vibrations de la manette (input.js)

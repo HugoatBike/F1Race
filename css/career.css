@@ -1,0 +1,69 @@
+/* ---------- Onglets du menu : course rapide / carrière ---------- */
+.menuTabs { display: flex; gap: 6px; margin: 0 0 14px; padding: 4px; background: #1e2126; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.07); }
+#menu .menuTabs button {
+  flex: 1; margin: 0; padding: 9px 12px; font-size: 14px; font-weight: 700; letter-spacing: 0.5px;
+  background: transparent; color: var(--muted); border-radius: 7px;
+}
+#menu .menuTabs button:hover { background: #2a2d34; color: var(--text); }
+#menu .menuTabs button[aria-selected="true"] { background: #d62828; color: #fff; }
+
+/* Course rapide : la colonne carrière est cachée ; carrière : les cartes de la course rapide sont cachées */
+#menu:not(.careerTab) .careerOnly { display: none !important; }
+#menu.careerTab .quickOnly { display: none !important; }
+
+/* ---------- Formulaire et QG de la carrière ---------- */
+#careerCol .field input[type="text"] {
+  width: 100%; background: #2a2d34; color: var(--text); border: 1px solid var(--line);
+  border-radius: 7px; padding: 8px 10px; font-size: 15px; font-family: inherit;
+}
+#careerCol .field input[type="text"]:focus-visible { outline: 2px solid var(--done); outline-offset: 1px; }
+#careerCol .field > label.opt { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 400; color: var(--text); }
+#careerCol .field input[type="radio"] { width: 17px; height: 17px; accent-color: #d62828; cursor: pointer; flex: none; }
+#menu #cStart, #menu #cGo { background: #d62828; font-weight: 700; }
+#menu #cStart:hover, #menu #cGo:hover { background: #e94545; }
+#menu #cStart:disabled { background: #3a3d44; color: var(--muted); cursor: not-allowed; }
+#menu #cQuit { margin: 0; font-size: 13px; }
+#careerCol .champGrid { margin: 8px 0 0; }
+
+.cTeamInfo { margin-top: 4px; padding: 10px; border-radius: 8px; background: #262a31; font-size: 14px; }
+
+/* Barres de niveau (aéro, moteur, châssis) ; le trait = la meilleure équipe */
+.cStats { display: grid; gap: 7px; margin: 10px 0 0; }
+.cStat { display: grid; grid-template-columns: 130px 1fr 40px; align-items: center; gap: 8px; font-size: 13px; }
+.cStat b { text-align: right; font-variant-numeric: tabular-nums; }
+.cBar { position: relative; height: 8px; border-radius: 4px; background: #3a3f48; }
+.cBar i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: linear-gradient(90deg, #d62828, #ff8a3d); }
+.cBar em { position: absolute; top: -3px; width: 2px; height: 14px; margin-left: -1px; background: #fff; opacity: 0.8; }
+
+/* En-tête : pilote et résumé */
+.cMe { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.5; }
+.cNumBig {
+  flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 10px;
+  font: italic 800 24px "Trebuchet MS", Arial, sans-serif; background: #262a31; border: 3px solid;
+}
+.cKpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.cKpis > div { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border-radius: 8px; background: #262a31; }
+.cKpis small { color: var(--muted); font-size: 11.5px; }
+.cKpis b { font-size: 20px; }
+.cBig { font-size: 18px; font-weight: 700; margin: 0; color: var(--done); }
+
+/* Améliorations R&D */
+.cRdHelp { margin-top: 0 !important; }
+.cUpgs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+#menu .cUpg { margin: 0; padding: 8px 6px; display: flex; flex-direction: column; gap: 2px; background: #2f5d3a; text-align: center; }
+#menu .cUpg:hover { background: #3a7449; }
+#menu .cUpg:disabled { background: #2a2d34; color: var(--muted); cursor: not-allowed; }
+.cUpg b { font-size: 13px; }
+.cUpg small { font-size: 11px; opacity: 0.85; line-height: 1.3; }
+@media (max-width: 500px) { .cUpgs { grid-template-columns: 1fr; } }
+
+/* Tableaux de classement (menu et écran de résultats) */
+.cTable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.cTable th, .cTable td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+.cTable th { color: var(--muted); font-weight: 400; font-size: 12px; }
+.cTable td:first-child, .cTable th:first-child { text-align: left; }
+.cTable td:nth-child(2), .cTable th:nth-child(2) { text-align: left; }
+.cTable tr.me td { background: rgba(214, 40, 40, 0.18); }
+#careerCol .tableWrap { max-height: 320px; margin-bottom: 0; }
+.cNum { color: var(--muted); }
+#results .cSub { margin: 10px 0 4px; font-size: 14px; color: var(--muted); text-align: left; }
