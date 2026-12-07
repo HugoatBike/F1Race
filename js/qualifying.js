@@ -17,7 +17,7 @@
   const toggle = $("#qualiToggle");
   if (!toggle) return;                                     // index.html sans l'option
 
-  const PREF_KEY = "f1race.quali";
+  const PREF_KEY = "divebomb.quali";
   const FLY_MAX = 1500 * PX_PER_M;                         // élan : au plus 1,5 km avant la ligne
   const WAIT_AFTER_HUMANS = 15000;                         // les humains ont fini : on attend les bots au plus 15 s
   const MAX_SESSION = 15 * 60000;                          // sécurité
@@ -34,7 +34,7 @@
     if (gridRandom) gridRandom.disabled = q;
     if (gridSelect) gridSelect.disabled = q || (gridRandom && gridRandom.checked);
     const picker = gridSelect && gridSelect.closest(".gridPicker");
-    if (picker) picker.title = q ? "Grille décidée par les qualifications" : "";
+    if (picker) picker.title = q ? L("Grid set by qualifying", "Grille décidée par les qualifications") : "";
   }
   const oSync = syncGridUI;
   syncGridUI = function () { oSync(); syncQualiUI(); };
@@ -117,7 +117,7 @@
       t = gateT(p, g[2]);
       if (t >= 0) {
         p.qArmed = true; p.sector = 0; p.sectorTimes = [0, 0, 0]; p.lapStart = t;
-        if (p.human) toast(`${p.name} · Tour lancé !`, "good", 1500);
+        if (p.human) toast(`${p.name} · ${L("Flying lap!", "Tour lancé !")}`, "good", 1500);
       }
       return;
     }
@@ -139,12 +139,12 @@
       p.finished = true;
       if (p.human) {
         if (p.qValid) {
-          toast(`${p.name} · ${fmt(lap)} : P${provisional(lap)} provisoire`, "purple", 3200);
+          toast(`${p.name} · ${fmt(lap)}${L(":", " :")} P${provisional(lap)} ${L("provisional", "provisoire")}`, "purple", 3200);
           Sound.radio(true);
           const rkey = recordKey(weather), rec = records[rkey];
-          if (!rec || lap < rec) { records[rkey] = lap; storeSet(RECORDS_KEY, records); if (rec) setTimeout(() => toast("🏆 Nouveau record du circuit !", "purple", 3000), 1000); }
+          if (!rec || lap < rec) { records[rkey] = lap; storeSet(RECORDS_KEY, records); if (rec) setTimeout(() => toast(L("🏆 New lap record!", "🏆 Nouveau record du circuit !"), "purple", 3000), 1000); }
         } else {
-          toast(`${p.name} · Tour invalidé : départ en fond de grille`, "warn", 3200);
+          toast(`${p.name} · ${L("Lap invalidated: starting from the back", "Tour invalidé : départ en fond de grille")}`, "warn", 3200);
           Sound.radio(false);
         }
       }
@@ -188,7 +188,7 @@
     if (p.remote) return;
     if (p.qArmed && p.qValid && !p.finished && p.zone >= 2) {
       p.qValid = false;
-      if (p.human) toast(`${p.name} · Tour invalidé : sortie de piste`, "warn", 2600);
+      if (p.human) toast(`${p.name} · ${L("Lap invalidated: off track", "Tour invalidé : sortie de piste")}`, "warn", 2600);
     }
   };
   rankToasts = function () { if (!Q.on) o.rankToasts(); };
@@ -215,7 +215,7 @@
     const drivers = cars.filter((c) => c.human || (c.remote && !c.isBot));   // pilotes humains (en ligne : tous les PC)
     if (Q.humansDoneAt === null && drivers.every((h) => h.finished)) {
       Q.humansDoneAt = gameTime;
-      if (!allDone) toast("Tour terminé : on attend la fin des autres tours…", "info", 3000);
+      if (!allDone) toast(L("Lap complete: waiting for the other laps to finish…", "Tour terminé : on attend la fin des autres tours…"), "info", 3000);
     }
     if (allDone || (Q.humansDoneAt !== null && gameTime - Q.humansDoneAt > WAIT_AFTER_HUMANS) || gameTime > MAX_SESSION) {
       Q.ended = true;
@@ -246,7 +246,7 @@
   renderHud = function () {
     o.renderHud();
     if (!Q.on) return;
-    raceTimeEl.textContent = "⏱ QUALIFICATIONS";
+    raceTimeEl.textContent = L("⏱ QUALIFYING", "⏱ QUALIFICATIONS");
     for (const h of humans) {
       const pre = h.hudId;
       const pos = $(`#${pre}_pos`);
@@ -256,7 +256,7 @@
         pos.dataset.v = html;
       }
       const lap = $(`#${pre}_lap`);
-      if (lap) lap.textContent = h.finished ? (h.qValid ? "Qualifié !" : "Tour invalidé") : h.qArmed ? "Tour lancé" : "Tour de lancement";
+      if (lap) lap.textContent = h.finished ? (h.qValid ? L("Qualified!", "Qualifié !") : L("Lap invalidated", "Tour invalidé")) : h.qArmed ? L("Flying lap", "Tour lancé") : L("Out lap", "Tour de lancement");
       const cur = $(`#${pre}_cur`);
       if (cur) {
         cur.textContent = h.finished ? fmt(h.qTime) : h.qArmed ? fmt(gameTime - h.lapStart) : "-:--.---";
@@ -280,7 +280,7 @@
       else txt = i === 0 || best === null ? fmt(r.t) : "+" + ((r.t - best) / 1000).toFixed(3);
       return `<div class="brow${c.human ? " me" : ""}"><b>${i + 1}</b><i style="background:${c.color}"></i><span>${c.name}</span><em>${txt}</em></div>`;
     }).join("");
-    boardEl.innerHTML = `<h2>Qualifications</h2>${rows}`;
+    boardEl.innerHTML = `<h2>${L("Qualifying", "Qualifications")}</h2>${rows}`;
   };
 
   /* ---------- Session de qualifications, puis grille de départ ---------- */
@@ -289,7 +289,7 @@
     Q.online = isOnline();
     if (Q.online) {                                        // tout le monde a construit le circuit : départ commun des qualifs
       render(1);
-      toast("En attente des autres joueurs…", "info", 4000);
+      toast(L("Waiting for the other players…", "En attente des autres joueurs…"), "info", 4000);
       await NQ().waitGo();
     }
     await runQualifying();
@@ -307,7 +307,7 @@
     lightsVisible = false; lightsOn = 0;
     render(1);
     await startLights(Q.online);                           // feux de départ, comme avant la course
-    toast("Qualifications : un tour lancé, franchis la ligne pour lancer le chrono", "good", 3500);
+    toast(L("Qualifying: one flying lap, cross the line to start the timer", "Qualifications : un tour lancé, franchis la ligne pour lancer le chrono"), "good", 3500);
 
     const done = new Promise((r) => { Q.resolve = r; });
     gameTime = 0; accumulator = 0; lastTs = 0; stepCount = 0;
@@ -374,26 +374,26 @@
       const best = order[0] && order[0].qValid && order[0].qTime !== null ? order[0].qTime : null;
       const rows = order.map((c, i) => {
         let time;
-        if (c.qTime === null) time = "Pas de temps";
+        if (c.qTime === null) time = L("No time", "Pas de temps");
         else if (!c.qValid) time = `<s>${fmt(c.qTime)}</s> ✖`;
         else time = (c.qEst ? "≈ " : "") + fmt(c.qTime);
         const gap = c.qValid && c.qTime !== null && best !== null && i > 0 ? "+" + ((c.qTime - best) / 1000).toFixed(3) : "";
         return `<tr class="${c.human ? "me" : ""}"><td>${i + 1}</td><td><span class="dot" style="background:${c.color}"></span>${c.name}</td><td>${time}</td><td>${gap}</td></tr>`;
       }).join("");
-      const mine = humans.filter(Boolean).map((h) => `${humans.length > 1 ? h.name + " : " : "Tu pars "}P${order.indexOf(h) + 1}`).join(" · ");
+      const mine = humans.filter(Boolean).map((h) => `${humans.length > 1 ? h.name + L(": ", " : ") : L("You start ", "Tu pars ")}P${order.indexOf(h) + 1}`).join(" · ");
       const pole = order[0];
       results.innerHTML = `
-        <h1>Qualifications</h1>
-        <h2>🥇 Pole position : ${pole.name}${best !== null ? " — " + fmt(best) : ""}</h2>
+        <h1>${L("Qualifying", "Qualifications")}</h1>
+        <h2>🥇 Pole position${L(":", " :")} ${pole.name}${best !== null ? " — " + fmt(best) : ""}</h2>
         <p class="recordLine">${mine}</p>
         <div class="tableWrap"><table>
-          <thead><tr><th>Pos.</th><th>Pilote</th><th>Temps</th><th>Écart</th></tr></thead>
+          <thead><tr><th>Pos.</th><th>${L("Driver", "Pilote")}</th><th>${L("Time", "Temps")}</th><th>${L("Gap", "Écart")}</th></tr></thead>
           <tbody>${rows}</tbody>
         </table></div>
-        <p class="help">✖ tour invalidé (sortie de piste) · ≈ temps estimé (tour non terminé)</p>
-        <button class="btn" id="qualiGo">${Q.online ? "✅ Prêt pour le départ" : "🏁 Aller sur la grille"}</button>
-        <button class="btn ghostBtn" id="qualiMenu">${Q.online ? "Quitter le salon" : "Menu"}</button>
-        ${Q.online ? '<p class="help" id="qualiWait">Départ quand tout le monde est prêt (au plus 30 s).</p>' : ""}`;
+        <p class="help">${L("✖ lap invalidated (off track) · ≈ estimated time (lap not completed)", "✖ tour invalidé (sortie de piste) · ≈ temps estimé (tour non terminé)")}</p>
+        <button class="btn" id="qualiGo">${Q.online ? L("✅ Ready to start", "✅ Prêt pour le départ") : L("🏁 Go to the grid", "🏁 Aller sur la grille")}</button>
+        <button class="btn ghostBtn" id="qualiMenu">${Q.online ? L("Leave the lobby", "Quitter le salon") : "Menu"}</button>
+        ${Q.online ? `<p class="help" id="qualiWait">${L("Start when everyone is ready (30 s max).", "Départ quand tout le monde est prêt (au plus 30 s).")}</p>` : ""}`;
       gameBox.hidden = true;
       results.hidden = false;
       const go = $("#qualiGo");
@@ -403,7 +403,7 @@
         go.addEventListener("click", () => {
           go.disabled = true;
           NQ().ready();
-          const w = $("#qualiWait"); if (w) w.textContent = "En attente des autres joueurs…";
+          const w = $("#qualiWait"); if (w) w.textContent = L("Waiting for the other players…", "En attente des autres joueurs…");
         });
       } else go.addEventListener("click", close);
       $("#qualiMenu").addEventListener("click", () => location.reload());

@@ -106,7 +106,7 @@ CIRCUITS.bahrain = {
   // zones DRS : ligne droite des stands (avant et après la ligne), ligne T3-T4, ligne T10-T11
   drsStraights: ["pit", "a8", "s3", "a31", "s8", "s12"],
   // lignes droites dont le nom est écrit au sol
-  straightNames: { pit: "Ligne des stands" },
+  straightNames: { pit: "Main Straight" },
   hiddenCorners: ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12", "a13", "a14", "a15", "a16", "a17", "a18", "a19", "a20", "a21", "a22", "a23", "a24", "a25", "a26", "a27", "a28", "a29", "a30", "a31", "a32", "a33", "a34", "a35", "a36", "a37", "a38", "a39", "a40", "a41", "a42", "a43", "a44", "a45", "a46", "a47", "a48", "a49", "a50", "a51"],
   // tribunes : [position en px par rapport à la ligne, nombre de points] et virages à entourer
   stands: { straights: [[-450, 110], [-100, 90]], corners: ["T1", "T4", "T14"] },

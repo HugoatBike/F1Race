@@ -14,7 +14,7 @@
    ========================================================= */
 (function () {
   const NET_SHARED = ["drs", "tyres", "penalties", "collisions"];   // réglages imposés par l'hôte (ils changent le jeu)
-  const NET_PREFS_KEY = "f1race.net";
+  const NET_PREFS_KEY = "divebomb.net";
   const NET_COLORS = [COLORS.p1, COLORS.p2, ...BOT_COLORS];
   const ARROW_ALIAS = { ArrowUp: "keyw", ArrowDown: "keys", ArrowLeft: "keya", ArrowRight: "keyd" };
 
@@ -45,7 +45,7 @@
     el.msg.style.color = bad ? "#ff6b6b" : "";
   }
   function setNetButtons(enabled) { el.create.disabled = el.join.disabled = !enabled; }
-  function cleanName(s) { return String(s || "").replace(/[^\wÀ-ÿ \-]/g, "").trim().slice(0, 12) || "Joueur"; }
+  function cleanName(s) { return String(s || "").replace(/[^\wÀ-ÿ \-]/g, "").trim().slice(0, 12) || L("Player", "Joueur"); }
   function randomRoom() {
     const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     let s = "";
@@ -64,7 +64,7 @@
     el.name.value = p.name || "";
     el.server.value = p.server || "";
     el.room.value = p.room || "";
-    el.server.placeholder = servedByHttp ? "(vide = ce serveur)" : "ex. 192.168.1.20:3000";
+    el.server.placeholder = servedByHttp ? L("(empty = this server)", "(vide = ce serveur)") : L("e.g. 192.168.1.20:3000", "ex. 192.168.1.20:3000");
     if (servedByHttp && el.box) el.box.open = true;
   }
 
@@ -74,16 +74,16 @@
     el.name.value = name;
     let room = el.room.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
     if (!room) {
-      if (!create) { netMsg("Entre le code du salon à rejoindre.", true); return; }
+      if (!create) { netMsg(L("Enter the code of the lobby to join.", "Entre le code du salon à rejoindre."), true); return; }
       room = randomRoom();
     }
     el.room.value = room;
     let ws;
-    try { ws = new WebSocket(normalizeServer(el.server.value)); } catch (e) { netMsg("Adresse du serveur invalide.", true); return; }
+    try { ws = new WebSocket(normalizeServer(el.server.value)); } catch (e) { netMsg(L("Invalid server address.", "Adresse du serveur invalide."), true); return; }
     net.ws = ws;
     net.name = name;
     setNetButtons(false);
-    netMsg("Connexion…");
+    netMsg(L("Connecting… (the server may take up to a minute to wake up)", "Connexion… (le serveur peut mettre jusqu'à une minute à se réveiller)"));
     ws.onopen = () => ws.send(JSON.stringify({ t: "join", room, name, create, grid: readGridPref(), assist: ownAssist() }));
     ws.onmessage = onMessage;
     ws.onclose = () => {
@@ -91,14 +91,14 @@
       if (!net.active) {
         net.ws = null;
         setNetButtons(true);
-        netMsg("Connexion impossible : le serveur est-il lancé ? L'adresse est-elle correcte ?", true);
+        netMsg(L("Can't connect: is the server running? Is the address correct?", "Connexion impossible : le serveur est-il lancé ? L'adresse est-elle correcte ?"), true);
         return;
       }
       if (net.racing) {
-        toast("Connexion au serveur perdue", "warn", 4000);
+        toast(L("Connection to the server lost", "Connexion au serveur perdue"), "warn", 4000);
         for (const c of cars.slice()) if (c.remote) removeRemote(c.netId, true);
       } else {
-        el.hint.textContent = "⚠️ Connexion au serveur perdue : clique sur « Quitter le salon ».";
+        el.hint.textContent = L("⚠️ Connection to the server lost: click “Leave the lobby”.", "⚠️ Connexion au serveur perdue : clique sur « Quitter le salon ».");
         el.start.hidden = true;
       }
     };
@@ -114,7 +114,7 @@
   }
 
   function renderLobby() {
-    el.title.textContent = "Salon " + net.room;
+    el.title.textContent = L("Lobby ", "Salon ") + net.room;
     el.list.textContent = "";
     net.players.forEach((p, i) => {
       const li = document.createElement("li");
@@ -123,7 +123,7 @@
       dot.style.background = NET_COLORS[i % NET_COLORS.length];
       const place = p.grid === undefined ? "" : p.grid ? " · P" + p.grid : " · 🎲";   // place de départ voulue
       const aid = assistPolicy() < 0 && p.assist !== undefined ? ASSIST_TAG[p.assist] || "" : "";   // aide de chacun (si libre)
-      li.append(dot, document.createTextNode((p.id === net.hostId ? "👑 " : "") + p.name + (p.id === net.id ? " (toi)" : "") + place + aid));
+      li.append(dot, document.createTextNode((p.id === net.hostId ? "👑 " : "") + p.name + (p.id === net.id ? L(" (you)", " (toi)") : "") + place + aid));
       el.list.appendChild(li);
     });
     // seul l'hôte choisit les réglages de la course (y compris les bots)
@@ -131,9 +131,9 @@
     for (const c of ctrl) if (c) c.disabled = !net.host;
     el.start.hidden = !net.host;
     let hint = net.host
-      ? "Tu es l'hôte : choisis les réglages ci-dessus (circuit, tours, bots…), puis lance la course quand tout le monde est là."
-      : "En attente de l'hôte… (les réglages sont ceux de l'hôte)";
-    if (net.host && servedByHttp) hint += " Les autres peuvent ouvrir " + location.origin + " puis rejoindre le salon " + net.room + ".";
+      ? L("You're the host: pick the settings above (circuit, laps, bots…), then start the race when everyone is here.", "Tu es l'hôte : choisis les réglages ci-dessus (circuit, tours, bots…), puis lance la course quand tout le monde est là.")
+      : L("Waiting for the host… (the host's settings are used)", "En attente de l'hôte… (les réglages sont ceux de l'hôte)");
+    if (net.host && servedByHttp) hint += L(" Others can open ", " Les autres peuvent ouvrir ") + location.origin + L(" then join lobby ", " puis rejoindre le salon ") + net.room + ".";
     if (!net.host && net.missingCircuit) hint = missingMsg(net.missingCircuit);
     el.hint.textContent = hint;
     renderChampPicker();
@@ -141,7 +141,7 @@
   }
 
   /* ---------- Aide au virage : l'hôte décide (chacun choisit / personne / tout le monde) ---------- */
-  const ASSIST_TAG = [" · 🏁 sans aide", " · 🟡 aide partielle", " · 🟢 aide complète"];
+  const ASSIST_TAG = [L(" · 🏁 no assist", " · 🏁 sans aide"), L(" · 🟡 partial assist", " · 🟡 aide partielle"), L(" · 🟢 full assist", " · 🟢 aide complète")];
   // -1 = chacun choisit ; 0, 1, 2 = niveau imposé à tous
   function assistPolicy() {
     if (!net.active) return -1;
@@ -154,9 +154,9 @@
     if (el.assist) el.assist.disabled = !net.host;
     if (assistSelect) assistSelect.disabled = net.active && f >= 0;            // niveau imposé : ton réglage est ignoré
     if (el.assistInfo) el.assistInfo.textContent = !net.active ? ""
-      : f < 0 ? "Chaque joueur utilise son propre réglage (carte « Réglages »)."
-        : f === 0 ? "Imposé par l'hôte : personne n'a d'aide."
-          : "Imposé par l'hôte : " + ASSIST_LABELS[f].toLowerCase() + " pour tout le monde.";
+      : f < 0 ? L("Each player uses their own setting (“Settings” card).", "Chaque joueur utilise son propre réglage (carte « Réglages »).")
+        : f === 0 ? L("Set by the host: nobody gets an assist.", "Imposé par l'hôte : personne n'a d'aide.")
+          : L("Set by the host: ", "Imposé par l'hôte : ") + ASSIST_LABELS[f].toLowerCase() + L(" for everyone.", " pour tout le monde.");
     if (typeof updateAssistInfo === "function") updateAssistInfo();
   }
 
@@ -192,7 +192,7 @@
     updateRecordInfo();
     renderLobby();
   }
-  const missingMsg = (id) => `⚠️ L'hôte a choisi le circuit « ${id} » que ta version du jeu ne connaît pas : mets le jeu à jour (Ctrl+F5) avant de rejoindre.`;
+  const missingMsg = (id) => L(`⚠️ The host picked the circuit “${id}”, which your version of the game doesn't have: update the game (Ctrl+F5) before joining.`, `⚠️ L'hôte a choisi le circuit « ${id} » que ta version du jeu ne connaît pas : mets le jeu à jour (Ctrl+F5) avant de rejoindre.`);
   function sendCfg() { if (net.active && net.host && !net.racing) send({ t: "cfg", cfg: gatherCfg() }); }
 
   /* ---------------------------------------------------------
@@ -235,7 +235,7 @@
       case "err": {
         const w = net.ws;
         net.ws = null;
-        netMsg(m.msg || "Erreur", true);
+        netMsg(serverMsgL(m.msg) || L("Error", "Erreur"), true);
         setNetButtons(true);
         if (w) w.close();
         break;
@@ -253,7 +253,7 @@
       net.ws = null; net.active = false;
       if (w) w.close();                                   // le serveur ne nous attend plus pour le départ
       el.start.hidden = true;
-      el.hint.textContent = missingMsg(cid) + " Clique sur « Quitter le salon ».";
+      el.hint.textContent = missingMsg(cid) + L(" Click “Leave the lobby”.", " Clique sur « Quitter le salon ».");
       return;
     }
     // championnat : on reprend (ou on commence) l'état ; les bots sont tirés avec la graine du championnat
@@ -272,7 +272,7 @@
     applyCfg(m.cfg);                                      // tours, ambiance, bots, options communes : identiques pour tous
     $("#restartBtn").hidden = true;                       // pas de "Recommencer" en ligne
     pauseOverlay.querySelector("h2").textContent = "Menu";
-    pauseOverlay.querySelector("p").textContent = "La course continue pour les autres joueurs";
+    pauseOverlay.querySelector("p").textContent = L("The race goes on for the other players", "La course continue pour les autres joueurs");
     startGame(1);
     timeTrial = false;                                    // pas de fantôme en ligne
   }
@@ -317,7 +317,7 @@
         const id = order[hi], mine = id === net.id;
         car = createPlayer(spot.x, spot.y, spot.angle, "img/car_2.png");
         car.human = mine; car.bot = false; car.remote = !mine; car.netId = id;
-        car.name = mine ? net.name : (net.names[id] || "Joueur");
+        car.name = mine ? net.name : (net.names[id] || L("Player", "Joueur"));
         car.color = NET_COLORS[hi % NET_COLORS.length];
         car.bay = k % 12;
         car.comp = car.nextComp = mine ? startTyre : 1;
@@ -384,7 +384,7 @@
       c.tyreGrip = COMPOUNDS[c.comp].grip;
       planTyres(c, false);                                 // on reprend la stratégie avec les pneus actuels
     }
-    toast("Tu es le nouvel hôte : tu fais rouler les bots", "info", 3000);
+    toast(L("You're the new host: you're running the bots", "Tu es le nouvel hôte : tu fais rouler les bots"), "info", 3000);
   }
 
   function applyRemoteState(m) {
@@ -400,7 +400,7 @@
     c.lastLap = m.ll === undefined ? null : m.ll;
     if (m.cp !== undefined) c.comp = m.cp;
     c.wear = m.w || 0; c.pitStops = m.ps || 0;
-    if (m.fin && !c.finished && !c.isBot && !(window.Quali && window.Quali.on())) toast(c.name + " · Arrivé !", "info", 2200);
+    if (m.fin && !c.finished && !c.isBot && !(window.Quali && window.Quali.on())) toast(c.name + L(" · Finished!", " · Arrivé !"), "info", 2200);
     c.finished = !!m.fin;
   }
 
@@ -423,7 +423,7 @@
     const i = cars.findIndex((c) => c.netId === id);
     if (i < 0) return;
     const c = cars[i];
-    if (!silent) toast(c.name + " a quitté la course", "warn", 2500);
+    if (!silent) toast(c.name + L(" left the race", " a quitté la course"), "warn", 2500);
     c.left = true;
     if (!c.finished) cars.splice(i, 1);                   // un pilote arrivé garde sa place dans les résultats
     computeStandings();
@@ -474,7 +474,7 @@
     lightsVisible = false;
     for (const c of cars) { c.thr = 0; c.rpm = 0.3; }
     Sound.lightsOut();
-    toast(weather === "rain" ? "Piste mouillée : prudence !" : weather === "night" ? "Course de nuit : phares allumés" : "Bonne course !", "good", 2600);
+    toast(weather === "rain" ? L("Wet track: take care!", "Piste mouillée : prudence !") : weather === "night" ? L("Night race: lights on", "Course de nuit : phares allumés") : L("Have a good race!", "Bonne course !"), "good", 2600);
   }
 
   /* ---------------------------------------------------------
@@ -491,7 +491,7 @@
   countdown = async function () {
     if (!net.racing) return o.countdown();
     render(1);
-    toast("En attente des autres joueurs…", "info", 4000);
+    toast(L("Waiting for the other players…", "En attente des autres joueurs…"), "info", 4000);
     await waitGo();
     return onlineCountdown();
   };
@@ -526,10 +526,10 @@
     const replay = $("#replay");
     if (replay) replay.remove();                                   // pas de "Rejouer" : on repasse par le salon
     const toMenu = $("#toMenu");
-    if (toMenu) toMenu.textContent = "Quitter le salon";
+    if (toMenu) toMenu.textContent = L("Leave the lobby", "Quitter le salon");
     // on peut rester dans le salon : retour à l'écran du salon sans recharger la page (la connexion reste ouverte)
     const back = document.createElement("button");
-    back.className = "btn ghostBtn"; back.id = "backLobby"; back.textContent = "↩ Retour au salon";
+    back.className = "btn ghostBtn"; back.id = "backLobby"; back.textContent = L("↩ Back to the lobby", "↩ Retour au salon");
     back.addEventListener("click", backToLobby);
     if (toMenu) toMenu.before(back); else results.appendChild(back);
     send({ t: "over" });
@@ -578,7 +578,7 @@
     }
     const n = net.champPick.length;
     el.champStart.disabled = !n;
-    el.champStart.textContent = n ? `🏆 Lancer le championnat (${n} course${n > 1 ? "s" : ""})` : "Choisis au moins 1 circuit";
+    el.champStart.textContent = n ? `${L("🏆 Start the championship", "🏆 Lancer le championnat")} (${n} ${L("race", "course")}${n > 1 ? "s" : ""})` : L("Pick at least 1 circuit", "Choisis au moins 1 circuit");
   }
 
   // l'hôte lance la course numéro idx du championnat (circuit imposé, mêmes réglages pour tous)
@@ -593,7 +593,7 @@
   function renderChampResults() {
     const sec = $("#netChampSec");
     if (!sec || !net.champ) return;
-    if (!net.champ.gained) { sec.innerHTML = '<p class="help">Calcul du classement par l\'hôte…</p>'; return; }
+    if (!net.champ.gained) { sec.innerHTML = `<p class="help">${L("The host is computing the standings…", "Calcul du classement par l'hôte…")}</p>`; return; }
     sec.innerHTML = window.ChampUI.html(net.champ, net.champ.gained, net.name);
     const s = net.champ;
     if (s.done) return;
@@ -601,14 +601,14 @@
     if (net.host) {
       const b = document.createElement("button");
       b.className = "btn"; b.id = "champNext";
-      b.textContent = `▶ Course ${s.idx + 1} / ${s.races.length} : ${nextName}`;
+      b.textContent = `▶ ${L("Race", "Course")} ${s.idx + 1} / ${s.races.length}${L(":", " :")} ${nextName}`;
       b.addEventListener("click", () => { b.disabled = true; launchChampRace(s.races, s.idx, net.champSeed); setTimeout(() => { b.disabled = false; }, 5000); });
       sec.appendChild(b);
       b.focus();
     } else {
       const p = document.createElement("p");
       p.className = "help";
-      p.textContent = `En attente de l'hôte pour la course ${s.idx + 1} / ${s.races.length} : ${nextName}…`;
+      p.textContent = L(`Waiting for the host for race ${s.idx + 1} / ${s.races.length}: ${nextName}…`, `En attente de l'hôte pour la course ${s.idx + 1} / ${s.races.length} : ${nextName}…`);
       sec.appendChild(p);
     }
   }

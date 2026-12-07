@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>F1 Race</title>
+  <title>Divebomb Racing</title>
 
   <!-- Styles -->
   <link rel="stylesheet" href="css/base.css" />
@@ -14,98 +14,24 @@
   <link rel="stylesheet" href="css/online.css" />
   <link rel="stylesheet" href="css/chrono.css" />
   <link rel="stylesheet" href="css/career.css" />
+  <link rel="stylesheet" href="css/polish.css" /> <!-- lisibilité, contrastes, focus clavier (en dernier) -->
 
 
-  <!-- Scripts : l'ORDRE compte (tous partagent le même espace global) -->
-  <script src="js/config.js" defer></script>
-  <!-- Circuits : un fichier par circuit (il suffit d'en ajouter une ligne ici) -->
-  <script src="js/circuits/decor-kit.js" defer></script>
-  <script src="js/circuits/osm-decor.js" defer></script> <!-- décor commun Paul Ricard / Barcelone / Nürburgring / Le Mans -->
-  <script src="js/circuits/silverstone.js" defer></script>
-  <script src="js/circuits/redbull.js" defer></script>
-  <script src="js/circuits/spa.js" defer></script>
-  <script src="js/circuits/austin.js" defer></script>
-  <script src="js/circuits/monaco.js" defer></script>
-  <script src="js/circuits/bahrain.js" defer></script>
-  <script src="js/circuits/jeddah.js" defer></script>
-  <script src="js/circuits/australia-data.js" defer></script>
-  <script src="js/circuits/australia.js" defer></script>
-  <script src="js/circuits/japan-data.js" defer></script>
-  <script src="js/circuits/japan.js" defer></script>
-  <script src="js/circuits/canada-data.js" defer></script>
-  <script src="js/circuits/canada.js" defer></script>
-  <script src="js/circuits/hungary-data.js" defer></script>
-  <script src="js/circuits/hungary.js" defer></script>
-  <script src="js/circuits/zandvoort-data.js" defer></script>
-  <script src="js/circuits/zandvoort.js" defer></script>
-  <script src="js/circuits/monza-data.js" defer></script>
-  <script src="js/circuits/monza.js" defer></script>
-  <script src="js/circuits/shanghai.js" defer></script>
-  <script src="js/circuits/miami.js" defer></script>
-  <script src="js/circuits/imola-data.js" defer></script>
-  <script src="js/circuits/imola.js" defer></script>
-  <script src="js/circuits/portugal-data.js" defer></script>
-  <script src="js/circuits/portugal.js" defer></script>
-  <script src="js/circuits/turkey-data.js" defer></script>
-  <script src="js/circuits/turkey.js" defer></script>
-  <script src="js/circuits/baku-data.js" defer></script>
-  <script src="js/circuits/baku.js" defer></script>
-  <script src="js/circuits/madrid-data.js" defer></script>
-  <script src="js/circuits/madrid.js" defer></script>
-  <script src="js/circuits/singapore-data.js" defer></script>
-  <script src="js/circuits/singapore.js" defer></script>
-  <script src="js/circuits/mexico-data.js" defer></script>
-  <script src="js/circuits/mexico.js" defer></script>
-  <script src="js/circuits/brazil-data.js" defer></script>
-  <script src="js/circuits/brazil.js" defer></script>
-  <script src="js/circuits/lasvegas-data.js" defer></script>
-  <script src="js/circuits/lasvegas.js" defer></script>
-  <script src="js/circuits/abudhabi-data.js" defer></script>
-  <script src="js/circuits/abudhabi.js" defer></script>
-  <script src="js/circuits/qatar-data.js" defer></script>
-  <script src="js/circuits/qatar.js" defer></script>
-  <script src="js/circuits/paulricard-data.js" defer></script>
-  <script src="js/circuits/paulricard.js" defer></script>
-  <script src="js/circuits/barcelona-data.js" defer></script>
-  <script src="js/circuits/barcelona.js" defer></script>
-  <script src="js/circuits/nurburgring-data.js" defer></script>
-  <script src="js/circuits/nurburgring.js" defer></script>
-  <script src="js/circuits/lemans-data.js" defer></script>
-  <script src="js/circuits/lemans.js" defer></script>
-  <script src="js/circuits/racing-lines.js" defer></script> <!-- trajectoires des bots (tools/optimize-lines.js) -->
-  <script src="js/utils.js" defer></script>
-  <script src="js/state.js" defer></script>
-  <script src="js/engine-audio.js" defer></script>
-  <script src="js/sound.js" defer></script>
-  <script src="js/input.js" defer></script>
-  <script src="js/ui.js" defer></script>
-  <script src="js/track.js" defer></script>
-  <script src="js/track-render.js" defer></script>
-  <script src="js/car.js" defer></script>
-  <script src="js/ai.js" defer></script>
-  <script src="js/race.js" defer></script>
-  <script src="js/render.js" defer></script>
-  <script src="js/circuit-preview.js" defer></script>
-  <script src="js/game.js" defer></script>
-  <script src="js/online.js" defer></script>
-  <script src="js/chrono.js" defer></script> <!-- après online.js -->
-  <script src="js/championship.js" defer></script> <!-- après chrono.js -->
-  <script src="js/qualifying.js" defer></script> <!-- après championship.js -->
-  <script src="js/career-data.js" defer></script> <!-- grille de la saison (équipes, pilotes) -->
-  <script src="js/career.js" defer></script> <!-- après qualifying.js -->
+  <!-- Scripts du jeu : la liste (dans l'ordre) est dans js/load.js -->
+  <script src="js/load.js" defer></script>
 
 </head>
 
 <body>
   <div id="menu">
     <header class="menuHead">
-      <h1>F1 Race</h1>
-      <p>Règle ta course, puis choisis un mode de jeu</p>
+      <h1>Divebomb Racing</h1>
+      <p>Set up your race, then pick a game mode</p>
     </header>
 
     <nav class="menuTabs" id="menuTabs" role="tablist">
-      <button type="button" role="tab" data-tab="quick" aria-selected="true">🏁 Course rapide</button>
-      <button type="button" role="tab" data-tab="career" aria-selected="false">🏆 Carrière 2027</button>
+      <button type="button" role="tab" data-tab="quick" aria-selected="true">🏁 Quick race</button>
+      <button type="button" role="tab" data-tab="career" aria-selected="false">🏆 2027 Career</button>
     </nav>
 
     <!-- Onglet Carrière : emplacements de sauvegarde (rempli par js/career.js) -->
@@ -118,9 +44,9 @@
       <!-- ===== Colonne gauche : la course ===== -->
       <div class="menuCol quickOnly">
         <section class="card">
-          <h3 class="cardTitle"><span>🏁</span> Course</h3>
-          <aside id="circuitPreview" aria-label="Aperçu du circuit">
-            <canvas id="previewCanvas"></canvas>
+          <h3 class="cardTitle"><span>🏁</span> Race</h3>
+          <aside id="circuitPreview" aria-label="Track preview">
+            <canvas id="previewCanvas" role="img" aria-label="Track map"></canvas>
             <div id="previewInfo"></div>
           </aside>
           <div class="field">
@@ -129,53 +55,52 @@
           </div>
           <div class="fieldPair">
             <div class="field">
-              <label for="lapSelect">Tours</label>
+              <label for="lapSelect">Laps</label>
               <input type="number" id="lapSelect" min="1" max="99" step="1" value="3" inputmode="numeric" />
             </div>
             <div class="field">
-              <label for="weatherSelect">Ambiance</label>
+              <label for="weatherSelect">Conditions</label>
               <select id="weatherSelect">
-                <option value="day" selected>☀️ Jour</option>
-                <option value="rain">🌧️ Pluie</option>
-                <option value="night">🌙 Nuit</option>
+                <option value="day" selected>☀️ Day</option>
+                <option value="rain">🌧️ Rain</option>
+                <option value="night">🌙 Night</option>
               </select>
             </div>
           </div>
           <div class="field">
-            <label for="tyreSelect">Pneus de départ</label>
+            <label for="tyreSelect">Starting tyres</label>
             <select id="tyreSelect">
-              <option value="0">🔴 Tendres</option>
-              <option value="1" selected>🟡 Médiums</option>
-              <option value="2">⚪ Durs</option>
+              <option value="0">🔴 Soft</option>
+              <option value="1" selected>🟡 Medium</option>
+              <option value="2">⚪ Hard</option>
             </select>
           </div>
           <div class="field" id="qualiBox">
-            <label class="opt"><input type="checkbox" id="qualiToggle" /> ⏱️ Qualifications avant la course</label>
-            <small class="note">Un tour lancé avec tous les pilotes en même temps (seul le premier est visible, en
-              transparent) : le classement décide la grille de départ. Tous les modes sauf chrono ; en ligne, c'est l'hôte qui choisit.</small>
+            <label class="opt"><input type="checkbox" id="qualiToggle" /> ⏱️ Qualifying before the race</label>
+            <small class="note">One flying lap for everyone at the same time: the results set the starting grid.</small>
           </div>
           <p id="recordInfo" class="note"></p>
         </section>
 
         <section class="card">
-          <h3 class="cardTitle"><span>🤖</span> Adversaires</h3>
+          <h3 class="cardTitle"><span>🤖</span> Opponents</h3>
           <div class="fieldPair">
             <div class="field">
-              <label for="botSelect">Nombre de bots</label>
+              <label for="botSelect">Number of bots</label>
               <input type="number" id="botSelect" min="0" max="50" step="1" value="10" inputmode="numeric" />
             </div>
             <div class="field gridPicker">
-              <label for="gridSelect">Place sur la grille</label>
+              <label for="gridSelect">Grid position</label>
               <span class="gridCtrl">
                 <input type="number" id="gridSelect" min="1" max="51" step="1" value="5" inputmode="numeric" />
-                <label class="gridRand" title="Place de départ aléatoire"><input type="checkbox" id="gridRandom" /> 🎲 Aléatoire</label>
+                <label class="gridRand" title="Random starting position"><input type="checkbox" id="gridRandom" /> 🎲 Random</label>
               </span>
             </div>
           </div>
           <div class="field levelPicker">
-            <label for="diffSelect">Niveau des bots <output id="diffValue">100</output></label>
+            <label for="diffSelect">Bot skill <output id="diffValue">100</output></label>
             <input type="range" id="diffSelect" min="50" max="150" step="5" value="100" />
-            <small id="diffInfo">Normal : bon rythme, quelques erreurs</small>
+            <small id="diffInfo">Normal: good pace, a few mistakes</small>
           </div>
         </section>
       </div>
@@ -185,146 +110,147 @@
         <!-- Onglet Carrière : classements (rempli par js/career.js) -->
         <div class="careerOnly" id="careerSide"></div>
         <div id="lobby" class="card quickOnly" hidden>
-          <h2 id="lobbyTitle">Salon</h2>
-          <ul id="lobbyList"></ul>
+          <h2 id="lobbyTitle">Lobby</h2>
+          <ul id="lobbyList" aria-live="polite"></ul>
           <div class="field" id="netAssistBox">
-            <label for="netAssist">Aide au virage <small>(choix de l'hôte)</small></label>
+            <label for="netAssist">Steering assist <small>(host's choice)</small></label>
             <select id="netAssist">
-              <option value="-1" selected>🎛️ Chacun choisit</option>
-              <option value="0">🏁 Aucune aide pour personne</option>
-              <option value="1">🟡 Aide partielle pour tous</option>
-              <option value="2">🟢 Aide complète pour tous</option>
+              <option value="-1" selected>🎛️ Everyone chooses</option>
+              <option value="0">🏁 No assist for anyone</option>
+              <option value="1">🟡 Partial assist for all</option>
+              <option value="2">🟢 Full assist for all</option>
             </select>
             <small id="netAssistInfo" class="note"></small>
           </div>
           <p id="lobbyHint" class="help"></p>
-          <button id="lobbyStart" hidden>🏁 Lancer la course</button>
+          <button id="lobbyStart" hidden>🏁 Start the race</button>
           <details class="opts" id="netChampBox" hidden>
-            <summary>🏆 Championnat en ligne</summary>
-            <p class="help" id="netChampHelp">Clique sur les circuits dans l'ordre des courses (chacun une seule fois). Tous
-              les joueurs restent dans le salon entre les courses ; mêmes bots à chaque course. Points :
-              25-18-15-12-10-8-6-4-2-1, +1 pour le meilleur tour (top 10).</p>
+            <summary>🏆 Online championship</summary>
+            <p class="help" id="netChampHelp">Click the circuits in race order (each one only once). All players stay in
+              the lobby between races; same bots in every race. Points:
+              25-18-15-12-10-8-6-4-2-1, +1 for fastest lap (top 10).</p>
             <div id="netChampCircuits" class="champGrid"></div>
-            <button type="button" id="netChampStart" disabled>Choisis au moins 1 circuit</button>
+            <button type="button" id="netChampStart" disabled>Pick at least 1 circuit</button>
           </details>
-          <button id="lobbyLeave" class="ghostBtn">Quitter le salon</button>
+          <button id="lobbyLeave" class="ghostBtn">Leave the lobby</button>
         </div>
 
         <section class="card quickOnly" id="playCard">
-          <h3 class="cardTitle"><span>▶️</span> Jouer</h3>
+          <h3 class="cardTitle"><span>▶️</span> Play</h3>
           <div class="modeGrid">
-            <button id="onePlayer" class="mode"><b>🏎️ 1 Joueur</b><small>contre les bots</small></button>
-            <button id="twoPlayers" class="mode"><b>👥 2 Joueurs</b><small>sur le même PC</small></button>
-            <button id="chronoBtn" class="mode"><b>⏱️ Chrono</b><small>classement en ligne</small></button>
-            <button id="champBtn" class="mode"><b>🏆 Championnat</b><small>plusieurs courses</small></button>
+            <button id="onePlayer" class="mode"><b>🏎️ 1 Player</b><small>against the bots</small></button>
+            <button id="twoPlayers" class="mode"><b>👥 2 Players</b><small>on the same PC</small></button>
+            <button id="chronoBtn" class="mode"><b>⏱️ Time trial</b><small>solo hot laps, online ranking</small></button>
+            <button id="champBtn" class="mode"><b>🏆 Championship</b><small>several races</small></button>
           </div>
-          <p id="menuError" hidden></p>
+          <p id="menuError" role="status" aria-live="polite" hidden></p>
           <details class="opts" id="chronoBox">
-            <summary>⏱️ Classement chrono</summary>
-            <p class="help">Un seul pilote, pneus identiques pour tous, tours illimités, départ lancé. Sortir de la piste
-              invalide le tour. Circuit et ambiance : ceux de la carte « Course ». Les temps réalisés avec l'aide au
-              virage vont dans un classement à part : le classement principal est celui sans aide.</p>
+            <summary>⏱️ Time trial leaderboard</summary>
+            <p class="help">A single driver, the same tyres for everyone, unlimited laps, flying start. Leaving the track
+              invalidates the lap. Circuit and conditions: those of the “Race” card. Times set with the steering
+              assist go into a separate leaderboard: the main leaderboard is the one without assist.</p>
             <div id="chronoBoard"></div>
           </details>
           <details class="opts" id="champBox">
-            <summary>🏆 Championnat (points F1)</summary>
-            <p class="help">Clique sur les circuits dans l'ordre des courses (chacun une seule fois). Tours, ambiance, nombre
-              et niveau des bots : ceux réglés à gauche. Points : 25-18-15-12-10-8-6-4-2-1, +1 pour le meilleur tour (top 10).</p>
+            <summary>🏆 Championship (F1 points)</summary>
+            <p class="help">Click the circuits in race order (each one only once). Laps, conditions, number
+              and skill of the bots: those set on the left. Points: 25-18-15-12-10-8-6-4-2-1, +1 for fastest lap (top 10).</p>
             <div id="champCircuits"></div>
-            <button type="button" id="champStart" disabled>Choisis au moins 1 circuit</button>
+            <button type="button" id="champStart" disabled>Pick at least 1 circuit</button>
             <p id="champMsg" class="help"></p>
             <div id="champResume"></div>
           </details>
         </section>
 
         <details class="card opts quickOnly" id="onlineBox">
-          <summary><span>🌐</span> Multijoueur en ligne <small>plusieurs PC</small></summary>
-          <div class="optGrid">
-            <label class="netField">Pseudo <input type="text" id="netName" maxlength="12" autocomplete="off"
-                placeholder="Ton pseudo" /></label>
-            <label class="netField">Serveur <input type="text" id="netServer" autocomplete="off" /></label>
-            <label class="netField">Salon <input type="text" id="netRoom" maxlength="12" autocomplete="off"
-                placeholder="code" /></label>
+          <summary><span>🌐</span> Online multiplayer <small>several PCs</small></summary>
+          <label class="netField">Name <input type="text" id="netName" maxlength="12" autocomplete="off"
+              placeholder="Your name" /></label>
+          <button type="button" id="netCreate">➕ Create a lobby</button>
+          <p class="netOr">or join a friend</p>
+          <div class="netJoinRow">
+            <input type="text" id="netRoom" maxlength="12" autocomplete="off" placeholder="Lobby code" aria-label="Lobby code" />
+            <button type="button" id="netJoin">Join</button>
           </div>
-          <div class="optBtns">
-            <button type="button" id="netCreate">Créer un salon</button>
-            <button type="button" id="netJoin">Rejoindre</button>
-          </div>
-          <p id="netMsg" class="help"></p>
+          <details class="netAdv">
+            <summary>Server address (advanced)</summary>
+            <label class="netField">Server <input type="text" id="netServer" autocomplete="off" /></label>
+          </details>
+          <p id="netMsg" class="help" role="status" aria-live="polite"></p>
         </details>
 
         <section class="card">
-          <h3 class="cardTitle"><span>⚙️</span> Réglages</h3>
+          <h3 class="cardTitle"><span>⚙️</span> Settings</h3>
           <div class="field volBox">
             <label for="volMenu">Volume <small>(← →)</small></label>
             <span class="volCtrl">
-              <button type="button" class="volIcon" tabindex="-1" title="Couper le son (M)">🔊</button>
+              <button type="button" class="volIcon" tabindex="-1" title="Mute (M)">🔊</button>
               <input type="range" class="volSlider" id="volMenu" min="0" max="100" step="5" value="80" />
               <output class="volValue">80 %</output>
             </span>
           </div>
           <div class="field quickOnly">
-            <label for="assistSelect">Aide au virage</label>
+            <label for="assistSelect">Steering assist</label>
             <select id="assistSelect">
-              <option value="0" selected>🏁 Sans aide</option>
-              <option value="1">🟡 Partielle</option>
-              <option value="2">🟢 Complète</option>
+              <option value="0" selected>🏁 No assist</option>
+              <option value="1">🟡 Partial</option>
+              <option value="2">🟢 Full</option>
             </select>
             <small id="assistInfo" class="note"></small>
           </div>
           <details class="opts">
-            <summary>Fonctionnalités (activer / désactiver)</summary>
+            <summary>Features (on / off)</summary>
             <div class="optGrid">
-              <label class="opt"><input type="checkbox" id="opt_sound" checked /> 🔊 Son (moteur V10, pneus, pluie)</label>
-              <label class="opt"><input type="checkbox" id="opt_radio" checked /> 📻 Messages radio</label>
-              <label class="opt"><input type="checkbox" id="opt_fx" checked /> ✨ Effets visuels (tremblements, vignette,
-                poussière)</label>
-              <label class="opt"><input type="checkbox" id="opt_drs" checked /> 🚀 DRS et aspiration</label>
-              <label class="opt"><input type="checkbox" id="opt_tyres" checked /> 🛞 Pneus et arrêts aux stands</label>
-              <label class="opt"><input type="checkbox" id="opt_penalties" checked /> 🚩 Pénalités (limites de piste)</label>
-              <label class="opt"><input type="checkbox" id="opt_collisions" checked /> 💥 Collisions entre voitures</label>
+              <label class="opt"><input type="checkbox" id="opt_sound" checked /> 🔊 Sound (V10 engine, tyres, rain)</label>
+              <label class="opt"><input type="checkbox" id="opt_radio" checked /> 📻 Team radio</label>
+              <label class="opt"><input type="checkbox" id="opt_fx" checked /> ✨ Visual effects (shake, vignette,
+                dust)</label>
+              <label class="opt"><input type="checkbox" id="opt_drs" checked /> 🚀 DRS and slipstream</label>
+              <label class="opt"><input type="checkbox" id="opt_tyres" checked /> 🛞 Tyres and pit stops</label>
+              <label class="opt"><input type="checkbox" id="opt_penalties" checked /> 🚩 Penalties (track limits)</label>
+              <label class="opt"><input type="checkbox" id="opt_collisions" checked /> 💥 Car-to-car collisions</label>
               <label class="opt"><input type="checkbox" id="opt_minimap" checked /> 🗺️ Minimap</label>
-              <label class="opt"><input type="checkbox" id="opt_board" checked /> 📊 Classement en direct</label>
-              <label class="opt"><input type="checkbox" id="opt_gearbox" checked /> ⚙️ Boîte de vitesses et voyants</label>
-              <label class="opt"><input type="checkbox" id="opt_ghost" checked /> 👻 Fantôme (contre-la-montre)</label>
-              <label class="opt"><input type="checkbox" id="opt_rumble" checked /> 📳 Vibrations de la manette</label>
+              <label class="opt"><input type="checkbox" id="opt_board" checked /> 📊 Live standings</label>
+              <label class="opt"><input type="checkbox" id="opt_gearbox" checked /> ⚙️ Gearbox and shift lights</label>
+              <label class="opt"><input type="checkbox" id="opt_ghost" checked /> 👻 Ghost (time trial)</label>
+              <label class="opt"><input type="checkbox" id="opt_rumble" checked /> 📳 Controller vibration</label>
             </div>
             <div class="optBtns">
-              <button type="button" id="optAll">Tout activer</button>
-              <button type="button" id="optNone">Tout désactiver</button>
+              <button type="button" id="optAll">Enable all</button>
+              <button type="button" id="optNone">Disable all</button>
             </div>
           </details>
           <p id="padInfo" class="note"></p>
           <div class="optBtns ds5Box">
-            <button type="button" id="ds5Btn" hidden>🎮 Activer les vibrations manette PS5</button>
+            <button type="button" id="ds5Btn" hidden title="Works in Chrome or Edge">🎮 Enable PS5 controller vibration</button>
             <small id="ds5Info" class="help"></small>
           </div>
           <div class="optBtns ds5Box">
-            <button type="button" id="steamBtn" hidden>🎮 Connecter une manette Steam</button>
+            <button type="button" id="steamBtn" hidden title="Works in Chrome or Edge">🎮 Connect a Steam Controller</button>
             <small id="steamInfo" class="help"></small>
           </div>
         </section>
 
         <details class="card opts" id="keysBox">
-          <summary><span>🎮</span> Commandes</summary>
+          <summary><span>🎮</span> Controls</summary>
           <table class="keys">
-            <thead><tr><th></th><th>Clavier</th><th>Manette</th></tr></thead>
+            <thead><tr><th></th><th>Keyboard</th><th>Controller</th></tr></thead>
             <tbody>
-              <tr><th>Gaz</th><td><kbd>W</kbd> · P2 <kbd>↑</kbd></td><td>R2</td></tr>
-              <tr><th>Frein / arrière</th><td><kbd>S</kbd> · P2 <kbd>↓</kbd></td><td>L2</td></tr>
-              <tr><th>Direction</th><td><kbd>A</kbd> <kbd>D</kbd> · P2 <kbd>←</kbd> <kbd>→</kbd></td><td>Stick gauche</td></tr>
-              <tr><th>Prochains pneus</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> · P2 <kbd>8</kbd><kbd>9</kbd><kbd>0</kbd></td><td>L1 / R1</td></tr>
-              <tr><th>Caméra</th><td><kbd>C</kbd> (P1)</td><td>R3</td></tr>
-              <tr><th>Relancer le tour (chrono)</th><td><kbd>R</kbd></td><td>△</td></tr>
-              <tr><th>Pause</th><td><kbd>Échap</kbd> ou <kbd>P</kbd></td><td>Options</td></tr>
-              <tr><th>Son on / off</th><td><kbd>M</kbd></td><td>Croix ↑</td></tr>
+              <tr><th>Throttle</th><td><kbd>W</kbd> · P2 <kbd>↑</kbd></td><td>R2</td></tr>
+              <tr><th>Brake / reverse</th><td><kbd>S</kbd> · P2 <kbd>↓</kbd></td><td>L2</td></tr>
+              <tr><th>Steering</th><td><kbd>A</kbd> <kbd>D</kbd> · P2 <kbd>←</kbd> <kbd>→</kbd></td><td>Left stick</td></tr>
+              <tr><th>Next tyres</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> · P2 <kbd>8</kbd><kbd>9</kbd><kbd>0</kbd></td><td>L1 / R1</td></tr>
+              <tr><th>Camera</th><td><kbd>C</kbd> (P1)</td><td>R3</td></tr>
+              <tr><th>Restart lap (time trial)</th><td><kbd>R</kbd></td><td>△</td></tr>
+              <tr><th>Pause</th><td><kbd>Esc</kbd> or <kbd>P</kbd></td><td>Options</td></tr>
+              <tr><th>Sound on / off</th><td><kbd>M</kbd></td><td>D-pad ↑</td></tr>
             </tbody>
           </table>
           <ul class="tips">
-            <li>Changer de pneus : entre dans la voie des stands et arrête-toi dans ton emplacement.</li>
-            <li>DRS et aspiration automatiques derrière une autre voiture.</li>
-            <li>En ligne : WASD ou flèches pour conduire ; l'hôte choisit tours, ambiance et options communes.</li>
-            <li>Vibrations manette : Chrome ou Edge conseillés.</li>
+            <li>Changing tyres: enter the pit lane and stop in your box.</li>
+            <li>Automatic DRS and slipstream behind another car.</li>
+            <li>Online: WASD or arrow keys to drive; the host picks laps, conditions and shared options.</li>
+
           </ul>
           <p id="circuitInfo" class="note"></p>
         </details>
@@ -335,15 +261,15 @@
   </div>
 
   <div id="game" hidden>
-    <canvas id="gameCanvas" width="1280" height="640"></canvas>
+    <canvas id="gameCanvas" width="1280" height="640" role="img" aria-label="Race view"></canvas>
 
     <div id="hudTop">
       <div id="raceTime">0:00.000</div>
       <div id="fps">-- FPS</div>
     </div>
-    <button id="muteBtn" type="button" tabindex="-1" aria-pressed="false" title="Couper le son (M)">🔊</button>
+    <button id="muteBtn" type="button" tabindex="-1" aria-pressed="false" title="Mute (M)" aria-label="Mute (M)">🔊</button>
 
-    <div id="toasts"></div>
+    <div id="toasts" role="status" aria-live="polite"></div>
 
     <div class="hud hudLeft" id="hudP1"></div>
     <div class="hud hudRight" id="hudP2"></div>
@@ -351,19 +277,19 @@
 
     <div id="pauseOverlay" hidden>
       <h2>Pause</h2>
-      <p>Échap ou P pour reprendre</p>
+      <p>Esc or P to resume</p>
       <div class="volBox volPause">
         <span class="volCtrl">
-          <button type="button" class="volIcon" tabindex="-1" title="Couper le son (M)">🔊</button>
+          <button type="button" class="volIcon" tabindex="-1" title="Mute (M)">🔊</button>
           <input type="range" class="volSlider" min="0" max="100" step="5" value="80" aria-label="Volume" />
           <output class="volValue">80 %</output>
         </span>
-        <small class="volHint">Volume : ← → ou croix gauche / droite · Muet : M ou croix ↑</small>
+        <small class="volHint">Volume: ← → or D-pad left / right · Mute: M or D-pad ↑</small>
       </div>
       <div class="pauseBtns">
-        <button class="btn" id="resumeBtn">Reprendre</button>
-        <button class="btn" id="chronoEndBtn" hidden>🏁 Terminer la session</button>
-        <button class="btn ghostBtn" id="restartBtn">Recommencer</button>
+        <button class="btn" id="resumeBtn">Resume</button>
+        <button class="btn" id="chronoEndBtn" hidden>🏁 End session</button>
+        <button class="btn ghostBtn" id="restartBtn">Restart</button>
         <button class="btn ghostBtn" id="menuBtn">Menu</button>
       </div>
     </div>

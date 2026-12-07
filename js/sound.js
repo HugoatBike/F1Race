@@ -6,8 +6,8 @@
    - pneus, vent, pluie, collisions (impact, carbone, débris, rail métallique), feux, radio, public
    - volume (jauge 0-100, flèches gauche/droite dans le menu et la pause) et coupure (bouton 🔊, M, croix ↑)
    ========================================================= */
-const MUTE_KEY = "f1race.muted";
-const VOLUME_KEY = "f1race.volume";
+const MUTE_KEY = "divebomb.muted";
+const VOLUME_KEY = "divebomb.volume";
 const MASTER_LEVEL = 0.6;          // niveau général à 100 %
 
 const Sound = {
@@ -71,12 +71,12 @@ const Sound = {
     if (this.muted === false && !this.allowed) { this.allowed = true; this.init(); }   // réactive le son même s'il était décoché
     this.applyLevel(true);
     const b = document.querySelector("#muteBtn");
-    if (b) { b.textContent = this.muted ? "🔇" : "🔊"; b.title = (this.muted ? "Activer" : "Couper") + " le son (M)"; b.setAttribute("aria-pressed", String(this.muted)); }
+    if (b) { b.textContent = this.muted ? "🔇" : "🔊"; b.title = this.muted ? L("Unmute (M)", "Activer le son (M)") : L("Mute (M)", "Couper le son (M)"); b.setAttribute("aria-pressed", String(this.muted)); }
     this.syncVolumeUI();
   },
   toggleMute() {
     this.setMuted(!this.muted);
-    if (typeof toast === "function" && started) toast(this.muted ? "🔇 Son coupé" : "🔊 Son activé", "info", 1400);
+    if (typeof toast === "function" && started) toast(this.muted ? L("🔇 Sound off", "🔇 Son coupé") : L("🔊 Sound on", "🔊 Son activé"), "info", 1400);
   },
   // volume de 0 à 1 (par pas de 5 %)
   setVolume(v, noSave) {
@@ -94,7 +94,7 @@ const Sound = {
   syncVolumeUI() {
     const pct = Math.round(this.volume * 100);
     document.querySelectorAll(".volSlider").forEach((s) => { s.value = pct; s.style.setProperty("--fill", pct + "%"); });
-    document.querySelectorAll(".volValue").forEach((o) => { o.textContent = this.muted ? "muet" : pct + " %"; });
+    document.querySelectorAll(".volValue").forEach((o) => { o.textContent = this.muted ? L("muted", "muet") : pct + " %"; });
     document.querySelectorAll(".volIcon").forEach((b) => { b.textContent = this.muted || pct === 0 ? "🔇" : pct < 40 ? "🔈" : pct < 75 ? "🔉" : "🔊"; });
   },
 

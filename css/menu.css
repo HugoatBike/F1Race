@@ -19,7 +19,20 @@
   scrollbar-color: #3a3e47 transparent;
 }
 
-.menuHead { text-align: center; margin-bottom: 14px; }
+.menuHead { text-align: center; margin-bottom: 14px; position: relative; }
+/* Choix de la langue (EN / FR), en haut à droite du menu */
+.langSwitch {
+  position: absolute; top: 0; right: 0; display: flex;
+  border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 7px; overflow: hidden;
+}
+#menu .langSwitch button {
+  background: transparent; color: var(--muted); border: 0; border-radius: 0; margin: 0;
+  padding: 5px 9px; font-size: 12px; font-weight: 800; letter-spacing: 1px; cursor: pointer;
+}
+#menu .langSwitch button + button { border-left: 1px solid rgba(255, 255, 255, 0.15); }
+#menu .langSwitch button[aria-pressed="true"] { background: #d62828; color: #fff; }
+#menu .langSwitch button:hover:not([aria-pressed="true"]) { color: #fff; background: rgba(255, 255, 255, 0.08); }
+@media (max-width: 560px) { .langSwitch { position: static; display: inline-flex; margin-top: 8px; } }
 #menu h1 {
   margin: 0; font-size: 34px; font-style: italic; letter-spacing: 2px;
   display: inline-block; padding: 0 12px 4px; border-bottom: 4px solid #d62828;
@@ -84,15 +97,15 @@ details.card > summary:focus-visible { outline: 2px solid var(--done); outline-o
   display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
   width: 100%; margin: 0; padding: 12px 12px; text-align: left;
   font-size: 16px; color: #fff; border: 0; border-radius: 8px; cursor: pointer;
-  background: #0a84ff; transition: background 0.15s, transform 0.1s;
+  background: #0060df; transition: background 0.15s, transform 0.1s;
 }
 #menu .mode b { font-size: 16px; white-space: nowrap; }
 #menu .mode small { font-size: 12px; opacity: 0.85; }
-#menu .mode:hover { background: #3a9bff; }
+#menu .mode:hover { background: #1a73e8; }
 #menu .mode:active { transform: scale(0.98); }
 #menu .mode:focus-visible { outline: 3px solid var(--done); outline-offset: 2px; }
-#menu #onePlayer { background: #0a84ff; }
-#menu #onePlayer:hover { background: #3a9bff; }
+#menu #onePlayer { background: #0060df; }
+#menu #onePlayer:hover { background: #1a73e8; }
 #menu #twoPlayers { background: #5856d6; }
 #menu #twoPlayers:hover { background: #7472e6; }
 #playCard .opts { margin: 10px 0 0; }
@@ -100,10 +113,10 @@ details.card > summary:focus-visible { outline: 2px solid var(--done); outline-o
 /* Boutons génériques du menu (salon, championnat, etc.) */
 #menu button {
   display: block; width: 100%; margin: 10px 0 0; padding: 11px 16px; font-size: 15px;
-  cursor: pointer; border-radius: 7px; border: 0; background: #0a84ff; color: #fff;
+  cursor: pointer; border-radius: 7px; border: 0; background: #0060df; color: #fff;
   transition: background 0.15s; font-family: inherit;
 }
-#menu button:hover { background: #3a9bff; }
+#menu button:hover { background: #1a73e8; }
 #menu button:focus-visible { outline: 3px solid var(--done); outline-offset: 2px; }
 
 /* ---------- Sous-panneaux repliables (dans une carte) ---------- */
@@ -112,14 +125,14 @@ details.card > summary:focus-visible { outline: 2px solid var(--done); outline-o
 .card .opts:not(.card) > summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 2px 0; }
 .optGrid { display: grid; gap: 7px; margin: 10px 0 6px; }
 .opt { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
-.opt input { width: 17px; height: 17px; accent-color: #0a84ff; cursor: pointer; flex: none; }
+.opt input { width: 17px; height: 17px; accent-color: #0060df; cursor: pointer; flex: none; }
 .optBtns { display: flex; flex-wrap: wrap; gap: 6px; }
 #menu .optBtns button { display: inline-block; width: auto; margin: 6px 0 2px; padding: 7px 12px; font-size: 13px; background: #353a43; }
 #menu .optBtns button:hover { background: #444a55; }
 #menu .optBtns button:disabled { opacity: 0.45; cursor: not-allowed; }
 #onlineBox .optBtns button { flex: 1; }
-#menu #onlineBox .optBtns button#netCreate { background: #0a84ff; }
-#menu #onlineBox .optBtns button#netCreate:hover { background: #3a9bff; }
+#menu #onlineBox .optBtns button#netCreate { background: #0060df; }
+#menu #onlineBox .optBtns button#netCreate:hover { background: #1a73e8; }
 .ds5Box:not(:has(button:not([hidden]))):not(:has(small:not(:empty))) { display: none; }
 
 /* ---------- Commandes ---------- */
@@ -152,10 +165,10 @@ kbd {
 .volSlider:focus { outline: none; }
 .volSlider::-webkit-slider-runnable-track {
   height: 6px; border-radius: 3px;
-  background: linear-gradient(90deg, #0a84ff var(--fill, 80%), #3a3f48 var(--fill, 80%));
+  background: linear-gradient(90deg, #0060df var(--fill, 80%), #3a3f48 var(--fill, 80%));
 }
 .volSlider::-moz-range-track { height: 6px; border-radius: 3px; background: #3a3f48; }
-.volSlider::-moz-range-progress { height: 6px; border-radius: 3px; background: #0a84ff; }
+.volSlider::-moz-range-progress { height: 6px; border-radius: 3px; background: #0060df; }
 .volSlider::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -5px;
   border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
@@ -171,7 +184,7 @@ kbd {
 .gridCtrl { display: flex; align-items: center; gap: 8px; }
 .gridCtrl input[type="number"] { flex: 1; min-width: 0; }
 .gridRand { display: flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; }
-.gridRand input { width: 16px; height: 16px; accent-color: #0a84ff; cursor: pointer; }
+.gridRand input { width: 16px; height: 16px; accent-color: #0060df; cursor: pointer; }
 
 /* ---------- Jauge du niveau des bots ---------- */
 .levelPicker > label { display: flex; align-items: center; justify-content: space-between; }
@@ -235,8 +248,8 @@ kbd {
 #previewInfo span { font-size: 12px; color: var(--muted); }
 
 /* ---------- Championnat ---------- */
-#menu #champBtn { background: #b8860b; }
-#menu #champBtn:hover { background: #d4a017; }
+#menu #champBtn { background: #8a6400; }
+#menu #champBtn:hover { background: #a07600; }
 #champCircuits, .champGrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 8px 0; }
 .champCols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: column; gap: 6px; }
 .champSep { grid-column: 1 / -1; margin: 6px 0 0; padding-bottom: 3px; border-bottom: 1px solid #3a3e47; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
@@ -256,6 +269,6 @@ kbd {
 .champChip.on i { background: #d4a017; color: #111; }
 .champChip span { grid-column: 2; min-width: 0; line-height: 1.2; overflow-wrap: break-word; }
 .champChip small { grid-column: 2; color: var(--muted); font-size: 11px; white-space: nowrap; }
-#menu #champStart { margin-top: 4px; background: #b8860b; }
+#menu #champStart { margin-top: 4px; background: #8a6400; }
 #menu #champStart:disabled { background: #3a3d44; color: var(--muted); cursor: not-allowed; }
 #champResume .optBtns { justify-content: center; }

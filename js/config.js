@@ -24,9 +24,9 @@ const DRS_DRAG = 0.6;           // traînée avec l'aileron ouvert (DRS)
 
 // --- Stratégie : pneus, stands, pénalités ---
 const COMPOUNDS = [
-  { id: "S", name: "Tendres", color: "#ff3b3b", grip: 1.07, wear: 1.5 },   // plus d'adhérence, s'usent vite
-  { id: "M", name: "Médiums", color: "#ffd23f", grip: 1.00, wear: 1.0 },
-  { id: "H", name: "Durs", color: "#f2f2f2", grip: 0.94, wear: 0.65 }      // moins d'adhérence, durent longtemps
+  { id: "S", name: L("Soft", "Tendres"), color: "#ff3b3b", grip: 1.07, wear: 1.5 },   // plus d'adhérence, s'usent vite
+  { id: "M", name: L("Medium", "Médiums"), color: "#ffd23f", grip: 1.00, wear: 1.0 },
+  { id: "H", name: L("Hard", "Durs"), color: "#f2f2f2", grip: 0.94, wear: 0.65 }      // moins d'adhérence, durent longtemps
 ];
 const WEAR_BASE = 1.6e-5;       // usure normale par mise à jour
 const WEAR_SLIP = 8.0e-5;       // usure en plus quand ça glisse / patine
@@ -80,7 +80,7 @@ const ASSISTS = [
   { lat: 0.92, tc: 0.90, abs: 0.85, slide: 1.5, over: 0.5, esc: 0.25 },       // 1 : partielle
   { lat: 0.85, tc: 0.80, abs: 0.75, slide: 1.1, over: 0, esc: 0.35 }          // 2 : complète
 ];
-const ASSIST_LABELS = ["Sans aide", "Aide partielle", "Aide complète"];
+const ASSIST_LABELS = [L("No assist", "Sans aide"), L("Partial assist", "Aide partielle"), L("Full assist", "Aide complète")];
 const ASSIST_SCRUB = 1.0;       // vitesse perdue quand l'aide redresse une glisse (x vitesse latérale supprimée)
 
 // --- Circuit ---
@@ -119,12 +119,12 @@ function difficultyFor(v) {
 // Texte affiché sous la jauge
 function botLevelLabel(v) {
   const l = botLevelOf(v);
-  if (l < 65) return "Débutant : bots lents et maladroits, idéal pour apprendre";
-  if (l < 85) return "Facile : bots prudents qui font souvent des erreurs";
-  if (l < 110) return "Normal : bon rythme, quelques erreurs";
-  if (l < 130) return "Difficile : rapides et rarement en faute";
-  if (l < 145) return "Expert : très rapides, presque aucune erreur";
-  return "Légende : tous les bots roulent à la limite, très compliqués à battre";
+  if (l < 65) return L("Beginner: slow, clumsy bots, ideal for learning", "Débutant : bots lents et maladroits, idéal pour apprendre");
+  if (l < 85) return L("Easy: careful bots that often make mistakes", "Facile : bots prudents qui font souvent des erreurs");
+  if (l < 110) return L("Normal: good pace, a few mistakes", "Normal : bon rythme, quelques erreurs");
+  if (l < 130) return L("Hard: fast and rarely make mistakes", "Difficile : rapides et rarement en faute");
+  if (l < 145) return L("Expert: very fast, almost no mistakes", "Expert : très rapides, presque aucune erreur");
+  return L("Legend: every bot drives on the limit, very hard to beat", "Légende : tous les bots roulent à la limite, très compliqués à battre");
 }
 
 // --- Thème visuel par défaut (un circuit ne redéfinit que les couleurs qui changent : champ "theme") ---
@@ -158,8 +158,8 @@ function circuitList() {
 }
 // Titre du groupe d'un circuit dans les menus (séparation saison / autres)
 function circuitGroup(c) {
-  return SEASON_ORDER.includes(c.id) ? "🏁 Grands Prix de la saison 2027" : "🛣️ Autres circuits";
+  return SEASON_ORDER.includes(c.id) ? L("🏁 2027 season Grands Prix", "🏁 Grands Prix de la saison 2027") : L("🛣️ Other circuits", "🛣️ Autres circuits");
 }
 
 // --- Stockage local ---
-const SETTINGS_KEY = "f1race.settings", RECORDS_KEY = "f1race.records", AUTO_KEY = "f1race.auto";
+const SETTINGS_KEY = "divebomb.settings", RECORDS_KEY = "divebomb.records", AUTO_KEY = "divebomb.auto";

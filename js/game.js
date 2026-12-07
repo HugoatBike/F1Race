@@ -86,18 +86,18 @@ async function startGame(count) {
 
   menuError.hidden = false;
   menuError.style.color = "#9a9da6";
-  menuError.textContent = `Construction de ${circuit.name}…`;
+  menuError.textContent = `${L("Building", "Construction de")} ${circuit.name}…`;
   await sleep(30);
 
   try {
     buildTrack();
     prepareTrackPaths();
     buildMinimap();
-    await prepareChunks((f) => { menuError.textContent = `Construction de ${circuit.name}… ${Math.round(f * 100)} %`; });
+    await prepareChunks((f) => { menuError.textContent = `${L("Building", "Construction de")} ${circuit.name}… ${Math.round(f * 100)} %`; });
   } catch (err) {
     console.error(err);
     menuError.style.color = "#ff6b6b";
-    menuError.textContent = "Erreur pendant la création du circuit (voir la console).";
+    menuError.textContent = L("Error while building the circuit (see the console).", "Erreur pendant la création du circuit (voir la console).");
     return;
   }
 
@@ -125,8 +125,8 @@ async function startGame(count) {
   if (pitMandatory()) {                                // tour conseillé pour l'arrêt, selon le pneu de départ (usure ≈ 85 %)
     const pitLap = (h) => Math.max(1, Math.min(totalLaps - 1, Math.round(0.85 * WEAR_RACE_SHARE * Math.max(TYRE_RULE_LAPS, totalLaps) / COMPOUNDS[h.comp].wear)));
     const hs = humans.filter(Boolean);
-    const txt = hs.map((h) => `${hs.length > 1 ? h.name + " · " : ""}${COMPOUNDS[h.comp].name} : pit vers le tour ${pitLap(h)}`).join("  |  ");
-    setTimeout(() => toast(`Arrêt obligatoire · ${txt}`, "info", 4500), 2800);
+    const txt = hs.map((h) => `${hs.length > 1 ? h.name + " · " : ""}${COMPOUNDS[h.comp].name}${L(": pit around lap", " : pit vers le tour")} ${pitLap(h)}`).join("  |  ");
+    setTimeout(() => toast(`${L("Mandatory pit stop", "Arrêt obligatoire")} · ${txt}`, "info", 4500), 2800);
   }
 
   gameTime = 0;
@@ -238,11 +238,11 @@ async function countdown() {
   lightsVisible = false;
   for (const c of cars) { c.thr = 0; c.rpm = 0.3; }
   Sound.lightsOut();
-  toast(weather === "rain" ? "Piste mouillée : prudence !" : weather === "night" ? "Course de nuit : phares allumés" : "Bonne course !", "good", 2600);
+  toast(weather === "rain" ? L("Wet track: take care!", "Piste mouillée : prudence !") : weather === "night" ? L("Night race: lights on", "Course de nuit : phares allumés") : L("Have a good race!", "Bonne course !"), "good", 2600);
 }
 
 /* ---------- Réglages mémorisés, records, menu pause, relance ---------- */
-const WEATHER_LABEL = { day: "jour", rain: "pluie", night: "nuit" };
+const WEATHER_LABEL = { day: L("day", "jour"), rain: L("rain", "pluie"), night: L("night", "nuit") };
 
 // Liste des circuits du menu (remplie à partir de CIRCUITS) et ligne d'infos
 function populateCircuits() {
@@ -260,14 +260,14 @@ function selectedCircuitId() {
 }
 function updateCircuitInfo() {
   const c = CIRCUITS[selectedCircuitId()];
-  if (circuitInfo && c) circuitInfo.textContent = `Circuit : ${c.name} (${c.length}, échelle réelle)`;
+  if (circuitInfo && c) circuitInfo.textContent = `Circuit${L(":", " :")} ${c.name} (${c.length}, ${L("real scale", "échelle réelle")})`;
   if (typeof drawCircuitPreview === "function") drawCircuitPreview();   // aperçu à droite du menu
 }
 
 function updateRecordInfo() {
   if (!recordInfo || !weatherSelect) return;
   const r = records[recordKey(weatherSelect.value, circuitSelect.value)];
-  recordInfo.textContent = r ? `🏁 Record du circuit (${WEATHER_LABEL[weatherSelect.value]}) : ${fmt(r)}` : "🏁 Pas encore de record pour cette ambiance";
+  recordInfo.textContent = r ? `🏁 ${L("Lap record", "Record du circuit")} (${WEATHER_LABEL[weatherSelect.value]})${L(":", " :")} ${fmt(r)}` : L("🏁 No record yet in these conditions", "🏁 Pas encore de record pour cette ambiance");
 }
 
 function loadSettings() {
@@ -290,6 +290,9 @@ function loadSettings() {
       if (el && st.opts[k] !== undefined) el.checked = !!st.opts[k];
     }
   }
+  // Réglage système « réduire les animations » : effets visuels (tremblements, vignette) coupés par défaut
+  const fx = document.querySelector("#opt_fx");
+  if (fx && !(st && st.opts && st.opts.fx !== undefined) && window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) fx.checked = false;
   syncOptionUI();
   updateDiffInfo();
   if (circuitSelect) circuitSelect.value = selectedCircuitId();   // circuit mémorisé inconnu -> circuit par défaut
@@ -315,9 +318,9 @@ function updateAssistInfo() {
   const el = document.querySelector("#assistInfo");
   if (!el) return;
   el.textContent = [
-    "Aucune aide : à toi de doser gaz, frein et volant. C'est le plus rapide si tu conduis bien.",
-    "Aide partielle : limite le patinage, le blocage des roues et les grosses glisses. Environ 1,5 s plus lent par minute de tour qu'un tour parfait sans aide.",
-    "Aide complète : la voiture ne glisse presque plus. Idéal pour s'amuser ou débuter, mais environ 3 s plus lent par minute de tour."
+    L("No assist: it's up to you to manage throttle, brakes and steering. The fastest option if you drive well.", "Aucune aide : à toi de doser gaz, frein et volant. C'est le plus rapide si tu conduis bien."),
+    L("Partial assist: limits wheelspin, locking and big slides. About 1.5 s slower per minute of lap than a perfect lap without assist.", "Aide partielle : limite le patinage, le blocage des roues et les grosses glisses. Environ 1,5 s plus lent par minute de tour qu'un tour parfait sans aide."),
+    L("Full assist: the car barely slides anymore. Ideal for fun or for beginners, but about 3 s slower per minute of lap.", "Aide complète : la voiture ne glisse presque plus. Idéal pour s'amuser ou débuter, mais environ 3 s plus lent par minute de tour.")
   ][readAssist()];
 }
 

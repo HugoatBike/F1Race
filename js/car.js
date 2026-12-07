@@ -188,7 +188,7 @@ function updatePlayer(player, controls, padIndex) {
           const far = player.human ? 1 : Math.max(0.3, 1 - Math.hypot(player.x - player1.x, player.y - player1.y) / 600);
           Sound.impact(Math.min(1, vn / 3) * far, "wall", player.human ? 0 : (player.x - player1.x) / 500);
         }
-        if (vn > 1.5 && player.human && (!player.lastHit || gameTime - player.lastHit > 3000)) { player.lastHit = gameTime; toast("Contact avec le mur !", "warn"); }
+        if (vn > 1.5 && player.human && (!player.lastHit || gameTime - player.lastHit > 3000)) { player.lastHit = gameTime; toast(L("Wall contact!", "Contact avec le mur !"), "warn"); }
         for (let k = 0; OPT.fx && k < 8 && particles.length < 300; k++) {
           particles.push({ x: nx, y: ny, vx: -wx * Math.random() * 1.5 + (Math.random() - 0.5) * 1.5, vy: -wy * Math.random() * 1.5 + (Math.random() - 0.5) * 1.5, life: 1, size: 1.5, spark: true });
         }
@@ -279,7 +279,7 @@ function changeTyres(p) {
   p.pitDone = true;
   p.pitServed = true;
   if (p.human) {
-    toast(`${p.name} · Pneus changés : ${COMPOUNDS[p.comp].name}`, "good", 2600);
+    toast(`${p.name} · ${L("New tyres:", "Pneus changés :")} ${COMPOUNDS[p.comp].name}`, "good", 2600);
     Sound.pitTone();
   } else if (p.brain) {
     p.brain.lapWear0 = undefined;                    // tour avec arrêt : pas de mesure d'usure
@@ -300,9 +300,9 @@ function trackLimits(p) {
     p.warns++;
     if (p.warns % 3 === 0) {
       p.penalty += 5000;
-      if (p.human) toast(`${p.name} · Pénalité +5 s (limites de piste)`, "warn", 3200);
+      if (p.human) toast(`${p.name} · ${L("+5 s penalty (track limits)", "Pénalité +5 s (limites de piste)")}`, "warn", 3200);
     } else if (p.human) {
-      toast(`${p.name} · Limites de piste : avertissement ${p.warns % 3}/3`, "warn", 2200);
+      toast(`${p.name} · ${L("Track limits: warning", "Limites de piste : avertissement")} ${p.warns % 3}/3`, "warn", 2200);
     }
   }
   p.wasOff = off;
@@ -337,7 +337,7 @@ function carCollisions() {
           A.lastBump = B.lastBump = gameTime;
           for (const q of [A, B]) {
             if (q.human) { q.shake = Math.max(q.shake, Math.min(6, sev * 5)); rumble(padOf(q), Math.min(1, sev * 0.8), 0.5, 140); }
-            if (q.human && sev > 0.6 && (!q.lastToast || gameTime - q.lastToast > 3000)) { q.lastToast = gameTime; toast("Contact !", "warn", 1500); }
+            if (q.human && sev > 0.6 && (!q.lastToast || gameTime - q.lastToast > 3000)) { q.lastToast = gameTime; toast(L("Contact!", "Contact !"), "warn", 1500); }
           }
           if (player1 && Math.hypot(A.x - player1.x, A.y - player1.y) < 600) {
             const near = A.human || B.human ? 1 : Math.max(0.3, 1 - Math.hypot(A.x - player1.x, A.y - player1.y) / 600);
@@ -431,7 +431,7 @@ function updateAero(p) {
   }
   p.draft += (draftT - p.draft) * 0.08;
   const avail = !p.finished && inDrsZone(p.ti) && gapMin < 320 && (p.lap > 0 || p.sector > 0);
-  if (avail && !p.drsAvail && p.human) toast("DRS disponible", "good", 1800);
+  if (avail && !p.drsAvail && p.human) toast(L("DRS available", "DRS disponible"), "good", 1800);
   p.drsAvail = avail;
   p.drs = avail && p.brk < 0.1 && (p.thr > 0.8 || (p.drs && p.thr > 0.3));
 }

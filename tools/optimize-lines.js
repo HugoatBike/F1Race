@@ -9,7 +9,7 @@
    « la plus courte » / « la moins courbée ») et on la déforme petit à petit (bosses en cloche à gauche
    ou à droite) en ne gardant que ce qui fait baisser le temps au tour calculé par physProfile
    (même physique que la voiture : adhérence, appui aéro, freins, moteur, traînée).
-   Résultat : js/circuits/racing-lines.js (chargé par index.html, lu par buildRacingLine dans track.js).
+   Résultat : js/circuits/racing-lines.js (chargé par js/load.js, lu par buildRacingLine dans track.js).
    Si un circuit est modifié (longueur, largeur...), sa trajectoire enregistrée est ignorée par le jeu :
    relancer ce script pour la recalculer.
    ========================================================= */
@@ -22,14 +22,15 @@ const J = (f) => fs.readFileSync(path.join(ROOT, "js", f), "utf8");
 
 // Charge le code du jeu nécessaire au calcul (config, circuits, utils, track) sans navigateur
 function loadGame() {
-  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const list = J("load.js");                     // liste des scripts du jeu (dans l'ordre)
   let src = `
     var document = { querySelector: () => null, querySelectorAll: () => [] };
+    var LANG = "en"; function L(en) { return en; }   // textes : anglais (js/i18n.js n'est pas chargé ici)
     let OPT = { drs: true, tyres: true };
     let weather = "day", circuit = null, theme = null, patterns = null, track = null;
     var RACING_LINES = {};                       // on part des trajectoires calculées par le jeu
   ` + J("config.js");
-  for (const m of html.matchAll(/src="js\/circuits\/([^"]+)"/g)) if (m[1] !== "racing-lines.js") src += "\n" + J("circuits/" + m[1]);
+  for (const m of list.matchAll(/"circuits\/([^"]+)"/g)) if (m[1] !== "racing-lines.js") src += "\n" + J("circuits/" + m[1]);
   src += J("utils.js") + J("track.js");
   src += "\n;({ CIRCUITS, applyCircuit, buildTrack, racingLineBlend, racingLineGeom, physProfile, encodeRacingLine, decodeRacingLine, get track() { return track; }, get TRACK_HALF_W() { return TRACK_HALF_W; } })";
   return vm.runInNewContext(src, { console, Math, Float64Array, Float32Array, Uint8Array, Int16Array, Map, Set, JSON, Array, Object, Number, parseInt, isFinite, String, Buffer });

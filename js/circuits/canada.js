@@ -33,11 +33,11 @@ CIRCUITS.canada = {
     ["A", "a36", 21.0, 62.76], ["S", "s6", 5.42], ["A", "a37", 107.0, -7.50], ["A", "a38", 46.8, -34.29],
     ["A", "a39", 85.1, -24.25], ["A", "a40", 1140.3, -11.56], ["A", "a41", 701.5, 2.29], ["A", "a42", 335.8, -5.80],
     ["S", "s7", 26.00], ["A", "a43", 584.5, -8.43], ["A", "a44", 229.4, -9.49], ["S", "s8", 100.52],
-    ["A", "L'Épingle", 21.0, 182.42], ["S", "s9", 4.52], ["A", "a45", 289.8, 9.49], ["A", "a46", 150.3, -24.40],
+    ["A", "Hairpin", 21.0, 182.42], ["S", "s9", 4.52], ["A", "a45", 289.8, 9.49], ["A", "a46", 150.3, -24.40],
     ["S", "s10", 68.00], ["A", "a47", 398.2, 6.33], ["S", "s11", 228.00], ["A", "a48", 185.3, 9.28],
     ["S", "d7", 134.00], ["A", "d8", 1487.2, -2.39], ["S", "d9", 452.00], ["A", "a49", 140.5, 7.34],
     ["S", "s12", 2.85], ["A", "a50", 21.0, 51.10], ["S", "s13", 0.65], ["A", "a51", 66.7, 6.88],
-    ["A", "a52", 47.5, -12.05], ["A", "Mur des Champions", 22.3, -35.97], ["A", "a53", 46.3, -14.84], ["A", "a54", 1464.1, -2.19],
+    ["A", "a52", 47.5, -12.05], ["A", "Wall of Champions", 22.3, -35.97], ["A", "a53", 46.3, -14.84], ["A", "a54", 1464.1, -2.19],
     ["S", "end", 288.00]
   ],
 
@@ -48,9 +48,9 @@ CIRCUITS.canada = {
   // petits arcs dont le nom n'est pas écrit au sol
   hiddenCorners: ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12", "a13", "a14", "a15", "a16", "a17", "a18", "a19", "a20", "a21", "a22", "a23", "a24", "a25", "a26", "a27", "a28", "a29", "a30", "a31", "a32", "a33", "a34", "d2", "d4", "d5", "a35", "a36", "a37", "a38", "a39", "a40", "a41", "a42", "a43", "a44", "a45", "a46", "a47", "a48", "d8", "a49", "a50", "a51", "a52", "a53", "a54"],
   // lignes droites dont le nom est écrit au sol
-  straightNames: { pit: "Ligne des puits" },
+  straightNames: { pit: "Pit Straight" },
   // tribunes : [position en px par rapport à la ligne, nombre de points] et virages à entourer
-  stands: { straights: [[-450, 110], [-100, 90]], corners: ["Senna", "L'Épingle", "Mur des Champions"] },
+  stands: { straights: [[-450, 110], [-100, 90]], corners: ["Senna", "Hairpin", "Wall of Champions"] },
   // voie des stands (px par rapport à la ligne d'arrivée)
   pit: { s0: -620, s1: 700, bay0: -300, bayGap: 36, building: -520 },
   halfWidth: 38,                 // piste étroite d'un circuit semi-urbain
@@ -152,11 +152,11 @@ CIRCUITS.canada = {
     }
 
     // ---- 6) « Bienvenue au Québec » sur le Mur des Champions (sortie de la chicane finale) ----
-    const wc = k.corner("Mur des Champions");
+    const wc = k.corner("Wall of Champions");
     if (wc) {
       const i = (wc.i + 8) % N, sg = -wc.turn, o = E3[i] + 10;
       const [wx, wy] = k.at(i, sg, o);
-      k.label(wx, wy, Math.atan2(track.ty[i], track.tx[i]), "BIENVENUE AU QUÉBEC", 13, "rgba(255,255,255,0.95)", true);
+      k.label(wx, wy, Math.atan2(track.ty[i], track.tx[i]), "WELCOME TO QUEBEC", 13, "rgba(255,255,255,0.95)", true);
     }
 
     k.boards(13, 4);

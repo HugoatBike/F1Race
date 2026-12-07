@@ -1,0 +1,78 @@
+/* =========================================================
+   Finitions : lisibilité, contrastes (WCAG AA 4,5:1), focus clavier, tailles de clic.
+   Chargé en DERNIER : ne fait que corriger les autres feuilles, l'identité (sombre + rouge) ne change pas.
+   ========================================================= */
+:root {
+  --muted: #b0b3bb;          /* gris secondaire plus clair (≈ 5:1 sur les cartes, avant 4:1) */
+}
+
+/* Une seule famille de police partout (les boutons et champs n'en héritaient pas toujours) */
+button, input, select, textarea, kbd, .champChip i { font-family: inherit !important; }
+
+/* ---------- Focus clavier visible partout ---------- */
+:focus-visible { outline: 2px solid var(--done); outline-offset: 2px; }
+#menu summary:focus-visible, .cTabs button:focus-visible { outline: 2px solid var(--done); outline-offset: 2px; border-radius: 4px; }
+
+/* ---------- Couleurs des boutons ----------
+   Bleu d'action #0060df (blanc dessus ≈ 5,6:1, avant #0a84ff : 3,6:1), championnat #8a6400 (≈ 5,4:1, avant 3,3:1)
+   et chrono vert #0b7a68 : changés directement dans base.css / menu.css / chrono.css.
+   Le rouge reste réservé à la marque (titre, onglet actif, bouton de lancement). */
+#menu .mode small { opacity: 1; font-size: 12.5px; }
+#menu #champStart:disabled, #menu #netChampStart:disabled { color: #c4c7ce; }
+
+/* ---------- Texte : 12 px minimum ---------- */
+.note, .tips { font-size: 13px; }
+.field > label small, details.card > summary small, .champSep small { font-size: 12px; }
+.keys thead th, .champSep, .volHint, .levelPicker small, #previewInfo span { font-size: 12px; }
+#menu .champCols .champChip { font-size: 12px; }
+.champChip small, .champChip i { font-size: 12px; }
+.cKpis small, .cUpg small, .cSlot small, .cAxis { font-size: 12px; }
+::placeholder { color: #a3a7af; opacity: 1; }
+
+/* ---------- Tailles de clic ---------- */
+.opt { min-height: 34px; padding: 2px 6px; margin: 0 -6px; border-radius: 6px; }
+.opt:hover { background: rgba(255, 255, 255, 0.05); }
+.opt input { width: 20px; height: 20px; }
+.gridRand { min-height: 38px; padding: 0 4px; }
+.gridRand input { width: 18px; height: 18px; }
+.field select, .field input[type="number"] { min-height: 40px; }
+#menu .optBtns button { min-height: 36px; padding: 8px 14px; }
+.volBox .volIcon, #menu .volBox .volIcon { width: 36px; height: 36px; font-size: 17px; }
+.card .opts:not(.card) > summary { min-height: 30px; display: flex; align-items: center; gap: 6px; }
+
+/* ---------- Multijoueur : créer = action principale, rejoindre = code + bouton ---------- */
+#onlineBox .netField { min-height: 40px; }
+#onlineBox input[type="text"] {
+  min-height: 40px; background: #2a2d34; color: var(--text); border: 1px solid var(--line);
+  border-radius: 7px; padding: 8px 10px; font-size: 15px;
+}
+#onlineBox .netField input { max-width: 70%; }
+#menu #onlineBox #netCreate { margin-top: 10px; font-weight: 700; }
+.netOr {
+  display: flex; align-items: center; gap: 10px; margin: 12px 0 8px;
+  color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+}
+.netOr::before, .netOr::after { content: ""; flex: 1; height: 1px; background: #3a3e47; }
+.netJoinRow { display: flex; gap: 8px; }
+.netJoinRow input { flex: 1; min-width: 0; text-transform: uppercase; }
+#menu .netJoinRow button { width: auto; margin: 0; padding: 8px 18px; background: #353a43; }
+#menu .netJoinRow button:hover { background: #444a55; }
+.netAdv { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.netAdv summary { cursor: pointer; min-height: 28px; display: flex; align-items: center; }
+.netAdv .netField { margin-top: 6px; color: var(--text); }
+
+/* ---------- Animations réduites (réglage du système) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Écran d'ordinateur : menu un peu plus large (les noms des circuits tiennent sur 3 colonnes en 12 px) ---------- */
+#menu { width: min(96vw, 980px); }
+.netAdv summary { list-style: none; gap: 6px; }
+.netAdv summary::-webkit-details-marker { display: none; }
+.netAdv summary::before { content: "▸"; transition: transform 0.15s; }
+.netAdv[open] summary::before { transform: rotate(90deg); }

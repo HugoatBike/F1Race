@@ -72,7 +72,7 @@ CIRCUITS.austin = {
   // zones DRS : ligne droite des stands et grande ligne droite entre les virages 11 et 12
   drsStraights: ["pit", "end", "back"],
   // lignes droites dont le nom est écrit au sol
-  straightNames: { pit: "Ligne des stands" },
+  straightNames: { pit: "Main Straight" },
   // petits arcs intermédiaires dont le nom n'est pas écrit au sol
   hiddenCorners: ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12", "a13", "a14", "a15", "a16", "a17", "a18", "a19", "a20", "a21", "a22", "a23", "a24"],
   // tribunes : [position en px par rapport à la ligne, nombre de points] et virages à entourer
@@ -147,7 +147,7 @@ CIRCUITS.austin = {
         k.line("veil", [[x + Math.cos(t) * 22, y + Math.sin(t) * 22], [x + Math.cos(t + 0.35) * 64, y + Math.sin(t + 0.35) * 64]], 70);
       }
       k.circle("towerTop", x, y, 13);
-      k.label(x, y - 98, 0, "Tour d'observation", 14, "rgba(255,255,255,0.75)", true);
+      k.label(x, y - 98, 0, "Observation tower", 14, "rgba(255,255,255,0.75)", true);
     }
 
     // ---- 3) Étoile du Texas tondue dans l'herbe de l'intérieur ----

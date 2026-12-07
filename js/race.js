@@ -26,7 +26,7 @@ function rankToasts() {
     if (r === m.pend) m.n++; else { m.pend = r; m.n = 1; }
     if (m.n >= 2 && m.pend !== m.shown) {
       const up = m.pend < m.shown;
-      toast(`${h.name} · ${up ? "Dépassement ! " : "Place perdue : "}P${m.pend}`, up ? "good" : "warn", 2200);
+      toast(`${h.name} · ${up ? L("Overtake! ", "Dépassement ! ") : L("Position lost: ", "Place perdue : ")}P${m.pend}`, up ? "good" : "warn", 2200);
       m.shown = m.pend;
     }
   }
@@ -80,7 +80,7 @@ function physicsStep() {
 
   for (const p of cars) {
     trackLimits(p);
-    if (OPT.tyres && p.human && p.wear > 0.7 && !p.warnedWear) { p.warnedWear = true; toast(`${p.name} · Pneus usés : rentre aux stands !`, "warn", 3000); }
+    if (OPT.tyres && p.human && p.wear > 0.7 && !p.warnedWear) { p.warnedWear = true; toast(`${p.name} · ${L("Worn tyres: box, box!", "Pneus usés : rentre aux stands !")}`, "warn", 3000); }
   }
   if (timeTrial && started && !player1.finished) ghost.rec.push(player1.x, player1.y, player1.angle);
 
@@ -148,15 +148,15 @@ function handleSectors(player, prefix) {
     if (isBest) player.bestLap = lapTime;
     if (player.human) {
       const d = prevBest === null ? "" : `  (${lapTime >= prevBest ? "+" : "−"}${(Math.abs(lapTime - prevBest) / 1000).toFixed(2)})`;
-      toast(`${player.name} · Tour ${player.lap} : ${fmt(lapTime)}${d}${isBest ? "  ⚡" : ""}`, isBest ? "purple" : "info", 3200);
+      toast(`${player.name} · ${L("Lap", "Tour")} ${player.lap}${L(":", " :")} ${fmt(lapTime)}${d}${isBest ? "  ⚡" : ""}`, isBest ? "purple" : "info", 3200);
       Sound.radio(isBest);
-      if (player.lap === totalLaps - 1) setTimeout(() => toast("Dernier tour !", "good", 2200), 900);
+      if (player.lap === totalLaps - 1) setTimeout(() => toast(L("Final lap!", "Dernier tour !"), "good", 2200), 900);
       const rkey = recordKey(weather), rec = records[rkey];
       if (!rec || lapTime < rec) {
         records[rkey] = lapTime;
         storeSet(RECORDS_KEY, records);
         player.newRecord = true;
-        if (rec) setTimeout(() => toast("🏆 Nouveau record du circuit !", "purple", 3400), 1200);
+        if (rec) setTimeout(() => toast(L("🏆 New lap record!", "🏆 Nouveau record du circuit !"), "purple", 3400), 1200);
       }
       if (timeTrial && player === player1) {
         if (isBest) { ghost.play = ghost.rec.slice(); ghost.dur = lapTime; }
@@ -169,15 +169,15 @@ function handleSectors(player, prefix) {
     if (player.brain) botLapDone(player);                // bots : mesure de l'usure + stratégie revue
 
     if (player.human && pitMandatory() && !player.pitStops && player.lap === totalLaps - 1) {
-      setTimeout(() => toast(`${player.name} · Arrêt aux stands obligatoire non fait : +${PIT_MISS_PENALTY / 1000} s à l'arrivée !`, "warn", 3500), 1800);
+      setTimeout(() => toast(`${player.name} · ${L(`Mandatory pit stop not made: +${PIT_MISS_PENALTY / 1000} s at the finish!`, `Arrêt aux stands obligatoire non fait : +${PIT_MISS_PENALTY / 1000} s à l'arrivée !`)}`, "warn", 3500), 1800);
     }
     if (player.lap >= totalLaps) {
       player.finished = true;
       if (pitMandatory() && !player.pitStops) {           // arrêt obligatoire oublié : pénalité
         player.penalty += PIT_MISS_PENALTY;
-        if (player.human) setTimeout(() => toast(`${player.name} · Pénalité +${PIT_MISS_PENALTY / 1000} s : pas d'arrêt aux stands`, "warn", 3500), 1200);
+        if (player.human) setTimeout(() => toast(`${player.name} · ${L(`+${PIT_MISS_PENALTY / 1000} s penalty: no pit stop`, `Pénalité +${PIT_MISS_PENALTY / 1000} s : pas d'arrêt aux stands`)}`, "warn", 3500), 1200);
       }
-      if (player.human) toast("Drapeau à damier !", "good", 3000);
+      if (player.human) toast(L("Chequered flag!", "Drapeau à damier !"), "good", 3000);
       if (prefix) document.querySelector(`#${prefix}_hud`).classList.add("finished");
     }
   }
@@ -194,7 +194,7 @@ function checkRaceEnd() {
   if (firstFinishAt === null) {
     if (!cars.some((c) => c.finished)) return;
     firstFinishAt = gameTime;
-    if (!humans.every((h) => h.finished)) toast(`🏁 Le vainqueur a franchi la ligne : ${FINISH_WINDOW / 1000} s pour finir !`, "warn", 3500);
+    if (!humans.every((h) => h.finished)) toast(L(`🏁 The winner has crossed the line: ${FINISH_WINDOW / 1000} s to finish!`, `🏁 Le vainqueur a franchi la ligne : ${FINISH_WINDOW / 1000} s pour finir !`), "warn", 3500);
   }
   if (cars.every((c) => c.finished || c.left) || gameTime - firstFinishAt >= FINISH_WINDOW) {
     raceOver = true;
@@ -225,7 +225,7 @@ function endRace() {
     const pen = c.penalty ? ` <small>(+${c.penalty / 1000}s)</small>` : "";
     const time = c.finished
       ? (i === 0 ? fmt(eff(c)) : "+" + ((eff(c) - eff(leader)) / 1000).toFixed(3)) + pen
-      : `Tour ${Math.min(c.lap + 1, totalLaps)} / ${totalLaps}`;
+      : `${L("Lap", "Tour")} ${Math.min(c.lap + 1, totalLaps)} / ${totalLaps}`;
     return `
     <tr class="${c.human ? "me" : ""}">
       <td>${i + 1}</td>
@@ -235,17 +235,17 @@ function endRace() {
       ${OPT.tyres ? `<td>${c.pitStops}</td>` : ""}
     </tr>`;
   }).join("");
-  const rec = humans.some((h) => h.newRecord) ? `<p class="recordLine">🏆 Nouveau record du circuit : ${fmt(records[recordKey(weather)])}</p>` : "";
+  const rec = humans.some((h) => h.newRecord) ? `<p class="recordLine">🏆 ${L("New lap record:", "Nouveau record du circuit :")} ${fmt(records[recordKey(weather)])}</p>` : "";
 
   results.innerHTML = `
-    <h1>Course terminée</h1>
-    <h2>🏆 Gagnant : ${leader.name}</h2>
+    <h1>${L("Race over", "Course terminée")}</h1>
+    <h2>🏆 ${L("Winner:", "Gagnant :")} ${leader.name}</h2>
     ${rec}
     <div class="tableWrap"><table>
-      <thead><tr><th>Pos.</th><th>Pilote</th><th>Temps</th><th>Meilleur tour</th>${OPT.tyres ? "<th>Stands</th>" : ""}</tr></thead>
+      <thead><tr><th>Pos.</th><th>${L("Driver", "Pilote")}</th><th>${L("Time", "Temps")}</th><th>${L("Best lap", "Meilleur tour")}</th>${OPT.tyres ? `<th>${L("Stops", "Stands")}</th>` : ""}</tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
-    <button class="btn" id="replay">Rejouer</button>
+    <button class="btn" id="replay">${L("Race again", "Rejouer")}</button>
     <button class="btn ghostBtn" id="toMenu">Menu</button>
   `;
   results.hidden = false;

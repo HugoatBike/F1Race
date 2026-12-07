@@ -184,7 +184,7 @@ CIRCUITS.japan = {
         k.circle("gondola" + (s % FUN.length), ex, ey, 3.2);
       }
       k.circle("wheelHub", wx, wy, 5);
-      k.label(wx, wy - R * 0.35 - 22, 0, "Grande roue", 13, "rgba(255,255,255,0.8)", true);
+      k.label(wx, wy - R * 0.35 - 22, 0, "Ferris wheel", 13, "rgba(255,255,255,0.8)", true);
     }
 
     // ---- 4) Hameaux : maisons aux toits de tuiles gris-bleu ----

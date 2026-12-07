@@ -47,7 +47,7 @@ CIRCUITS.monaco = {
     ["A", "a18", 51.0, -17.41],
     ["A", "a19", 97.3, -8.26],
     ["A", "a20", 146.8, 14.12],
-    ["A", "Grand Hôtel", 16.1, -212.31],
+    ["A", "Grand Hotel", 16.1, -212.31],
     ["S", "s3", 22.07],
     ["A", "a21", 40.5, 24.89],
     ["A", "T7", 21.2, 91.11],
@@ -77,7 +77,7 @@ CIRCUITS.monaco = {
     ["A", "a35", 386.1, 4.08],
     ["S", "s7", 89.52],
     ["A", "a36", 33.0, 12.74],
-    ["A", "Piscine", 17.9, 53.68],
+    ["A", "Swimming Pool", 17.9, 53.68],
     ["A", "T16", 44.1, 12.54],
     ["A", "a37", 17.9, -67.44],
     ["A", "a38", 30.6, -17.86],
@@ -366,8 +366,8 @@ CIRCUITS.monaco = {
       }
     }
     landmark("T4", "out", 20, 6, 250, 118, "Casino de Monte-Carlo", "#efe3c8", "#7fae96");
-    landmark("T4", "out", -280, 6, 150, 90, "Hôtel de Paris", "#e9d3ad", "#b7855f");
-    landmark("Grand Hôtel", "out", 0, 20, 210, 120, "Fairmont", "#e6dccb", "#a89d8d");
+    landmark("T4", "out", -280, 6, 150, 90, "Hotel de Paris", "#e9d3ad", "#b7855f");
+    landmark("Grand Hotel", "out", 0, 20, 210, 120, "Fairmont", "#e6dccb", "#a89d8d");
     // jardins du Casino (côté intérieur de la place)
     {
       const c = cor("T4");
@@ -430,7 +430,7 @@ CIRCUITS.monaco = {
     if (sw) {
       const k = Math.floor(sw.list.length * 0.3), i = sw.list[k];
       const o = E3[i] + QUAY + Math.min(sw.w[k] * 0.5, 260);
-      S.labels.push({ x: X[i] - NX[i] * o, y: Y[i] - NY[i] * o, a: Math.atan2(TY[i], TX[i]), t: "MER MÉDITERRANÉE", size: 30, col: "rgba(255,255,255,0.28)" });
+      S.labels.push({ x: X[i] - NX[i] * o, y: Y[i] - NY[i] * o, a: Math.atan2(TY[i], TX[i]), t: "MEDITERRANEAN SEA", size: 30, col: "rgba(255,255,255,0.28)" });
     }
   };
 

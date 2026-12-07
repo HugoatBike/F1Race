@@ -23,7 +23,7 @@ function buildHud(prefix, name) {
     <div class="hudHead">
       <span class="pos" id="${prefix}_pos">1</span>
       <h2>${name}</h2>
-      <span class="lap" id="${prefix}_lap">Tour 1 / ${totalLaps}</span>
+      <span class="lap" id="${prefix}_lap">${L("Lap", "Tour")} 1 / ${totalLaps}</span>
     </div>
     <div class="cur" id="${prefix}_cur">0:00.000</div>
     <div class="sectors">
@@ -31,8 +31,8 @@ function buildHud(prefix, name) {
       <span id="${prefix}_s2">S2 --</span>
       <span id="${prefix}_s3">S3 --</span>
     </div>
-    <div class="row">Dernier <b id="${prefix}_last">---</b></div>
-    <div class="row">Meilleur <b id="${prefix}_best">---</b></div>
+    <div class="row">${L("Last", "Dernier")} <b id="${prefix}_last">---</b></div>
+    <div class="row">${L("Best", "Meilleur")} <b id="${prefix}_best">---</b></div>
   `;
   const old = document.querySelector(`#${prefix}_dash`);
   if (old) old.remove();
@@ -50,7 +50,7 @@ function buildHud(prefix, name) {
     </div>
     <div class="chips">
       <span class="chip" id="${prefix}_drs">DRS</span>
-      <span class="chip" id="${prefix}_draft">ASPI</span>
+      <span class="chip" id="${prefix}_draft">${L("TOW", "ASPI")}</span>
       <span class="chip" id="${prefix}_pit">PIT</span>
     </div>
     <div class="tyreRow">
@@ -58,7 +58,7 @@ function buildHud(prefix, name) {
       <div class="bar"><i id="${prefix}_wear"></i></div>
       <small id="${prefix}_wearTxt">0%</small>
     </div>
-    <div class="slipRow"><span>Glisse</span><div class="bar"><i id="${prefix}_slip"></i></div></div>
+    <div class="slipRow"><span>${L("Slide", "Glisse")}</span><div class="bar"><i id="${prefix}_slip"></i></div></div>
   `;
   el.parentNode.insertBefore(dash, el.nextSibling);
   hudLeds[prefix] = Array.from(dash.querySelectorAll(".shift i"));
@@ -69,7 +69,7 @@ function renderHudFor(prefix, p, rank) {
   const shownLap = Math.min(p.lap + 1, totalLaps);
   const posEl = $("pos"), posHtml = `${rank}<small>/${cars.length}</small>`;
   if (posEl.dataset.v !== posHtml) { posEl.innerHTML = posHtml; posEl.dataset.v = posHtml; }   // (le mode chrono y écrit ⏱)
-  $("lap").textContent = p.finished ? "Arrivé !" : `Tour ${shownLap} / ${totalLaps}`;
+  $("lap").textContent = p.finished ? L("Finished!", "Arrivé !") : `${L("Lap", "Tour")} ${shownLap} / ${totalLaps}`;
   $("kmh").textContent = Math.round(p.velocity * KMH_PER_PX);
   $("gear").textContent = p.gear === 0 ? "R" : p.velocity < 0.03 && !p.thr ? "N" : p.gear;
   const lit = Math.max(0, Math.min(10, Math.round(((p.rpm - 0.78) / 0.22) * 10)));
@@ -101,19 +101,19 @@ function renderBoard() {
   if (!boardEl || !standings.length) return;
   const rows = standings.map((c, i) => {
     let txt;
-    if (c.finished) txt = "FIN";
-    else if (i === 0) txt = `T${Math.min(c.lap + 1, totalLaps)}`;
+    if (c.finished) txt = L("FIN", "FIN");
+    else if (i === 0) txt = `${L("L", "T")}${Math.min(c.lap + 1, totalLaps)}`;
     else {
       const prev = standings[i - 1];
       if (prev.finished) {
         // la voiture devant a fini : écart = temps depuis son arrivée + temps estimé pour finir (ou tours restants)
         const rem = totalLaps * track.length - progress(c);
         txt = rem > track.length
-          ? `+${Math.floor(rem / track.length)}T`
+          ? `+${Math.floor(rem / track.length)}${L("L", "T")}`
           : `+${(Math.max(0, gameTime - (prev.finishedAt ?? gameTime)) / 1000 + rem / 210).toFixed(1)}`;
       } else {
         const gap = progress(prev) - progress(c);
-        txt = gap > track.length ? `+${Math.floor(gap / track.length)}T` : `+${(gap / 210).toFixed(1)}`;
+        txt = gap > track.length ? `+${Math.floor(gap / track.length)}${L("L", "T")}` : `+${(gap / 210).toFixed(1)}`;
       }
     }
     // pneu monté : lettre + anneau de la couleur du pneu, qui se vide avec l'usure ; nombre d'arrêts
@@ -121,26 +121,26 @@ function renderBoard() {
     if (OPT.tyres) {
       const cp = COMPOUNDS[c.comp] || COMPOUNDS[1];
       const life = Math.round(100 * (1 - clamp(c.wear || 0, 0, 1)));
-      const letter = { S: "T", M: "M", H: "D" }[cp.id] || cp.id;
+      const letter = LANG === "fr" ? { S: "T", M: "M", H: "D" }[cp.id] || cp.id : cp.id;
       const stops = c.pitStops ? `<small>${c.pitStops}</small>` : "";
       tyre = c.pitMode && !c.finished
         ? `<u class="tpit">PIT</u>`
-        : `<u class="tyre" style="--tc:${cp.color};--life:${life}%" title="${cp.name} · usure ${100 - life} % · ${c.pitStops || 0} arrêt(s)">${letter}${stops}</u>`;
+        : `<u class="tyre" style="--tc:${cp.color};--life:${life}%" title="${cp.name} · ${L("wear", "usure")} ${100 - life} % · ${c.pitStops || 0} ${L("stop(s)", "arrêt(s)")}">${letter}${stops}</u>`;
     }
     // limites de piste : pénalités cumulées (+5 s tous les 3 avertissements) et avertissements en cours
     let pen = "";
-    if (c.penalty) pen += `<s class="pen" title="Pénalités : +${c.penalty / 1000} s (ajoutées au temps final)">+${c.penalty / 1000}s</s>`;
+    if (c.penalty) pen += `<s class="pen" title="${L("Penalties:", "Pénalités :")} +${c.penalty / 1000} s (${L("added to the final time", "ajoutées au temps final")})">+${c.penalty / 1000}s</s>`;
     const w = (c.warns || 0) % 3;
-    if (OPT.penalties && w && !c.finished) pen += `<s class="warn" title="Limites de piste : avertissement ${w}/3">⚠${w}</s>`;
+    if (OPT.penalties && w && !c.finished) pen += `<s class="warn" title="${L("Track limits: warning", "Limites de piste : avertissement")} ${w}/3">⚠${w}</s>`;
     return `<div class="brow${c.human ? " me" : ""}${c.gone ? " out" : ""}"><b>${i + 1}</b><i style="background:${c.color}"></i><span>${c.name}${pen}</span>${tyre}<em>${txt}</em></div>`;
   }).join("");
-  boardEl.innerHTML = `<h2>Classement</h2>${rows}`;
+  boardEl.innerHTML = `<h2>${L("Standings", "Classement")}</h2>${rows}`;
 }
 
 function renderHud() {
   for (const h of humans) renderHudFor(h.hudId, h, h.rank || 1);
   const left = finishCountdown();                 // le premier a fini : compte à rebours avant l'arrêt de la course
-  raceTimeEl.textContent = left === null ? fmt(gameTime) : `🏁 Fin dans ${left} s`;
+  raceTimeEl.textContent = left === null ? fmt(gameTime) : `🏁 ${L("Ends in", "Fin dans")} ${left} s`;
   raceTimeEl.classList.toggle("ending", left !== null);
   fpsEl.textContent = `${Math.round(fps)} FPS`;
   if (botEnabled && OPT.board && frameCount % 6 === 0) renderBoard();

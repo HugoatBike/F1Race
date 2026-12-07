@@ -53,7 +53,7 @@ CIRCUITS.paulricard = {
     "a49", "a50", "a51", "a52", "a53", "a54", "a55", "a56", "a57", "a58", "a59", "a60", "a61"
   ],
   // lignes droites dont le nom est écrit au sol
-  straightNames: { start: "LIGNE DROITE DES STANDS", mistral: "LIGNE DROITE DU MISTRAL" },
+  straightNames: { start: "PIT STRAIGHT", mistral: "MISTRAL STRAIGHT" },
   // tribunes : les vraies (OpenStreetMap) sont dans le décor
   stands: { straights: [], corners: [] },
   // voie des stands à droite (px par rapport à la ligne de départ)

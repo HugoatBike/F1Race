@@ -20,8 +20,8 @@
   if (!col || !tabs || typeof CAREER_TEAMS === "undefined") return;
 
   // 3 emplacements de sauvegarde (une carrière chacun) ; SLOT_KEY = emplacement utilisé
-  const SLOTS = 3, SLOT_KEY = "f1race.careerSlot", OLD_KEY = "f1race.career", TAB_KEY = "f1race.menuTab";
-  const keyOf = (n) => "f1race.career." + n;
+  const SLOTS = 3, SLOT_KEY = "divebomb.careerSlot", OLD_KEY = "divebomb.career", TAB_KEY = "divebomb.menuTab";
+  const keyOf = (n) => "divebomb.career." + n;
   const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
   const FULL_SEASON = 24;                                   // référence pour les points R&D (saison complète)
   // Voiture : niveau sur 100 -> multiplicateur (85 = voiture de base du jeu)
@@ -33,9 +33,9 @@
   const RATING_TOP = 0.98, RATING_SPAN = 0.20;              // talent des pilotes -> niveau des bots
   const MIN_PIT_LAPS = typeof TYRE_RULE_LAPS !== "undefined" ? TYRE_RULE_LAPS : 5;
   const AREAS = [
-    { id: "aero", name: "Aérodynamique", icon: "🪽", help: "appui : virages rapides" },
-    { id: "engine", name: "Moteur", icon: "⚙️", help: "accélération, vitesse de pointe" },
-    { id: "chassis", name: "Châssis", icon: "🔩", help: "adhérence : virages lents, freinages" }
+    { id: "aero", name: L("Aerodynamics", "Aérodynamique"), icon: "🪽", help: L("downforce: fast corners", "appui : virages rapides") },
+    { id: "engine", name: L("Engine", "Moteur"), icon: "⚙️", help: L("acceleration, top speed", "accélération, vitesse de pointe") },
+    { id: "chassis", name: L("Chassis", "Châssis"), icon: "🔩", help: L("grip: slow corners, braking", "adhérence : virages lents, freinages") }
   ];
   const TEAM = Object.fromEntries(CAREER_TEAMS.map((t) => [t.id, t]));
 
@@ -116,14 +116,14 @@
 
   // Erreur bloquante du formulaire (ou "" si tout est bon)
   function setupError() {
-    if (!setup.races.length) return "Choisis au moins 1 Grand Prix.";
+    if (!setup.races.length) return L("Pick at least 1 Grand Prix.", "Choisis au moins 1 Grand Prix.");
     if (setup.mode !== "own") return "";
     const name = setup.name.trim();
-    if (name.length < 2) return "Donne un nom à ton pilote (2 lettres minimum).";
+    if (name.length < 2) return L("Give your driver a name (2 letters minimum).", "Donne un nom à ton pilote (2 lettres minimum).");
     const n = parseInt(setup.num, 10);
-    if (!(n >= 1 && n <= 99)) return "Choisis un numéro entre 1 et 99.";
+    if (!(n >= 1 && n <= 99)) return L("Pick a number between 1 and 99.", "Choisis un numéro entre 1 et 99.");
     const owner = CAREER_DRIVERS.find((d) => d.number === n && d.id !== setup.seat);
-    if (owner) return `Le numéro ${n} est déjà pris par ${owner.name}.`;
+    if (owner) return L(`Number ${n} is already taken by ${owner.name}.`, `Le numéro ${n} est déjà pris par ${owner.name}.`);
     return "";
   }
 
@@ -150,36 +150,36 @@
 
     col.innerHTML = `
       <section class="card">
-        <h3 class="cardTitle"><span>🏆</span> Nouvelle carrière — ton pilote</h3>
+        <h3 class="cardTitle"><span>🏆</span> ${L("New career — your driver", "Nouvelle carrière — ton pilote")}</h3>
         <div class="field">
-          <label class="opt"><input type="radio" name="cMode" value="pick"${setup.mode === "pick" ? " checked" : ""} /> Piloter un pilote de la grille</label>
-          <label class="opt"><input type="radio" name="cMode" value="own"${setup.mode === "own" ? " checked" : ""} /> Créer mon pilote (il remplace un pilote)</label>
+          <label class="opt"><input type="radio" name="cMode" value="pick"${setup.mode === "pick" ? " checked" : ""} /> ${L("Drive a driver from the grid", "Piloter un pilote de la grille")}</label>
+          <label class="opt"><input type="radio" name="cMode" value="own"${setup.mode === "own" ? " checked" : ""} /> ${L("Create my driver (replaces a driver)", "Créer mon pilote (il remplace un pilote)")}</label>
         </div>
         <div class="field">
-          <label for="cSeat">${setup.mode === "own" ? "Pilote remplacé" : "Pilote"}</label>
+          <label for="cSeat">${setup.mode === "own" ? L("Replaced driver", "Pilote remplacé") : L("Driver", "Pilote")}</label>
           <select id="cSeat">${seats}</select>
         </div>
         <div class="fieldPair" ${setup.mode === "own" ? "" : "hidden"}>
-          <div class="field"><label for="cName">Nom</label><input type="text" id="cName" maxlength="20" autocomplete="off" placeholder="Prénom Nom" value="${esc(setup.name)}" /></div>
-          <div class="field"><label for="cNum">Numéro</label><input type="number" id="cNum" min="1" max="99" step="1" inputmode="numeric" placeholder="1-99" value="${esc(setup.num)}" /></div>
+          <div class="field"><label for="cName">${L("Name", "Nom")}</label><input type="text" id="cName" maxlength="20" autocomplete="off" placeholder="${L("First Last", "Prénom Nom")}" value="${esc(setup.name)}" /></div>
+          <div class="field"><label for="cNum">${L("Number", "Numéro")}</label><input type="number" id="cNum" min="1" max="99" step="1" inputmode="numeric" placeholder="1-99" value="${esc(setup.num)}" /></div>
         </div>
         <div class="cTeamInfo">
-          <span class="dot" style="background:${team.color}"></span><b>${esc(team.name)}</b> · voiture n°${rank} sur ${CAREER_TEAMS.length} au départ
+          <span class="dot" style="background:${team.color}"></span><b>${esc(team.name)}</b> · ${L(`car #${rank} of ${CAREER_TEAMS.length} at the start`, `voiture n°${rank} sur ${CAREER_TEAMS.length} au départ`)}
           ${statBars(team, null)}
         </div>
-        <p class="help cSummary">${setup.races.length} Grand${setup.races.length > 1 ? "s" : ""} Prix choisi${setup.races.length > 1 ? "s" : ""} (liste à droite)</p>
-        <button type="button" id="cStart"${err ? " disabled" : ""}>🏁 Lancer la carrière</button>
-        <p class="help" id="cMsg">${err ? esc(err) : "Qualifications obligatoires. Avant chaque GP : tours, niveau des bots, aides, ambiance et pneus. Ta carrière est sauvegardée dans ce navigateur."}</p>
+        <p class="help cSummary">${L(`${setup.races.length} Grand${setup.races.length > 1 ? "s" : ""} Prix selected (list on the right)`, `${setup.races.length} Grand${setup.races.length > 1 ? "s" : ""} Prix choisi${setup.races.length > 1 ? "s" : ""} (liste à droite)`)}</p>
+        <button type="button" id="cStart"${err ? " disabled" : ""}>${L("🏁 Start the career", "🏁 Lancer la carrière")}</button>
+        <p class="help" id="cMsg">${err ? esc(err) : L("Qualifying is mandatory. Before each GP: laps, bot skill, assists, conditions and tyres. Your career is saved in this browser.", "Qualifications obligatoires. Avant chaque GP : tours, niveau des bots, aides, ambiance et pneus. Ta carrière est sauvegardée dans ce navigateur.")}</p>
       </section>`;
     side.innerHTML = `
       <section class="card">
-        <h3 class="cardTitle"><span>🗓️</span> Grands Prix — saison ${CAREER_SEASON}</h3>
+        <h3 class="cardTitle"><span>🗓️</span> ${L(`Grands Prix — ${CAREER_SEASON} season`, `Grands Prix — saison ${CAREER_SEASON}`)}</h3>
         <div class="field">
-          <label>Grands Prix <small>(${setup.races.length} choisi${setup.races.length > 1 ? "s" : ""}, dans l'ordre du calendrier)</small></label>
+          <label>Grands Prix <small>(${L(`${setup.races.length} selected, in calendar order`, `${setup.races.length} choisi${setup.races.length > 1 ? "s" : ""}, dans l'ordre du calendrier`)})</small></label>
           <div class="optBtns">
-            <button type="button" data-preset="season">Saison complète</button>
-            <button type="button" data-preset="half">Mi-saison (12)</button>
-            <button type="button" data-preset="none">Aucun</button>
+            <button type="button" data-preset="season">${L("Full season", "Saison complète")}</button>
+            <button type="button" data-preset="half">${L("Half season (12)", "Mi-saison (12)")}</button>
+            <button type="button" data-preset="none">${L("None", "Aucun")}</button>
           </div>
           <div class="champGrid" id="cGpList">${chips}</div>
         </div>
@@ -204,7 +204,7 @@
     const refresh = () => {
       const e = setupError();
       $("#cStart").disabled = !!e;
-      $("#cMsg").textContent = e || "Prêt ! Ta voiture et ton coéquipier sont ceux de l'équipe choisie.";
+      $("#cMsg").textContent = e || L("Ready! Your car and teammate are those of the chosen team.", "Prêt ! Ta voiture et ton coéquipier sont ceux de l'équipe choisie.");
     };
     $("#cName").addEventListener("input", (e) => { setup.name = e.target.value; refresh(); });
     $("#cNum").addEventListener("input", (e) => { setup.num = e.target.value; refresh(); });
@@ -235,7 +235,7 @@
       const wins = x.fin.filter((p) => p === 1).length;
       return `<tr class="${x.d.id === s.me ? "me" : ""}"><td>${i + 1}</td><td><span class="dot" style="background:${TEAM[x.d.team].color}"></span>${esc(x.d.name)} <small class="cNum">#${x.d.number}</small></td><td>${wins || ""}</td><td><b>${x.pts}</b> ${g}</td></tr>`;
     }).join("");
-    return `<div class="tableWrap"><table class="champTable cTable"><thead><tr><th>Pos.</th><th>Pilote</th><th>Vict.</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return `<div class="tableWrap"><table class="champTable cTable"><thead><tr><th>Pos.</th><th>${L("Driver", "Pilote")}</th><th>${L("Wins", "Vict.")}</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
   function teamsTable(s, gained) {
     const mine = myTeamId(s);
@@ -243,7 +243,7 @@
       const g = gained && gained[x.t.id] ? `<small class="champGain">+${gained[x.t.id]}</small>` : "";
       return `<tr class="${x.t.id === mine ? "me" : ""}"><td>${i + 1}</td><td><span class="dot" style="background:${x.t.color}"></span>${esc(x.t.name)}</td><td><b>${x.pts}</b> ${g}</td></tr>`;
     }).join("");
-    return `<div class="tableWrap"><table class="champTable cTable"><thead><tr><th>Pos.</th><th>Écurie</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return `<div class="tableWrap"><table class="champTable cTable"><thead><tr><th>Pos.</th><th>${L("Team", "Écurie")}</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
 
   // Barres de niveau de la voiture (aéro, moteur, châssis) ; s : avec la comparaison à la grille
@@ -252,7 +252,7 @@
     return `<div class="cStats">${AREAS.map((a) => {
       const v = t[a.id], best = Math.max(...all.map((x) => x[a.id]));
       const pct = (x) => clamp((x - 70) / (STAT_MAX - 70), 0, 1) * 100;
-      return `<div class="cStat"><span>${a.icon} ${a.name}</span><div class="cBar"><i style="width:${pct(v)}%"></i><em style="left:${pct(best)}%" title="Meilleure équipe : ${best.toFixed(1)}"></em></div><b>${v.toFixed(1)}</b></div>`;
+      return `<div class="cStat"><span>${a.icon} ${a.name}</span><div class="cBar"><i style="width:${pct(v)}%"></i><em style="left:${pct(best)}%" title="${L("Best team:", "Meilleure équipe :")} ${best.toFixed(1)}"></em></div><b>${v.toFixed(1)}</b></div>`;
     }).join("")}</div>`;
   }
 
@@ -266,86 +266,86 @@
     const place = driverStandings(s).findIndex((x) => x.d.id === s.me) + 1;
     const tPlace = teamStandings(s).findIndex((x) => x.t.id === tId) + 1;
     const carRank = Object.entries(s.teams).sort((a, b) => teamAvg(b[1]) - teamAvg(a[1])).findIndex(([id]) => id === tId) + 1;
-    const th = (n) => n + (n === 1 ? "er" : "e");
+    const th = (n) => (LANG === "fr" ? n + (n === 1 ? "er" : "e") : ordL(n));
 
     let next = "";
     if (s.done) {
       const ds = driverStandings(s), ts = teamStandings(s);
       next = `
         <section class="card cFinal">
-          <h3 class="cardTitle"><span>🏆</span> Saison ${s.season} terminée</h3>
-          <p class="cBig">${ds[0].d.id === s.me ? "🥇 Tu es champion du monde !" : `Champion du monde : ${esc(ds[0].d.name)}`}</p>
-          <p class="help">Ta place : ${th(place)} avec ${s.points[s.me]} pts · Constructeurs : ${esc(ts[0].t.name)} champion, ${esc(TEAM[tId].name)} ${th(tPlace)}</p>
-          <button type="button" id="cNew">🔄 Nouvelle carrière</button>
+          <h3 class="cardTitle"><span>🏆</span> ${L(`${s.season} season over`, `Saison ${s.season} terminée`)}</h3>
+          <p class="cBig">${ds[0].d.id === s.me ? L("🥇 You are world champion!", "🥇 Tu es champion du monde !") : `${L("World champion:", "Champion du monde :")} ${esc(ds[0].d.name)}`}</p>
+          <p class="help">${L("Your position:", "Ta place :")} ${th(place)} ${L("with", "avec")} ${s.points[s.me]} pts · ${L("Constructors:", "Constructeurs :")} ${esc(ts[0].t.name)} champion, ${esc(TEAM[tId].name)} ${th(tPlace)}</p>
+          <button type="button" id="cNew">${L("🔄 New career", "🔄 Nouvelle carrière")}</button>
         </section>`;
     } else {
       const gp = s.races[s.idx], n = s.next;
       const w = n.weather || defaultWeather(gp);
       next = `
         <section class="card">
-          <h3 class="cardTitle"><span>🏁</span> GP ${s.idx + 1} / ${s.races.length} : ${esc(circuitName(gp))}</h3>
+          <h3 class="cardTitle"><span>🏁</span> GP ${s.idx + 1} / ${s.races.length}${L(":", " :")} ${esc(circuitName(gp))}</h3>
           <div class="fieldPair">
-            <div class="field"><label for="cLaps">Tours</label><input type="number" id="cLaps" min="1" max="99" step="1" inputmode="numeric" value="${n.laps}" /></div>
-            <div class="field"><label for="cWeather">Ambiance</label><select id="cWeather">
-              <option value="day"${w === "day" ? " selected" : ""}>☀️ Jour</option>
-              <option value="rain"${w === "rain" ? " selected" : ""}>🌧️ Pluie</option>
-              <option value="night"${w === "night" ? " selected" : ""}>🌙 Nuit</option></select></div>
+            <div class="field"><label for="cLaps">${L("Laps", "Tours")}</label><input type="number" id="cLaps" min="1" max="99" step="1" inputmode="numeric" value="${n.laps}" /></div>
+            <div class="field"><label for="cWeather">${L("Conditions", "Ambiance")}</label><select id="cWeather">
+              <option value="day"${w === "day" ? " selected" : ""}>☀️ ${L("Day", "Jour")}</option>
+              <option value="rain"${w === "rain" ? " selected" : ""}>🌧️ ${L("Rain", "Pluie")}</option>
+              <option value="night"${w === "night" ? " selected" : ""}>🌙 ${L("Night", "Nuit")}</option></select></div>
           </div>
           <div class="fieldPair">
-            <div class="field"><label for="cAssist">Aide au virage</label><select id="cAssist">
+            <div class="field"><label for="cAssist">${L("Steering assist", "Aide au virage")}</label><select id="cAssist">
               ${ASSIST_LABELS.map((l, i) => `<option value="${i}"${+n.assist === i ? " selected" : ""}>${["🏁", "🟡", "🟢"][i]} ${l}</option>`).join("")}</select></div>
-            <div class="field"><label for="cTyre">Pneus de départ</label><select id="cTyre">
+            <div class="field"><label for="cTyre">${L("Starting tyres", "Pneus de départ")}</label><select id="cTyre">
               ${COMPOUNDS.map((c, i) => `<option value="${i}"${+n.tyre === i ? " selected" : ""}>${["🔴", "🟡", "⚪"][i]} ${c.name}</option>`).join("")}</select></div>
           </div>
           <div class="field levelPicker" id="cLevelBox">
-            <label for="cDiff">Niveau des bots <output id="cDiffVal">${n.diff}</output></label>
+            <label for="cDiff">${L("Bot skill", "Niveau des bots")} <output id="cDiffVal">${n.diff}</output></label>
             <input type="range" id="cDiff" min="${BOT_LEVEL_MIN}" max="${BOT_LEVEL_MAX}" step="5" value="${n.diff}" />
             <small id="cDiffInfo">${esc(botLevelLabel(n.diff))}</small>
           </div>
           <p class="note" id="cLapNote"></p>
-          <button type="button" id="cGo">🏁 Qualifications puis course</button>
+          <button type="button" id="cGo">${L("🏁 Qualifying, then race", "🏁 Qualifications puis course")}</button>
         </section>`;
     }
 
     const upg = AREAS.map((a) => {
       const cost = upgCost(team, a.id), maxed = team[a.id] >= STAT_MAX;
       return `<button type="button" class="cUpg" data-area="${a.id}"${maxed || s.rd < cost || s.done ? " disabled" : ""}>
-        <b>${a.icon} ${a.name} +${UPG_STEP}</b><small>${maxed ? "niveau max" : `${cost} pts`} · ${a.help}</small></button>`;
+        <b>${a.icon} ${a.name} +${UPG_STEP}</b><small>${maxed ? L("max level", "niveau max") : `${cost} pts`} · ${a.help}</small></button>`;
     }).join("");
 
     col.innerHTML = `
       <section class="card cHead">
-        <h3 class="cardTitle"><span>🏆</span> Carrière ${s.season}</h3>
+        <h3 class="cardTitle"><span>🏆</span> ${L(`${s.season} Career`, `Carrière ${s.season}`)}</h3>
         <div class="cMe"><span class="cNumBig" style="border-color:${TEAM[tId].color}">${me.number}</span>
-          <div><b>${esc(me.name)}</b>${me.replaced ? ` <small class="help">(à la place de ${esc(me.replaced)})</small>` : ""}<br>
+          <div><b>${esc(me.name)}</b>${me.replaced ? ` <small class="help">(${L("replacing", "à la place de")} ${esc(me.replaced)})</small>` : ""}<br>
           <span class="dot" style="background:${TEAM[tId].color}"></span>${esc(TEAM[tId].name)}</div></div>
         <div class="cKpis">
-          <div><small>Pilotes</small><b>${th(place)}</b><small>${s.points[s.me]} pts</small></div>
-          <div><small>Constructeurs</small><b>${th(tPlace)}</b><small>${s.cpoints[tId]} pts</small></div>
-          <div><small>GP courus</small><b>${s.idx}/${s.races.length}</b><small>${s.history.filter((h) => (h.results.find((r) => r.id === s.me) || {}).pos === 1).length} victoire(s)</small></div>
+          <div><small>${L("Drivers", "Pilotes")}</small><b>${th(place)}</b><small>${s.points[s.me]} pts</small></div>
+          <div><small>${L("Constructors", "Constructeurs")}</small><b>${th(tPlace)}</b><small>${s.cpoints[tId]} pts</small></div>
+          <div><small>${L("GPs raced", "GP courus")}</small><b>${s.idx}/${s.races.length}</b><small>${s.history.filter((h) => (h.results.find((r) => r.id === s.me) || {}).pos === 1).length} ${L("win(s)", "victoire(s)")}</small></div>
         </div>
       </section>
       ${next}
       <section class="card">
         <h3 class="cardTitle"><span>🔧</span> R&D — ${s.rd} points</h3>
-        <p class="help cRdHelp">Gagnés à chaque GP selon ton résultat. Amélioration immédiate pour toute l'équipe (ton coéquipier aussi). Les autres écuries progressent aussi. Voiture n°${carRank} sur ${CAREER_TEAMS.length}.</p>
+        <p class="help cRdHelp">${L(`Earned at every GP based on your result. Instant upgrade for the whole team (your teammate too). The other teams improve as well. Car #${carRank} of ${CAREER_TEAMS.length}.`, `Gagnés à chaque GP selon ton résultat. Amélioration immédiate pour toute l'équipe (ton coéquipier aussi). Les autres écuries progressent aussi. Voiture n°${carRank} sur ${CAREER_TEAMS.length}.`)}</p>
         ${statBars(team, s)}
         <div class="cUpgs">${upg}</div>
       </section>`;
     side.innerHTML = `
       <details class="card opts" open>
-        <summary><span>📊</span> Championnat pilotes</summary>
+        <summary><span>📊</span> ${L("Drivers' championship", "Championnat pilotes")}</summary>
         ${driversTable(s)}
       </details>
       <details class="card opts">
-        <summary><span>🏭</span> Championnat constructeurs</summary>
+        <summary><span>🏭</span> ${L("Constructors' championship", "Championnat constructeurs")}</summary>
         ${teamsTable(s)}
       </details>
-      ${s.history.length ? `<details class="card opts"><summary><span>📜</span> Tes résultats</summary>
+      ${s.history.length ? `<details class="card opts"><summary><span>📜</span> ${L("Your results", "Tes résultats")}</summary>
         <div class="tableWrap"><table class="champTable cTable"><thead><tr><th>GP</th><th>Circuit</th><th>Pos.</th><th>Pts</th><th>R&D</th></tr></thead><tbody>
         ${s.history.map((h, i) => { const r = h.results.find((q) => q.id === s.me) || {}; return `<tr><td>${i + 1}</td><td>${esc(circuitName(h.circuit))}</td><td>${r.pos || "-"}${r.fl ? " ⚡" : ""}</td><td>${r.pts || 0}</td><td>+${h.rd || 0}</td></tr>`; }).join("")}
         </tbody></table></div></details>` : ""}
-      <button type="button" class="ghostBtn" id="cQuit">✖ Abandonner la carrière</button>`;
+      <button type="button" class="ghostBtn" id="cQuit">${L("✖ Abandon the career", "✖ Abandonner la carrière")}</button>`;
 
     // --- branchements ---
     top.innerHTML = slotsHtml();
@@ -355,7 +355,7 @@
     const quit = $("#cQuit");
     quit.addEventListener("click", () => {
       if (quit.dataset.sure) { clear(); render(); return; }
-      quit.dataset.sure = "1"; quit.textContent = "✖ Confirmer l'abandon (carrière effacée)";
+      quit.dataset.sure = "1"; quit.textContent = L("✖ Confirm abandon (career deleted)", "✖ Confirmer l'abandon (carrière effacée)");
     });
     const nw = $("#cNew");
     if (nw) nw.addEventListener("click", () => { clear(); render(); });
@@ -364,8 +364,8 @@
     const lapNote = () => {
       const l = readNum("#cLaps", 1, 99, MIN_PIT_LAPS);
       $("#cLapNote").textContent = l >= MIN_PIT_LAPS
-        ? `Qualifications obligatoires · arrêt aux stands obligatoire (${l} tours).`
-        : `Qualifications obligatoires · pas d'arrêt obligatoire sous ${MIN_PIT_LAPS} tours.`;
+        ? L(`Qualifying mandatory · mandatory pit stop (${l} laps).`, `Qualifications obligatoires · arrêt aux stands obligatoire (${l} tours).`)
+        : L(`Qualifying mandatory · no mandatory pit stop under ${MIN_PIT_LAPS} laps.`, `Qualifications obligatoires · pas d'arrêt obligatoire sous ${MIN_PIT_LAPS} tours.`);
     };
     const store = () => {
       const st = load();
@@ -396,14 +396,14 @@
     const cells = [];
     for (let n = 1; n <= SLOTS; n++) {
       const st = load(n);
-      let who = "Vide", what = "Nouvelle carrière";
+      let who = L("Empty", "Vide"), what = L("New career", "Nouvelle carrière");
       if (st && st.v) {
         const d = drv(st, st.me) || {};
         who = `${esc(d.name || "?")} · ${esc((TEAM[d.team] || {}).name || "")}`;
-        what = st.done ? `Saison terminée · ${st.points[st.me] || 0} pts` : `GP ${st.idx}/${st.races.length} · ${st.points[st.me] || 0} pts`;
+        what = st.done ? `${L("Season over", "Saison terminée")} · ${st.points[st.me] || 0} pts` : `GP ${st.idx}/${st.races.length} · ${st.points[st.me] || 0} pts`;
       }
       cells.push(`<button type="button" class="cSlot${st && st.v ? "" : " empty"}" data-slot="${n}" aria-pressed="${n === slot}">
-        <b>💾 Emplacement ${n}</b><small>${who}</small><small>${what}</small></button>`);
+        <b>💾 ${L("Slot", "Emplacement")} ${n}</b><small>${who}</small><small>${what}</small></button>`);
     }
     return `<section class="card cSlots"><div class="cSlotRow">${cells.join("")}</div></section>`;
   }
@@ -421,9 +421,9 @@
      --------------------------------------------------------- */
   const METRICS = [
     { id: "total", name: "Total", icon: "🏎️" },
-    { id: "aero", name: "Aéro", icon: "🪽", k: 0 },
-    { id: "engine", name: "Moteur", icon: "⚙️", k: 1 },
-    { id: "chassis", name: "Châssis", icon: "🔩", k: 2 }
+    { id: "aero", name: L("Aero", "Aéro"), icon: "🪽", k: 0 },
+    { id: "engine", name: L("Engine", "Moteur"), icon: "⚙️", k: 1 },
+    { id: "chassis", name: L("Chassis", "Châssis"), icon: "🔩", k: 2 }
   ];
   let chartMetric = "total", chartFocus = null;
 
@@ -439,9 +439,9 @@
     return out || words[0].slice(0, 13);
   };
   function chartAxis(s) {
-    const ax = [{ label: "Départ", name: "Début de saison" }];
+    const ax = [{ label: L("Start", "Départ"), name: L("Start of season", "Début de saison") }];
     s.races.forEach((id, i) => ax.push({ label: shortName(id), name: `GP ${i + 1} · ${circuitName(id)}` }));
-    if (s.done) ax.push({ label: "Fin", name: "Fin de saison" });
+    if (s.done) ax.push({ label: L("End", "Fin"), name: L("End of season", "Fin de saison") });
     const vals = (s.perf || []).map((p) => p.t);                 // un relevé par position de l'axe (départ, GP 1, …)
     vals.push(snap(s.teams, null).t);                            // niveau actuel = prochain GP (ou fin de saison)
     return { ax, vals: vals.slice(0, ax.length), now: Math.min(vals.length, ax.length) - 1 };
@@ -450,11 +450,11 @@
 
   function chartCard() {
     return `<section class="card" id="cChart">
-      <h3 class="cardTitle"><span>📈</span> Performance des voitures — saison ${CAREER_SEASON}</h3>
+      <h3 class="cardTitle"><span>📈</span> ${L(`Car performance — ${CAREER_SEASON} season`, `Performance des voitures — saison ${CAREER_SEASON}`)}</h3>
       <div class="cTabs" role="tablist">${METRICS.map((m) => `<button type="button" role="tab" data-metric="${m.id}" aria-selected="${m.id === chartMetric}">${m.icon} ${m.name}</button>`).join("")}</div>
       <div class="cPlot"></div>
       <div class="cLegend"></div>
-      <details class="cDataTable"><summary>Voir en tableau</summary><div class="cTableBox"></div></details>
+      <details class="cDataTable"><summary>${L("Show as a table", "Voir en tableau")}</summary><div class="cTableBox"></div></details>
     </section>`;
   }
 
@@ -481,7 +481,7 @@
 
     // --- légende en bas (trait de couleur + nom) ; clic = isoler une écurie ---
     legend.innerHTML = ids.map((id) => `<button type="button" data-team="${id}" aria-pressed="${id === chartFocus}" class="${dim(id) ? "dim" : ""}${id === mine ? " mine" : ""}">
-      <i style="background:${TEAM[id].color}"></i>${esc(TEAM[id].name)}${id === mine ? " (toi)" : ""}</button>`).join("");
+      <i style="background:${TEAM[id].color}"></i>${esc(TEAM[id].name)}${id === mine ? (LANG === "fr" ? " (toi)" : " (you)") : ""}</button>`).join("");
     legend.querySelectorAll("[data-team]").forEach((b) => b.addEventListener("click", () => {
       chartFocus = chartFocus === b.dataset.team ? null : b.dataset.team;
       drawChart(s);
@@ -492,7 +492,7 @@
       const d = val(now, id) - val(0, id);
       return `<tr class="${id === mine ? "me" : ""}"><td><span class="dot" style="background:${TEAM[id].color}"></span>${esc(TEAM[id].name)}</td><td>${val(0, id).toFixed(1)}</td><td>${val(now, id).toFixed(1)}</td><td>${d >= 0 ? "+" : ""}${d.toFixed(1)}</td></tr>`;
     }).join("");
-    tbox.innerHTML = `<table class="cTable"><thead><tr><th>Écurie</th><th>Départ</th><th>Maintenant</th><th>Évolution</th></tr></thead><tbody>${rowsT}</tbody></table>`;
+    tbox.innerHTML = `<table class="cTable"><thead><tr><th>${LANG === "fr" ? "Écurie</th><th>Départ</th><th>Maintenant</th><th>Évolution" : "Team</th><th>Start</th><th>Now</th><th>Change"}</th></tr></thead><tbody>${rowsT}</tbody></table>`;
 
     // --- échelles : l'axe X couvre toute la saison, l'axe Y s'adapte aux valeurs ---
     const W = Math.max(360, Math.round(plot.clientWidth || 800)), H = 320, L = 40, R = 16, T = 12, B = 92;
@@ -507,14 +507,14 @@
 
     let svg = "";
     for (let v = lo; v <= hiV + 1e-9; v += step) {
-      svg += `<line class="cGrid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="cAxis" x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${v.toFixed(dec).replace(".", ",")}</text>`;
+      svg += `<line class="cGrid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="cAxis" x="${L - 7}" y="${y(v) + 4}" text-anchor="end">${LANG === "fr" ? v.toFixed(dec).replace(".", ",") : v.toFixed(dec)}</text>`;
     }
     svg += `<line class="cBase" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>`;
     ax.forEach((p, i) => {                                       // noms des GP en diagonale, comme les années
       svg += `<line class="cTick" x1="${x(i)}" x2="${x(i)}" y1="${H - B}" y2="${H - B + 4}"/>`;
       svg += `<text class="cAxis${i === now ? " now" : ""}" transform="translate(${x(i) + 4},${H - B + 10}) rotate(-50)" text-anchor="end">${esc(p.label)}</text>`;
     });
-    if (now < n) svg += `<rect class="cFuture" x="${x(now)}" y="${T}" width="${x(n) - x(now)}" height="${H - T - B}"/><text class="cAxis" x="${x(now) + 6}" y="${T + 12}">prochain GP</text>`;
+    if (now < n) svg += `<rect class="cFuture" x="${x(now)}" y="${T}" width="${x(n) - x(now)}" height="${H - T - B}"/><text class="cAxis" x="${x(now) + 6}" y="${T + 12}">${LANG === "fr" ? "prochain GP" : "next GP"}</text>`;
     const path = (id) => { let d = ""; for (let i = 0; i <= now; i++) d += `${i ? "L" : "M"}${x(i).toFixed(1)},${y(val(i, id)).toFixed(1)}`; return d; };
     const order = ids.filter((id) => dim(id)).concat(ids.filter((id) => !dim(id) && id !== mine && id !== chartFocus), ids.filter((id) => id === chartFocus && id !== mine), [mine]);
     for (const id of order) {
@@ -523,7 +523,7 @@
     }
     svg += `<line class="cCross" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/>`;
     svg += `<g class="cDots"></g><rect class="cHit" x="${L - 10}" y="0" width="${W - L - R + 20}" height="${H - B}"/>`;
-    plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" tabindex="0" role="img" aria-label="Niveau ${esc(m.name)} des 11 écuries au fil de la saison">${svg}</svg><div class="cTip" hidden></div>`;
+    plot.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" tabindex="0" role="img" aria-label="${LANG === "fr" ? `Niveau ${esc(m.name)} des 11 écuries au fil de la saison` : `${esc(m.name)} level of the 11 teams over the season`}">${svg}</svg><div class="cTip" hidden></div>`;
 
     // --- survol : ligne verticale + valeurs de toutes les écuries à ce GP ---
     const el = plot.querySelector("svg"), tip = plot.querySelector(".cTip"), cross = el.querySelector(".cCross"), dots = el.querySelector(".cDots");
@@ -534,7 +534,7 @@
       dots.innerHTML = ids.filter((id) => !dim(id)).map((id) => `<circle cx="${x(cur)}" cy="${y(val(cur, id))}" r="4" style="fill:${TEAM[id].color}" class="cEnd"/>`).join("");
       const rows = ids.slice().sort((a, b) => val(cur, b) - val(cur, a))
         .map((id, k) => `<div class="${id === mine || id === chartFocus ? "on" : ""}"><span>${k + 1}</span><i style="background:${TEAM[id].color}"></i><span>${esc(TEAM[id].name)}</span><b>${val(cur, id).toFixed(1)}</b></div>`).join("");
-      tip.innerHTML = `<p><b>${esc(ax[cur].name)}</b>${cur === now && !s.done ? " · niveau actuel" : ""}</p>${rows}`;
+      tip.innerHTML = `<p><b>${esc(ax[cur].name)}</b>${cur === now && !s.done ? (LANG === "fr" ? " · niveau actuel" : " · current level") : ""}</p>${rows}`;
       tip.hidden = false;
       const px = x(cur);
       tip.style.left = (px > W / 2 ? px - tip.offsetWidth - 14 : px + 14) + "px";
@@ -683,14 +683,14 @@
     const sec = document.createElement("section");
     sec.className = "champSection";
     sec.innerHTML = `
-      <h2 class="champTitle">🏆 ${s.done ? `Saison ${s.season} terminée` : `Saison ${s.season} — après ${s.idx} GP sur ${s.races.length}`}</h2>
-      <p class="champWinner">Tu termines P${r.mine.pos} : +${POINTS[r.mine.pos - 1] || 0} pts · 🔧 +${r.rd} points R&D${r.mine.fl ? " (dont meilleur tour)" : ""}</p>
-      <h3 class="cSub">Pilotes</h3>${driversTable(s, r.gained, 10)}
-      <h3 class="cSub">Constructeurs</h3>${teamsTable(s, r.tGained)}`;
+      <h2 class="champTitle">🏆 ${s.done ? L(`${s.season} season over`, `Saison ${s.season} terminée`) : L(`${s.season} season — after ${s.idx} GP of ${s.races.length}`, `Saison ${s.season} — après ${s.idx} GP sur ${s.races.length}`)}</h2>
+      <p class="champWinner">${L("You finish", "Tu termines")} P${r.mine.pos}${L(":", " :")} +${POINTS[r.mine.pos - 1] || 0} pts · 🔧 +${r.rd} ${L("R&D points", "points R&D")}${r.mine.fl ? L(" (incl. fastest lap)", " (dont meilleur tour)") : ""}</p>
+      <h3 class="cSub">${L("Drivers", "Pilotes")}</h3>${driversTable(s, r.gained, 10)}
+      <h3 class="cSub">${L("Constructors", "Constructeurs")}</h3>${teamsTable(s, r.tGained)}`;
     if (toMenu) {
       toMenu.before(sec);
       toMenu.className = "btn";
-      toMenu.textContent = s.done ? "🏆 Voir le bilan de la saison" : "🔧 QG carrière : R&D et GP suivant";
+      toMenu.textContent = s.done ? L("🏆 See the season review", "🏆 Voir le bilan de la saison") : L("🔧 Career HQ: R&D and next GP", "🔧 QG carrière : R&D et GP suivant");
       toMenu.focus();
     } else results.appendChild(sec);
     if (window.ChampUI) window.ChampUI.layout();             // course à gauche, saison à droite

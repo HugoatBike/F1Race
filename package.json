@@ -1,8 +1,8 @@
 {
-  "name": "f1-race",
+  "name": "divebomb-racing",
   "version": "1.0.0",
   "private": true,
-  "description": "F1 Race : jeu de course navigateur avec mode multijoueur en ligne",
+  "description": "Divebomb Racing: browser racing game with online multiplayer",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

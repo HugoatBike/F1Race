@@ -115,7 +115,7 @@ function drawCircuitPreview() {
     info.textContent = "";
     const name = document.createElement("b"); name.textContent = c.name;
     const meta = document.createElement("span");
-    meta.textContent = `${c.length} · sens ${o.clockwise ? "horaire" : "anti-horaire"} · ${o.drs.length ? "zones DRS en vert" : "pas de DRS"}${rotated ? " · vue tournée (nord à gauche)" : ""}`;
+    meta.textContent = `${c.length} · ${o.clockwise ? L("clockwise", "sens horaire") : L("anticlockwise", "sens anti-horaire")} · ${o.drs.length ? L("DRS zones in green", "zones DRS en vert") : L("no DRS", "pas de DRS")}${rotated ? L(" · rotated view (north to the left)", " · vue tournée (nord à gauche)") : ""}`;
     info.append(name, meta);
   }
 }

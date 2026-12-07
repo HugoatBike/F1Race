@@ -142,15 +142,15 @@ async function steamOpen(dev) {
     dev.addEventListener("inputreport", (e) => steamInput(d, e));
     steamLizardOff(d);
     steamStatus();
-  } catch (e) { steamStatus("⚠️ Impossible d'ouvrir la manette Steam (utilisée par une autre application ?)"); }
+  } catch (e) { steamStatus(L("⚠️ Can't open the Steam Controller (used by another application?)", "⚠️ Impossible d'ouvrir la manette Steam (utilisée par une autre application ?)")); }
 }
 function steamStatus(msg) {
   const b = document.querySelector("#steamBtn"), s = document.querySelector("#steamInfo");
   if (!b) return;
   b.hidden = !("hid" in navigator);
   const on = steamPads().length;
-  if (s) s.textContent = msg || (on ? `🎮 Manette Steam active (${on})` : steamHid.devs.length ? "🎮 Manette Steam autorisée : allume-la pour jouer" : "");
-  if (steamHid.devs.length && !msg) b.textContent = "🎮 Ajouter une autre manette Steam";
+  if (s) s.textContent = msg || (on ? `${L("🎮 Steam Controller active", "🎮 Manette Steam active")} (${on})` : steamHid.devs.length ? L("🎮 Steam Controller allowed: turn it on to play", "🎮 Manette Steam autorisée : allume-la pour jouer") : "");
+  if (steamHid.devs.length && !msg) b.textContent = L("🎮 Add another Steam Controller", "🎮 Ajouter une autre manette Steam");
 }
 if (typeof navigator !== "undefined" && navigator.hid) {
   const isSteam = (d) => d.vendorId === STEAM_VID;
@@ -169,7 +169,7 @@ if (typeof navigator !== "undefined" && navigator.hid) {
       for (const d of list) await steamOpen(d);
       steamHid.devs.forEach((d) => steamPulse(d, 1, 0.8, 150, 150));    // petit retour haptique de confirmation
       if (!list.length) return;
-      if (!steamHid.devs.length) steamStatus("⚠️ Choisis l'entrée « Steam Controller » qui n'est ni clavier ni souris");
+      if (!steamHid.devs.length) steamStatus(L("⚠️ Pick the “Steam Controller” entry that is neither keyboard nor mouse", "⚠️ Choisis l'entrée « Steam Controller » qui n'est ni clavier ni souris"));
     } catch (e) { /* fenêtre fermée */ }
   });
   steamStatus();
@@ -186,8 +186,8 @@ function updatePadInfo() {
   if (!padInfo) return;
   const pads = getPads();
   padInfo.textContent = pads.length
-    ? `🎮 Manette détectée : ${pads[0].id.split("(")[0].trim()}`
-    : "🎮 Manette : appuie sur un bouton pour la détecter";
+    ? `${L("🎮 Controller detected:", "🎮 Manette détectée :")} ${pads[0].id.split("(")[0].trim()}`
+    : L("🎮 Controller: press a button to detect it", "🎮 Manette : appuie sur un bouton pour la détecter");
 }
 window.addEventListener("gamepadconnected", updatePadInfo);
 window.addEventListener("gamepaddisconnected", updatePadInfo);
@@ -222,7 +222,7 @@ async function ds5Open(dev) {
     const ids = dev.collections.flatMap((c) => (c.outputReports || []).map((r) => r.reportId));
     ds5.devs.push({ dev, bt: !ids.includes(0x02), timer: 0, busy: false });   // pas de rapport 0x02 = Bluetooth
     ds5Status();
-  } catch (e) { ds5Status("⚠️ Impossible d'ouvrir la manette PS5 (fermée par une autre application ?)"); }
+  } catch (e) { ds5Status(L("⚠️ Can't open the PS5 controller (locked by another application?)", "⚠️ Impossible d'ouvrir la manette PS5 (fermée par une autre application ?)")); }
 }
 // envoie l'état des 2 moteurs (0..1) ; la vibration est coupée au bout de "ms" sauf nouvel envoi
 function ds5Rumble(d, strong, weak, ms) {
@@ -261,8 +261,8 @@ function ds5Status(msg) {
   const b = document.querySelector("#ds5Btn"), s = document.querySelector("#ds5Info");
   if (!b) return;
   b.hidden = !("hid" in navigator);
-  if (s) s.textContent = msg || (ds5.devs.length ? `🎮 Vibrations PS5 activées (${ds5.devs.length} manette${ds5.devs.length > 1 ? "s" : ""})` : "");
-  if (ds5.devs.length && !msg) b.textContent = "🎮 Ajouter une autre manette PS5";
+  if (s) s.textContent = msg || (ds5.devs.length ? `${L("🎮 PS5 vibration enabled", "🎮 Vibrations PS5 activées")} (${ds5.devs.length} ${L("controller", "manette")}${ds5.devs.length > 1 ? "s" : ""})` : "");
+  if (ds5.devs.length && !msg) b.textContent = L("🎮 Add another PS5 controller", "🎮 Ajouter une autre manette PS5");
 }
 if (typeof navigator !== "undefined" && navigator.hid) {
   const match = (d) => DS5_IDS.some(([v, p]) => d.vendorId === v && d.productId === p);
@@ -425,14 +425,14 @@ function pollPadTyres() {
    1 = poursuite : la vue tourne avec la voiture (toujours vers le haut), placée en bas de l'écran pour voir loin devant
    2 = proche : comme la poursuite, plus zoomée */
 const CAM_MODES = [
-  { name: "Vue carte", rot: false },
-  { name: "Caméra poursuite", rot: true, zoom: 0.9, y: 0.7 },
-  { name: "Caméra proche", rot: true, zoom: 1.3, y: 0.72 }
+  { name: L("Map view", "Vue carte"), rot: false },
+  { name: L("Chase camera", "Caméra poursuite"), rot: true, zoom: 0.9, y: 0.7 },
+  { name: L("Close camera", "Caméra proche"), rot: true, zoom: 1.3, y: 0.72 }
 ];
-const camMode = [0, 1].map((i) => { const m = storeGet("f1race.cam" + i, 0); return m >= 0 && m < CAM_MODES.length ? m : 0; });
+const camMode = [0, 1].map((i) => { const m = storeGet("divebomb.cam" + i, 0); return m >= 0 && m < CAM_MODES.length ? m : 0; });
 function cycleCam(idx) {
   camMode[idx] = (camMode[idx] + 1) % CAM_MODES.length;
-  storeSet("f1race.cam" + idx, camMode[idx]);
+  storeSet("divebomb.cam" + idx, camMode[idx]);
   const p = humans[idx] || (idx === 0 ? player1 : player2);
   toast(`${p && player2 ? p.name + " · " : ""}🎥 ${CAM_MODES[camMode[idx]].name}`, "info", 1400);
 }
@@ -449,7 +449,7 @@ function pollPadCam() {
 function setNextComp(p, i) {
   if (!OPT.tyres) return;
   p.nextComp = i;
-  toast(`${p.name} · Prochains pneus : ${COMPOUNDS[i].name}`, "info", 1600);
+  toast(`${p.name} · ${L("Next tyres:", "Prochains pneus :")} ${COMPOUNDS[i].name}`, "info", 1600);
 }
 
 function togglePause() {

@@ -1,6 +1,6 @@
 /* ---------- Mode Chrono ---------- */
-#menu #chronoBtn { background: #d62828; }
-#menu #chronoBtn:hover { background: #ee3b3b; }
+#menu #chronoBtn { background: #0b7a68; }
+#menu #chronoBtn:hover { background: #0d927c; }
 
 /* Panneau en jeu */
 #chronoBar .hudHead h2 { order: -1; }

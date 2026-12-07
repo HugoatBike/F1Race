@@ -151,7 +151,7 @@ CIRCUITS.jeddah = {
       if (lc > 20) {
         const cx = ls[0] / lc, cy = ls[1] / lc;
         k.circle("fountain", cx, cy, 9); k.circle("spray", cx, cy, 22);    // jet d'eau au milieu
-        k.label(cx, cy + 60, -1.5708, "LAC", 26, "rgba(255,255,255,0.35)");
+        k.label(cx, cy + 60, -1.5708, "LAKE", 26, "rgba(255,255,255,0.35)");
       }
     }
     for (let q = 0; q < parkPts.length / 40; q++) {                    // allées pavées qui serpentent dans le parc

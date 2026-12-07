@@ -1,7 +1,7 @@
 "use strict";
 
 /* =========================================================
-   Serveur F1 Race
+   Serveur Divebomb Racing
    - sert le jeu (index.html, css/, js/, img/)
    - gère les salons multijoueur (WebSocket) : il ne simule rien,
      il relaie les positions des voitures (et des bots de l'hôte) et synchronise le départ.
@@ -39,7 +39,8 @@ const PUBLIC = new Set(["index.html", "css", "js", "img"]);   // rien d'autre n'
 const LB_FILE = path.join(process.env.DATA_DIR || ROOT, "leaderboard.json");
 const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || "").replace(/\/+$/, "");
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || "";
-const REDIS_KEY = process.env.LEADERBOARD_KEY || "f1race:leaderboard";
+const REDIS_KEY = process.env.LEADERBOARD_KEY || "divebomb:leaderboard";
+const OLD_REDIS_KEY = "f1race:leaderboard";   // clé utilisée avant le changement de nom (migrée automatiquement)
 const useRedis = !!(REDIS_URL && REDIS_TOKEN);
 const LB_MAX = 50;                               // entrées gardées par circuit/ambiance
 const LB_MIN_TIME = 15000, LB_MAX_TIME = 600000; // temps plausibles (ms)
@@ -64,10 +65,13 @@ const lbReady = (async () => {
   if (!useRedis) { leaderboard = loadLocal(); return; }
   for (let i = 0; i < 5; i++) {
     try {
-      const raw = await redis(["GET", REDIS_KEY]);
+      let raw = await redis(["GET", REDIS_KEY]);
+      const fresh = !raw;
+      // Ancien nom du jeu (F1 Race) : on reprend les chronos de l'ancienne clé
+      if (fresh && !process.env.LEADERBOARD_KEY) raw = await redis(["GET", OLD_REDIS_KEY]);
       // Première utilisation : on reprend le fichier local comme point de départ
       leaderboard = raw ? JSON.parse(raw) : loadLocal();
-      if (!raw) await redis(["SET", REDIS_KEY, JSON.stringify(leaderboard)]);
+      if (fresh) await redis(["SET", REDIS_KEY, JSON.stringify(leaderboard)]);
       console.log("Classement chargé depuis Upstash Redis (" + Object.keys(leaderboard).length + " classements)");
       return;
     } catch (e) {
@@ -102,7 +106,7 @@ function lbKeyOf(c, w) {
 function lbAssist(a) { a = Math.round(Number(a)); return a === 1 || a === 2 ? a : 0; }
 const LB_AIDE = ":aide";
 const lbBoards = (key) => ({ entries: (leaderboard[key] || []).slice(0, LB_MAX), assisted: (leaderboard[key + LB_AIDE] || []).slice(0, LB_MAX) });
-function cleanNameLb(n) { return String(n || "").replace(/[^\wÀ-ÿ \-]/g, "").trim().slice(0, 12) || "Joueur"; }
+function cleanNameLb(n) { return String(n || "").replace(/[^\wÀ-ÿ \-]/g, "").trim().slice(0, 12) || "Player"; }
 
 function leaderboardApi(req, res) {
   const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type" };
@@ -111,17 +115,17 @@ function leaderboardApi(req, res) {
     res.end(JSON.stringify(o));
   };
   if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
-  if (!lbOk) return json(503, { error: "Classement indisponible" });
+  if (!lbOk) return json(503, { error: "Leaderboard unavailable" });
   // Attendre le chargement initial (Redis) avant de lire ou d'écrire
-  lbReady.then(() => leaderboardHandle(req, res, json), () => json(503, { error: "Classement indisponible" }));
+  lbReady.then(() => leaderboardHandle(req, res, json), () => json(503, { error: "Leaderboard unavailable" }));
 }
 
 function leaderboardHandle(req, res, json) {
   if (req.method === "GET") {
     let q;
-    try { q = new URL(req.url, "http://x").searchParams; } catch (e) { return json(400, { error: "URL invalide" }); }
+    try { q = new URL(req.url, "http://x").searchParams; } catch (e) { return json(400, { error: "Invalid URL" }); }
     const key = lbKeyOf(q.get("circuit"), q.get("weather"));
-    if (!key) return json(400, { error: "Paramètres invalides" });
+    if (!key) return json(400, { error: "Invalid parameters" });
     return json(200, lbBoards(key));
   }
   if (req.method === "POST") {
@@ -129,13 +133,13 @@ function leaderboardHandle(req, res, json) {
     req.on("data", (d) => { body += d; if (body.length > 2048) req.destroy(); });
     req.on("end", () => {
       let m;
-      try { m = JSON.parse(body); } catch (e) { return json(400, { error: "JSON invalide" }); }
+      try { m = JSON.parse(body); } catch (e) { return json(400, { error: "Invalid JSON" }); }
       const key = lbKeyOf(m && m.circuit, m && m.weather);
       const time = Math.round(Number(m && m.time));
-      if (!key || !(time >= LB_MIN_TIME && time <= LB_MAX_TIME)) return json(400, { error: "Temps invalide" });
+      if (!key || !(time >= LB_MIN_TIME && time <= LB_MAX_TIME)) return json(400, { error: "Invalid time" });
       const assist = lbAssist(m.assist);
       const lkey = assist ? key + LB_AIDE : key;
-      if (!leaderboard[lkey] && Object.keys(leaderboard).length >= 400) return json(400, { error: "Trop de classements" });
+      if (!leaderboard[lkey] && Object.keys(leaderboard).length >= 400) return json(400, { error: "Too many leaderboards" });
       const name = cleanNameLb(m.name), low = name.toLowerCase();
       const list = leaderboard[lkey] || (leaderboard[lkey] = []);
       const mine = list.find((e) => e.name.toLowerCase() === low);
@@ -151,7 +155,7 @@ function leaderboardHandle(req, res, json) {
     });
     return;
   }
-  json(405, { error: "Méthode non autorisée" });
+  json(405, { error: "Method not allowed" });
 }
 
 const server = http.createServer((req, res) => {
@@ -188,7 +192,7 @@ const cleanAssist = (a) => { a = parseInt(a, 10); return a === 1 || a === 2 ? a 
 const sendPlayers = (room) => broadcast(room, { t: "players", players: playersOf(room), host: room.host });
 
 function cleanName(n) {
-  return String(n || "").replace(/[^\wÀ-ÿ \-]/g, "").trim().slice(0, 12) || "Joueur";
+  return String(n || "").replace(/[^\wÀ-ÿ \-]/g, "").trim().slice(0, 12) || "Player";
 }
 function uniqueName(room, base) {
   const used = new Set([...room.clients.values()].map((c) => c.pname));
@@ -276,17 +280,17 @@ function handle(ws, m) {
     case "join": {
       if (room) return;
       const code = String(m.room || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
-      if (!code) return send(ws, { t: "err", msg: "Code de salon invalide." });
+      if (!code) return send(ws, { t: "err", msg: "Invalid lobby code." });
       let r = rooms.get(code);
       if (!r) {
-        if (!m.create) return send(ws, { t: "err", msg: "Salon introuvable : vérifie le code (l'hôte doit d'abord le créer)." });
+        if (!m.create) return send(ws, { t: "err", msg: "Lobby not found: check the code (the host must create it first)." });
         r = { code, clients: new Map(), host: null, started: false, went: false, ready: new Set(), nextId: 1, timer: null };
         rooms.set(code, r);
       } else if (m.create) {
-        return send(ws, { t: "err", msg: "Ce code de salon est déjà utilisé : choisis-en un autre ou clique sur « Rejoindre »." });
+        return send(ws, { t: "err", msg: "This lobby code is already taken: pick another one or click “Join”." });
       }
-      if (r.started) return send(ws, { t: "err", msg: "Une course est déjà en cours dans ce salon." });
-      if (r.clients.size >= MAX_PLAYERS) return send(ws, { t: "err", msg: "Salon complet (" + MAX_PLAYERS + " joueurs max)." });
+      if (r.started) return send(ws, { t: "err", msg: "A race is already running in this lobby." });
+      if (r.clients.size >= MAX_PLAYERS) return send(ws, { t: "err", msg: "Lobby full (" + MAX_PLAYERS + " players max)." });
       ws.room = r;
       ws.pid = r.nextId++;
       ws.pname = uniqueName(r, cleanName(m.name));
@@ -383,10 +387,10 @@ setInterval(() => {
 }, 15000);
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`\nF1 Race : serveur lancé sur le port ${PORT}`);
-  console.log(`  Sur ce PC       : http://localhost:${PORT}`);
+  console.log(`\nDivebomb Racing: server running on port ${PORT}`);
+  console.log(`  On this PC      : http://localhost:${PORT}`);
   for (const list of Object.values(os.networkInterfaces())) {
-    for (const i of list || []) if (i.family === "IPv4" && !i.internal) console.log(`  Sur le réseau   : http://${i.address}:${PORT}   (à donner aux autres joueurs)`);
+    for (const i of list || []) if (i.family === "IPv4" && !i.internal) console.log(`  On the network  : http://${i.address}:${PORT}   (share with the other players)`);
   }
   console.log("");
 });

@@ -48,7 +48,7 @@ CIRCUITS.lemans = {
     "a33", "a34", "a35", "a36", "a37", "a38"
   ],
   // lignes droites dont le nom est écrit au sol
-  straightNames: { pit: "LIGNE DROITE DES STANDS" },
+  straightNames: { pit: "PIT STRAIGHT" },
   // tribunes : les vraies (OpenStreetMap) sont dans le décor
   stands: { straights: [], corners: [] },
   // voie des stands à droite (px par rapport à la ligne de départ)
