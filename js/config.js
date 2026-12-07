@@ -40,6 +40,11 @@ let PIT_S1 = 700;               // fin de la voie des stands (px après la ligne
 let PIT_SIDE = 1;              // côté de la voie des stands : 1 = à droite (sens de la course), -1 = à gauche
 let PIT_BAY0 = -300;            // position du premier emplacement
 let PIT_BAY_GAP = 36;           // espace entre deux emplacements
+const PIT_GATE = 220;           // longueur de l'entrée et de la sortie de la voie (ailleurs : muret entre piste et voie)
+const PIT_MARGIN = 380;         // longueur max de voie avant le 1er et après le dernier emplacement (voies raccourcies)
+
+// Muret des stands entre la piste et la voie, sauf à l'entrée et à la sortie
+function pitWallAt(rs) { return OPT.tyres && rs > PIT_S0 + PIT_GATE && rs < PIT_S1 - PIT_GATE; }
 const PEN_WARN_COOLDOWN = 4000; // délai minimum entre deux avertissements de limites de piste
 
 // --- Physique F1 (unités : pixels et "par mise à jour", échelle réelle) ---

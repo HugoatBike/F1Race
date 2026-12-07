@@ -208,6 +208,15 @@ function prepareTrackPaths() {
     const X = track.x[i] + track.nx[i] * o, Y = track.y[i] + track.ny[i] * o;
     if (n === 0) P.pitOuter.moveTo(X, Y); else P.pitOuter.lineTo(X, Y);
   });
+  // muret des stands entre la piste et la voie (ouvert à l'entrée et à la sortie)
+  P.pitWall = new Path2D();
+  let wallOn = false;
+  laneIdx.forEach((i) => {
+    if (!(track.sRel[i] > PIT_S0 + PIT_GATE && track.sRel[i] < PIT_S1 - PIT_GATE)) return;
+    const o = (TRACK_HALF_W + 3) * PIT_SIDE;
+    const X = track.x[i] + track.nx[i] * o, Y = track.y[i] + track.ny[i] * o;
+    if (!wallOn) { P.pitWall.moveTo(X, Y); wallOn = true; } else P.pitWall.lineTo(X, Y);
+  });
   P.pitEntry = laneIdx[0];
   trackPaths = P;
   if (circuit.prepareDecor) circuit.prepareDecor(P);   // décor propre au circuit (ex. Monaco)
@@ -231,6 +240,10 @@ function drawTrackLayers(g) {
     g.fillStyle = patternFor(g, "asphalt"); g.fill(P.pitLane);
     g.fillStyle = "rgba(255,255,255,0.05)"; g.fill(P.pitLane);
     g.strokeStyle = "rgba(255,210,60,0.9)"; g.lineWidth = 1.8; g.stroke(P.pitOuter);
+    g.lineCap = "round";
+    g.strokeStyle = "#6f767e"; g.lineWidth = 6; g.stroke(P.pitWall);
+    g.strokeStyle = "#e9ecef"; g.lineWidth = 3; g.stroke(P.pitWall);
+    g.lineCap = "butt";
     g.strokeStyle = "rgba(255,255,255,0.75)"; g.lineWidth = 1.5; g.font = "bold 11px Arial"; g.textAlign = "center";
     track.bays.forEach((b, kb) => {
       g.save();

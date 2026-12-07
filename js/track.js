@@ -11,7 +11,10 @@ function applyCircuit(c) {
   patterns = null;                                   // textures recréées avec les couleurs du circuit
   TRACK_HALF_W = c.halfWidth || 52;
   AIR_DENSITY = c.air || 1;
-  PIT_S0 = c.pit.s0; PIT_S1 = c.pit.s1; PIT_BAY0 = c.pit.bay0; PIT_BAY_GAP = c.pit.bayGap;
+  PIT_BAY0 = c.pit.bay0; PIT_BAY_GAP = c.pit.bayGap;
+  // voie raccourcie : au plus PIT_MARGIN avant le 1er emplacement et après le dernier (12 emplacements)
+  PIT_S0 = Math.max(c.pit.s0, PIT_BAY0 - PIT_MARGIN);
+  PIT_S1 = Math.min(c.pit.s1, PIT_BAY0 + 11 * PIT_BAY_GAP + PIT_MARGIN);
   PIT_SIDE = c.pit.side === -1 ? -1 : 1;
 }
 

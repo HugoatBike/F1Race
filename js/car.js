@@ -61,8 +61,9 @@ function updatePlayer(player, controls, padIndex) {
   player.inPit = here.pit;
   // entrée / sortie de la voie des stands (le limiteur ne s'active que si on y entre vraiment)
   const rsHere = track.sRel[here.i >= 0 ? here.i : player.ti];
+  const lat0 = here.i >= 0 ? here.d * PIT_SIDE : 0;            // côté du muret des stands avant le déplacement
   if (!player.pitMode) {
-    if (here.pit && here.dist > TRACK_HALF_W + 8 && rsHere >= PIT_S0 && rsHere <= PIT_S0 + 300) player.pitMode = true;
+    if (here.pit && here.dist > TRACK_HALF_W + 8 && rsHere >= PIT_S0 && rsHere <= PIT_S0 + PIT_GATE + 40) player.pitMode = true;
   } else if (!here.pit || rsHere > PIT_S1) {
     player.pitMode = false;
   }
@@ -194,6 +195,35 @@ function updatePlayer(player, controls, padIndex) {
     }
     nx = track.x[i] + wx * (wallPos - 0.5);
     ny = track.y[i] + wy * (wallPos - 0.5);
+  }
+
+  // ---------- Muret des stands : on n'entre / ne sort de la voie qu'à l'entrée et à la sortie ----------
+  if (OPT.tyres && there.i >= 0 && track.pitIdx[there.i]) {
+    const w = locate(nx, ny, player.ti);
+    if (w.i >= 0 && pitWallAt(track.sRel[w.i])) {
+      const WALL = TRACK_HALF_W + 3, R = 7;
+      const fromLane = lat0 > WALL;
+      const lp = w.d * PIT_SIDE;
+      const excess = fromLane ? (WALL + R) - lp : lp - (WALL - R);
+      if (excess > 0) {
+        const sg = fromLane ? -PIT_SIDE : PIT_SIDE;              // normale dirigée vers le muret
+        const wx = track.nx[w.i] * sg, wy = track.ny[w.i] * sg;
+        const vn = player.vx * wx + player.vy * wy;
+        if (vn > 0) {
+          player.vx -= 1.2 * vn * wx;
+          player.vy -= 1.2 * vn * wy;
+          player.vx *= 0.85; player.vy *= 0.85;
+          player.yawRate *= 0.5;
+          if (vn > 0.4) {
+            rumble(padIndex, Math.min(1, vn / 3), 0.6, 150);
+            player.shake = Math.max(player.shake, Math.min(10, vn * 5));
+            if (player.human) Sound.impact(Math.min(1, vn / 3), "wall", 0);
+          }
+        }
+        nx -= wx * excess;
+        ny -= wy * excess;
+      }
+    }
   }
 
   player.x = nx;
