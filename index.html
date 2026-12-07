@@ -15,8 +15,14 @@
   <link rel="stylesheet" href="css/chrono.css" />
   <link rel="stylesheet" href="css/career.css" />
   <link rel="stylesheet" href="css/loading.css" />
+  <link rel="stylesheet" href="css/intro.css" />
   <link rel="stylesheet" href="css/polish.css" /> <!-- lisibilité, contrastes, focus clavier (en dernier) -->
 
+
+  <!-- Intro : 1re visite de la session (et sans « réduire les animations ») -> on cache le menu tout de suite, js/intro.js prend le relais -->
+  <script>
+    try { if (!sessionStorage.getItem("divebomb.introSeen") && !matchMedia("(prefers-reduced-motion: reduce)").matches) { document.documentElement.classList.add("intro"); setTimeout(() => document.documentElement.classList.remove("intro"), 12000); } } catch (e) {}
+  </script>
 
   <!-- Scripts du jeu : la liste (dans l'ordre) est dans js/load.js -->
   <script src="js/load.js" defer></script>

@@ -1,0 +1,53 @@
+/* ---------- Intro du site (js/intro.js) ---------- */
+html.intro #menu { visibility: hidden; }          /* pas de flash du menu avant/pendant l'intro */
+html.intro body { overflow: hidden; }
+
+#intro {
+  position: fixed; inset: 0; z-index: 60;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 45%, rgba(214, 40, 40, 0.14), transparent 70%),
+    linear-gradient(180deg, #121318, #0b0c0f);
+  color: #e6e7ea; cursor: pointer; overflow: hidden;
+  animation: inIn 0.3s ease-out;
+  transition: opacity 0.45s ease;
+}
+#intro.out { opacity: 0; pointer-events: none; }
+@keyframes inIn { from { opacity: 0; } to { opacity: 1; } }
+#intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: transparent; }
+
+/* Titre : arrive en force, soulignement rouge qui se dessine, puis le slogan */
+.inTitle {
+  position: absolute; left: 0; right: 0; bottom: 14vh; text-align: center; pointer-events: none;
+}
+.inTitle h1 {
+  display: inline-block; margin: 0; padding: 0 14px 6px;
+  font-size: clamp(38px, 7vw, 92px); font-style: italic; font-weight: 900; letter-spacing: 2px; text-transform: uppercase;
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.7);
+  position: relative; opacity: 0; transform: translateX(-12vw) skewX(-12deg);
+}
+.inTitle h1::after {
+  content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 6px; background: #d62828;
+  transform: scaleX(0); transform-origin: left; box-shadow: 0 0 18px rgba(214, 40, 40, 0.7);
+}
+.inTitle p {
+  margin: 14px 0 0; font-size: clamp(15px, 1.6vw, 21px); letter-spacing: 3px; text-transform: uppercase; color: #c9ccd3;
+  opacity: 0; transform: translateY(8px);
+}
+#intro.title .inTitle h1 { animation: inSlam 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards; }
+#intro.title .inTitle h1::after { animation: inWipe 0.4s 0.3s ease-out forwards; }
+#intro.tag .inTitle p { transition: opacity 0.4s, transform 0.4s; opacity: 1; transform: none; }
+@keyframes inSlam {
+  0% { opacity: 0; transform: translateX(-12vw) skewX(-12deg); }
+  70% { opacity: 1; transform: translateX(1vw) skewX(-6deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes inWipe { to { transform: scaleX(1); } }
+
+/* Passer l'intro */
+#intro .inSkip {
+  position: absolute; top: 18px; right: 18px; z-index: 1;
+  padding: 9px 16px; font: inherit; font-size: 14px; font-weight: 700; color: #e6e7ea; cursor: pointer;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 8px;
+}
+#intro .inSkip:hover, #intro .inSkip:focus-visible { background: #d62828; border-color: #d62828; }
+#intro .inHint { position: absolute; bottom: 18px; left: 0; right: 0; text-align: center; font-size: 12px; color: #8d919a; }
