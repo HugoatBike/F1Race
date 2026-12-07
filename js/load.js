@@ -86,6 +86,7 @@ const GAME_SCRIPTS = [
   "championship.js",                   // après chrono.js
   "qualifying.js",                     // après championship.js
   "career-data.js",                    // grille de la saison (équipes, pilotes)
+  "career-intro.js",                   // intro animée du mode carrière
   "career.js"                         // après qualifying.js
 ];
 

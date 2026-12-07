@@ -73,7 +73,48 @@
     if (career) render();
     else if (typeof updateCircuitInfo === "function") updateCircuitInfo();   // l'aperçu du circuit se redessine
   }
-  for (const b of tabs.querySelectorAll("button")) b.addEventListener("click", () => setTab(b.dataset.tab));
+  for (const b of tabs.querySelectorAll("button")) b.addEventListener("click", () => {
+    const was = menu.classList.contains("careerTab");
+    setTab(b.dataset.tab);
+    if (!was && b.dataset.tab === "career") playIntro(false);
+  });
+
+  /* ---------------------------------------------------------
+     Intro animée (js/career-intro.js) : en ouvrant l'onglet (1 fois par session) et à chaque nouvelle carrière
+     --------------------------------------------------------- */
+  const INTRO_KEY = "divebomb.careerIntroSeen";
+  function playIntro(isNew) {
+    if (typeof CareerIntro === "undefined") return;
+    if (!isNew) {
+      try { if (sessionStorage.getItem(INTRO_KEY)) return; sessionStorage.setItem(INTRO_KEY, "1"); } catch (e) { return; }
+    }
+    const s = load();
+    if (!s || !s.v) {
+      return CareerIntro.play({
+        color: "#d62828", colors: CAREER_TEAMS.map((t) => t.color),
+        kicker: L(`${CAREER_SEASON} Career`, `Carrière ${CAREER_SEASON}`),
+        name: L("Your seat is waiting", "Ton baquet t'attend"),
+        info: L(`${CAREER_TEAMS.length} teams · ${CAREER_DRIVERS.length} drivers · pick your seat`, `${CAREER_TEAMS.length} écuries · ${CAREER_DRIVERS.length} pilotes · choisis ton baquet`)
+      });
+    }
+    const me = drv(s, s.me), t = TEAM[me.team];
+    const th = (n) => (LANG === "fr" ? n + (n === 1 ? "er" : "e") : ordL(n));
+    const place = driverStandings(s).findIndex((x) => x.d.id === s.me) + 1;
+    const carRank = Object.entries(s.teams).sort((a, b) => teamAvg(b[1]) - teamAvg(a[1])).findIndex(([id]) => id === me.team) + 1;
+    let kicker = L(`${s.season} season`, `Saison ${s.season}`), info;
+    if (s.idx === 0) {
+      if (isNew) kicker = L(`Welcome to ${t.name}`, `Bienvenue chez ${t.name}`) + " · " + kicker;
+      info = L(`${s.races.length} Grand${s.races.length > 1 ? "s" : ""} Prix · car #${carRank} of ${CAREER_TEAMS.length} · first up: ${circuitName(s.races[0])}`,
+        `${s.races.length} Grand${s.races.length > 1 ? "s" : ""} Prix · voiture n°${carRank} sur ${CAREER_TEAMS.length} · premier GP : ${circuitName(s.races[0])}`);
+    } else if (s.done) {
+      info = L(`Season over · ${th(place)} with ${s.points[s.me]} pts`, `Saison terminée · ${th(place)} avec ${s.points[s.me]} pts`);
+    } else {
+      kicker += ` · GP ${s.idx + 1}/${s.races.length}`;
+      info = L(`${th(place)} in the championship · ${s.points[s.me]} pts · next: ${circuitName(s.races[s.idx])}`,
+        `${th(place)} au championnat · ${s.points[s.me]} pts · prochain GP : ${circuitName(s.races[s.idx])}`);
+    }
+    CareerIntro.play({ color: t.color, kicker, number: me.number, team: t.name, name: me.name, info, livery: t.color });
+  }
 
   /* ---------------------------------------------------------
      Nouvelle carrière : choix des GP et du pilote
@@ -212,6 +253,7 @@
       if (setupError()) return;
       save(newCareer());
       render();
+      playIntro(true);
     });
   }
 
