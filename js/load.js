@@ -78,6 +78,7 @@ const GAME_SCRIPTS = [
   "race.js",
   "render.js",
   "circuit-preview.js",
+  "loading.js",                        // écran de chargement d’une course
   "game.js",
   "online.js",
   "chrono.js",                         // après online.js

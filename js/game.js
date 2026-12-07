@@ -38,7 +38,7 @@ function frame(ts) {
     }
   }
 
-  render(paused ? 1 : accumulator / STEP);
+  if (!document.hidden) render(paused ? 1 : accumulator / STEP);   // page cachée (course en ligne) : physique seule, pas de dessin
   Sound.update();
 
   if (raceOver && gameTime - raceOverAt > 2500) endRace();
@@ -84,18 +84,21 @@ async function startGame(count) {
   gameBox.classList.toggle("no-tyres", !OPT.tyres);
   gameBox.classList.toggle("no-gearbox", !OPT.gearbox);
 
-  menuError.hidden = false;
-  menuError.style.color = "#9a9da6";
-  menuError.textContent = `${L("Building", "Construction de")} ${circuit.name}…`;
+  menuError.hidden = true;
+  const loading = LoadingScreen.show(circuit);           // écran de chargement (au moins ~3 s, voir js/loading.js)
   await sleep(30);
 
   try {
     buildTrack();
+    loading.progress(0.1);
     prepareTrackPaths();
     buildMinimap();
-    await prepareChunks((f) => { menuError.textContent = `${L("Building", "Construction de")} ${circuit.name}… ${Math.round(f * 100)} %`; });
+    loading.progress(0.15);
+    await prepareChunks((f) => loading.progress(0.15 + 0.85 * f));
   } catch (err) {
     console.error(err);
+    loading.hide();
+    menuError.hidden = false;
     menuError.style.color = "#ff6b6b";
     menuError.textContent = L("Error while building the circuit (see the console).", "Erreur pendant la création du circuit (voir la console).");
     return;
@@ -121,6 +124,9 @@ async function startGame(count) {
   for (const c of cars) if (c.bot) c.sprite = makeLivery(c.img, c.color);
   computeStandings();
 
+  await loading.finish();                              // extinction des feux de l'écran de chargement
+  render(1);                                           // la grille est dessinée sous l'écran qui s'efface
+  loading.hide();
   await countdown();
   if (pitMandatory()) {                                // tour conseillé pour l'arrêt, selon le pneu de départ (usure ≈ 85 %)
     const pitLap = (h) => Math.max(1, Math.min(totalLaps - 1, Math.round(0.85 * WEAR_RACE_SHARE * Math.max(TYRE_RULE_LAPS, totalLaps) / COMPOUNDS[h.comp].wear)));

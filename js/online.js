@@ -515,6 +515,46 @@
     if (!started || raceOver || !document.hasFocus()) return;      // (pas de menu qui s'ouvre quand on change de fenêtre)
     pauseOverlay.hidden = !pauseOverlay.hidden;
   };
+
+  /* ---------- Fenêtre cachée (réduite, autre bureau, autre onglet) ----------
+     Le navigateur arrête requestAnimationFrame quand la page est cachée : la course s'arrêtait chez ce joueur
+     (et chez l'hôte : plus de bots pour les autres, chrono figé). En ligne, une horloge de Web Worker
+     (pas ralentie en arrière-plan) fait alors tourner la boucle du jeu, en rattrapant le temps écoulé. */
+  const BG_TICK = 1000 / 30;
+  let bgClock = null;
+  const racingNow = () => net.racing && started && !gameBox.hidden;   // (gameBox caché = course terminée)
+  function bgStep(t) { frame(t); cancelAnimationFrame(loopID); }      // frame() redemande une image : inutile tant que c'est caché
+  function bgFrame() {
+    if (!document.hidden || !racingNow()) return;
+    const now = performance.now();
+    if (!lastTs) lastTs = now;
+    for (let t = lastTs + 100; t < now && racingNow(); t += 100) bgStep(t);   // rattrapage par tranches de 0,1 s (MAX_FRAME_TIME)
+    if (racingNow()) bgStep(now);
+  }
+  // Horloge : Web Worker 30 fois/s + filet de sécurité (minuterie normale, ralentie à ~1/s en arrière-plan,
+  // mais bgFrame rattrape tout le temps écoulé : la course continue même si le Worker ne tourne pas)
+  function startBgClock() {
+    if (bgClock) return;
+    const safety = setInterval(bgFrame, 1000);
+    let w = null;
+    try {
+      const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${BG_TICK});`], { type: "text/javascript" }));
+      w = new Worker(url);
+      URL.revokeObjectURL(url);
+      w.onmessage = bgFrame;
+      w.onerror = () => { w.terminate(); w = null; };
+    } catch (e) { w = null; }
+    bgClock = { stop: () => { clearInterval(safety); if (w) w.terminate(); } };
+  }
+  function stopBgClock() { if (bgClock) { bgClock.stop(); bgClock = null; } }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      if (racingNow()) { startBgClock(); bgFrame(); }
+      return;
+    }
+    stopBgClock();
+    if (racingNow()) { cancelAnimationFrame(loopID); loopID = requestAnimationFrame(frame); }   // reprise normale, une seule boucle
+  });
   readInput = function (c, padIndex) {
     if (net.racing && !pauseOverlay.hidden) return { throttle: 0, brake: 0, steer: 0, analog: false };
     return o.readInput(c, padIndex);

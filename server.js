@@ -40,7 +40,7 @@ const LB_FILE = path.join(process.env.DATA_DIR || ROOT, "leaderboard.json");
 const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || "").replace(/\/+$/, "");
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || "";
 const REDIS_KEY = process.env.LEADERBOARD_KEY || "divebomb:leaderboard";
-const OLD_REDIS_KEY = "f1race:leaderboard";   // clé utilisée avant le changement de nom (migrée automatiquement)
+
 const useRedis = !!(REDIS_URL && REDIS_TOKEN);
 const LB_MAX = 50;                               // entrées gardées par circuit/ambiance
 const LB_MIN_TIME = 15000, LB_MAX_TIME = 600000; // temps plausibles (ms)
@@ -65,13 +65,10 @@ const lbReady = (async () => {
   if (!useRedis) { leaderboard = loadLocal(); return; }
   for (let i = 0; i < 5; i++) {
     try {
-      let raw = await redis(["GET", REDIS_KEY]);
-      const fresh = !raw;
-      // Ancien nom du jeu (F1 Race) : on reprend les chronos de l'ancienne clé
-      if (fresh && !process.env.LEADERBOARD_KEY) raw = await redis(["GET", OLD_REDIS_KEY]);
+      const raw = await redis(["GET", REDIS_KEY]);
       // Première utilisation : on reprend le fichier local comme point de départ
       leaderboard = raw ? JSON.parse(raw) : loadLocal();
-      if (fresh) await redis(["SET", REDIS_KEY, JSON.stringify(leaderboard)]);
+      if (!raw) await redis(["SET", REDIS_KEY, JSON.stringify(leaderboard)]);
       console.log("Classement chargé depuis Upstash Redis (" + Object.keys(leaderboard).length + " classements)");
       return;
     } catch (e) {

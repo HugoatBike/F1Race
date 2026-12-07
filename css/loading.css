@@ -1,0 +1,48 @@
+/* ---------- Écran de chargement d'une course (js/loading.js) ---------- */
+#loadingScreen {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 42%, rgba(214, 40, 40, 0.16), transparent 70%),
+    linear-gradient(180deg, #121318, #0b0c0f);
+  color: var(--text);
+  animation: ldIn 0.25s ease-out;
+  transition: opacity 0.4s ease;
+}
+#loadingScreen[hidden] { display: none; }
+#loadingScreen.out { opacity: 0; pointer-events: none; }
+@keyframes ldIn { from { opacity: 0; } to { opacity: 1; } }
+
+.ldBrand {
+  font-size: 15px; font-weight: 800; font-style: italic; letter-spacing: 3px; text-transform: uppercase;
+  padding: 0 8px 3px; border-bottom: 3px solid #d62828; color: #e6e7ea;
+}
+.ldMap {
+  width: min(78vw, 760px); height: min(46vh, 420px); display: block;
+  background: transparent;                    /* (hud.css met un fond noir à tous les canvas) */
+  -webkit-mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 60%, transparent 100%);
+  mask-image: radial-gradient(ellipse 72% 72% at 50% 50%, #000 60%, transparent 100%);   /* bords fondus */
+}
+.ldName {
+  margin: 2px 0 0; font-size: clamp(24px, 3.4vw, 38px); font-style: italic; font-weight: 800;
+  letter-spacing: 1.5px; text-transform: uppercase; text-align: center;
+}
+.ldMeta { margin: 0; color: var(--muted); font-size: 15px; }
+
+/* 5 feux de départ (2 lampes chacun), qui s'allument avec le chargement et s'éteignent au départ */
+.ldLights { display: flex; gap: 10px; margin: 10px 0 2px; }
+.ldLights span {
+  display: flex; flex-direction: column; gap: 6px; padding: 7px 6px;
+  background: #1b1d22; border: 1px solid #2c3038; border-radius: 8px;
+}
+.ldLights i { width: 22px; height: 22px; border-radius: 50%; background: #3a1414; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6); transition: background 0.12s, box-shadow 0.12s; }
+.ldLights span.on i { background: #ff2b2b; box-shadow: 0 0 14px rgba(255, 43, 43, 0.85), inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+#loadingScreen.go .ldLights span i { background: #3a1414; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6); }
+
+.ldBar { width: min(60vw, 420px); height: 4px; border-radius: 2px; background: #2a2d34; overflow: hidden; margin-top: 8px; }
+.ldBar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #d62828, #ff5a4d); }
+.ldStatus { display: flex; justify-content: space-between; gap: 16px; width: min(60vw, 420px); margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.ldPct { font-variant-numeric: tabular-nums; color: #e6e7ea; }
+#loadingScreen.go .ldStep { color: #3ddc84; font-weight: 700; }
+.ldTip { max-width: 560px; margin: 14px 0 0; text-align: center; font-size: 14px; line-height: 1.5; color: #c9ccd3; }
