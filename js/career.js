@@ -226,8 +226,9 @@
         </div>
       </section>`;
 
-    top.innerHTML = slotsHtml();
+    top.innerHTML = slotsHtml() + testPodiumBtn();   // PROVISOIRE : bouton de test du podium
     bindSlots();
+    bindTestPodium();
     if (wide) wide.innerHTML = "";
     side.querySelectorAll("[data-gp]").forEach((b) => b.addEventListener("click", () => {
       const id = b.dataset.gp, k = setup.races.indexOf(id);
@@ -390,8 +391,9 @@
       <button type="button" class="ghostBtn" id="cQuit">${L("✖ Abandon the career", "✖ Abandonner la carrière")}</button>`;
 
     // --- branchements ---
-    top.innerHTML = slotsHtml();
+    top.innerHTML = slotsHtml() + testPodiumBtn();   // PROVISOIRE : bouton de test du podium
     bindSlots();
+    bindTestPodium();
     if (wide) { wide.innerHTML = chartCard(); bindChart(s); }   // graphique en pleine largeur, sous les colonnes
     col.querySelectorAll(".cUpg").forEach((b) => b.addEventListener("click", () => upgrade(b.dataset.area)));
     const quit = $("#cQuit");
@@ -790,7 +792,54 @@
       toMenu.focus();
     } else results.appendChild(sec);
     if (window.ChampUI) window.ChampUI.layout();             // course à gauche, saison à droite
+    playPodium(s, r);                                        // podium animé par-dessus l'écran de résultats
   };
+
+  /* ---------- PROVISOIRE : bouton pour tester le podium animé sans finir un GP (à retirer) ---------- */
+  function testPodiumBtn() {
+    return `<button type="button" id="cTestPodium" class="ghostBtn">🧪 ${L("Test the podium animation", "Tester l'animation du podium")}</button>`;
+  }
+  function bindTestPodium() {
+    const b = $("#cTestPodium");
+    if (!b) return;
+    b.addEventListener("click", () => {
+      if (typeof CareerPodium === "undefined") return;
+      const s = load(), meId = s && s.v ? s.me : null;
+      const list = (s && s.v ? s.drivers : CAREER_DRIVERS).slice();
+      const pick = list.filter((d) => d.id !== meId).sort(() => Math.random() - 0.5).slice(0, 3);
+      if (meId) pick[1] = drv(s, meId);                     // toi en 2e si une carrière est chargée
+      const gaps = ["1:31.482", "+2.317 s", "+5.904 s"];
+      const gp = s && s.v ? s.races[Math.min(s.idx, s.races.length - 1)] : "bahrain";
+      CareerPodium.play({
+        kicker: `${circuitName(gp)} · ${L("test", "test")}`,
+        podium: pick.map((d, i) => ({ pos: i + 1, name: d.name, team: TEAM[d.team].name, color: TEAM[d.team].color, gap: gaps[i], me: d.id === meId })),
+        mine: meId ? L("On the podium! You finish P2 · +18 pts · 🔧 +58 R&D", "Sur le podium ! Tu termines P2 · +18 pts · 🔧 +58 R&D") : ""
+      });
+    });
+  }
+
+  // Podium animé (js/career-podium.js) : les 3 premiers du GP qui vient de se terminer
+  function playPodium(s, r) {
+    if (typeof CareerPodium === "undefined") return;
+    const h = s.history[s.history.length - 1];
+    if (!h) return;
+    const eff = (c) => (c.finished ? c.totalTime + c.penalty : Infinity);
+    const carOf = (id) => cars.find((c) => c.careerId === id);
+    const t1 = carOf(h.results[0] && h.results[0].id);
+    const podium = h.results.slice(0, 3).map((res) => {
+      const d = drv(s, res.id), c = carOf(res.id);
+      let gap = "";
+      if (c && t1 && isFinite(eff(c))) gap = res.pos === 1 ? fmt(eff(c)) : "+" + ((eff(c) - eff(t1)) / 1000).toFixed(3) + " s";
+      return { pos: res.pos, name: d.name, team: TEAM[d.team].name, color: TEAM[d.team].color, gap, me: res.id === s.me };
+    });
+    const pos = r.mine.pos, pts = POINTS[pos - 1] || 0;
+    CareerPodium.play({
+      kicker: `${circuitName(h.circuit)} · GP ${s.idx}/${s.races.length}`,
+      podium,
+      mine: (pos === 1 ? L("You win! ", "Tu gagnes ! ") : pos <= 3 ? L("On the podium! ", "Sur le podium ! ") : "") +
+        `${L("You finish", "Tu termines")} P${pos} · +${pts} pts · 🔧 +${r.rd} R&D`
+    });
+  }
 
   /* ---------------------------------------------------------
      Démarrage : on revient sur l'onglet utilisé en dernier

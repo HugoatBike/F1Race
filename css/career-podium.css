@@ -1,0 +1,111 @@
+/* ---------- Podium animé de fin de GP (js/career-podium.js) ; --win = écurie du vainqueur, --team = écurie de la colonne ---------- */
+#cPodium {
+  position: fixed; inset: 0; z-index: 60; overflow: hidden; cursor: pointer; color: #f2f3f5;
+  background:
+    radial-gradient(ellipse 55% 45% at 50% 88%, color-mix(in srgb, var(--win) 26%, transparent), transparent 70%),
+    linear-gradient(180deg, #0d0e12, #08090b);
+  animation: ciIn 0.25s ease-out;
+  transition: opacity 0.45s ease;
+}
+#cPodium.out { opacity: 0; pointer-events: none; }
+#cPodium .ciSkip {
+  position: absolute; top: 18px; right: 18px; z-index: 1;
+  padding: 9px 16px; font: inherit; font-size: 14px; font-weight: 700; color: #e6e7ea; cursor: pointer;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 8px;
+}
+#cPodium .ciSkip:hover, #cPodium .ciSkip:focus-visible { background: #d62828; border-color: #d62828; }
+#cPodium .cpFx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+
+/* titre */
+.cpHead { position: absolute; left: 0; right: 0; top: 5vh; text-align: center; pointer-events: none; }
+.cpKicker {
+  margin: 0; font-size: clamp(13px, 1.4vw, 18px); font-weight: 800; letter-spacing: 5px; text-transform: uppercase; color: #c9ccd3;
+  opacity: 0; transform: translateY(-8px); transition: opacity 0.35s, transform 0.35s;
+}
+.cpTitle {
+  margin: 4px 0 0; font-size: clamp(30px, 4.5vw, 58px); font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 6px;
+  opacity: 0; transform: scale(1.3); transition: opacity 0.4s 0.1s, transform 0.5s 0.1s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+#cPodium.s1 .cpKicker, #cPodium.s1 .cpTitle { opacity: 1; transform: none; }
+
+/* « Vainqueur » : annoncé en grand au-dessus du podium */
+.cpWinner { position: absolute; left: 0; right: 0; top: 20vh; text-align: center; pointer-events: none; }
+.cpWinner p {
+  margin: 0; font-size: clamp(13px, 1.3vw, 17px); font-weight: 800; letter-spacing: 8px; text-transform: uppercase; color: #f0c24b;
+  opacity: 0; transition: opacity 0.4s;
+}
+.cpWinner h3 {
+  margin: 2px 0 0; font-size: clamp(36px, 6.5vw, 92px); line-height: 1; font-weight: 900; font-style: italic; text-transform: uppercase;
+  text-shadow: 0 0 30px color-mix(in srgb, var(--win) 70%, transparent), 0 6px 30px rgba(0, 0, 0, 0.8);
+  opacity: 0;
+}
+#cPodium.win .cpWinner p { opacity: 1; }
+#cPodium.win .cpWinner h3 { animation: cpSlam 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards; }
+@keyframes cpSlam {
+  0% { opacity: 0; transform: scale(2.2); filter: blur(6px); }
+  70% { opacity: 1; transform: scale(0.96); filter: none; }
+  100% { opacity: 1; transform: none; }
+}
+
+/* le podium : 3 colonnes (2e, 1er, 3e) posées en bas de l'écran */
+.cpStage {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+  display: flex; align-items: flex-end; gap: clamp(8px, 1.5vw, 22px); width: min(96vw, 1000px); pointer-events: none;
+}
+.cpCol { flex: 1; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+
+.cpStep {
+  width: 100%; display: grid; place-items: center; border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--team) 45%, #15171c), #101115 85%);
+  border-top: 5px solid var(--team); box-shadow: 0 -6px 30px color-mix(in srgb, var(--team) 35%, transparent);
+  transform: scaleY(0); transform-origin: bottom; transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+.cpStep span { font-size: clamp(40px, 7vh, 80px); font-weight: 900; font-style: italic; color: rgba(255, 255, 255, 0.9); text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6); }
+.cpCol.p1 .cpStep { height: 30vh; border-top-color: #f0c24b; }
+.cpCol.p2 .cpStep { height: 22vh; }
+.cpCol.p3 .cpStep { height: 16vh; }
+
+/* voiture : arrive en glissant depuis le côté, puis se pose sur sa marche */
+.cpCar { width: min(78%, 230px); margin-bottom: 4px; opacity: 0; }
+.cpCar canvas { display: block; width: 100%; height: auto; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.7)); }
+.cpWho {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 10px; text-align: center;
+  opacity: 0; transform: translateY(10px); transition: opacity 0.35s, transform 0.35s;
+}
+.cpName { font-size: clamp(16px, 2vw, 26px); font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
+.cpCol.p1 .cpName { font-size: clamp(19px, 2.4vw, 32px); color: #f0c24b; }
+.cpTeam { display: flex; align-items: center; gap: 7px; font-size: clamp(12px, 1.2vw, 15px); font-weight: 700; color: #c9ccd3; text-transform: uppercase; letter-spacing: 1px; }
+.cpTeam i { width: 22px; height: 5px; background: var(--team); box-shadow: 0 0 10px var(--team); }
+.cpGap { font-size: 13px; color: #9a9da6; font-variant-numeric: tabular-nums; }
+.cpMe {
+  font-style: normal; font-size: 11px; font-weight: 900; letter-spacing: 3px; padding: 2px 8px; border-radius: 4px;
+  background: #d62828; color: #fff; margin-bottom: 2px;
+}
+
+#cPodium.t3 .cpCol.p3 .cpStep, #cPodium.t2 .cpCol.p2 .cpStep, #cPodium.t1 .cpCol.p1 .cpStep { transform: none; }
+#cPodium.t3 .cpCol.p3 .cpCar { animation: cpDriveR 0.8s 0.25s cubic-bezier(0.2, 0.85, 0.3, 1) forwards; }
+#cPodium.t2 .cpCol.p2 .cpCar { animation: cpDriveL 0.8s 0.25s cubic-bezier(0.2, 0.85, 0.3, 1) forwards; }
+#cPodium.t1 .cpCol.p1 .cpCar { animation: cpDriveL 0.9s 0.3s cubic-bezier(0.2, 0.85, 0.3, 1) forwards; }
+#cPodium.t3 .cpCol.p3 .cpWho, #cPodium.t2 .cpCol.p2 .cpWho, #cPodium.t1 .cpCol.p1 .cpWho { opacity: 1; transform: none; transition-delay: 0.7s; }
+@keyframes cpDriveL {
+  0% { opacity: 0; transform: translateX(-60vw) skewX(-12deg); }
+  20% { opacity: 1; }
+  80% { transform: translateX(10px) skewX(4deg); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes cpDriveR {
+  0% { opacity: 0; transform: translateX(60vw) skewX(12deg); }
+  20% { opacity: 1; }
+  80% { transform: translateX(-10px) skewX(-4deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ta course (si tu n'es pas sur le podium, c'est là que tu te retrouves) */
+.cpMine {
+  position: absolute; left: 50%; top: 36vh; transform: translate(-50%, 8px); margin: 0; pointer-events: none; white-space: nowrap;
+  padding: 7px 16px; border-left: 4px solid #d62828; background: rgba(0, 0, 0, 0.55); border-radius: 0 6px 6px 0;
+  font-size: clamp(14px, 1.5vw, 19px); font-weight: 700; color: #e6e7ea;
+  opacity: 0; transition: opacity 0.4s, transform 0.4s;
+}
+#cPodium.mine .cpMine { opacity: 1; transform: translate(-50%, 0); }
+@media (max-height: 640px) { .cpWinner { top: 16vh; } .cpMine { top: 31vh; } }

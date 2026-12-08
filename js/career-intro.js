@@ -146,5 +146,5 @@ const CareerIntro = (() => {
     return c;
   }
 
-  return { play };
+  return { play, paint };   // paint : aussi utilisé par le podium (js/career-podium.js)
 })();
