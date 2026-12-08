@@ -88,6 +88,7 @@ const GAME_SCRIPTS = [
   "career-data.js",                    // grille de la saison (équipes, pilotes)
   "career-intro.js",                   // intro animée du mode carrière
   "career-podium.js",                  // podium animé à la fin d'un GP de carrière
+  "career-champion.js",                // fin de saison : le champion fait des donuts
   "career.js"                         // après qualifying.js
 ];
 

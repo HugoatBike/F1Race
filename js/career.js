@@ -226,9 +226,8 @@
         </div>
       </section>`;
 
-    top.innerHTML = slotsHtml() + testPodiumBtn();   // PROVISOIRE : bouton de test du podium
+    top.innerHTML = slotsHtml();
     bindSlots();
-    bindTestPodium();
     if (wide) wide.innerHTML = "";
     side.querySelectorAll("[data-gp]").forEach((b) => b.addEventListener("click", () => {
       const id = b.dataset.gp, k = setup.races.indexOf(id);
@@ -320,6 +319,7 @@
           <p class="cBig">${ds[0].d.id === s.me ? L("🥇 You are world champion!", "🥇 Tu es champion du monde !") : `${L("World champion:", "Champion du monde :")} ${esc(ds[0].d.name)}`}</p>
           <p class="help">${L("Your position:", "Ta place :")} ${th(place)} ${L("with", "avec")} ${s.points[s.me]} pts · ${L("Constructors:", "Constructeurs :")} ${esc(ts[0].t.name)} champion, ${esc(TEAM[tId].name)} ${th(tPlace)}</p>
           <button type="button" id="cNew">${L("🔄 New career", "🔄 Nouvelle carrière")}</button>
+          <button type="button" class="ghostBtn" id="cReplayChamp">${L("🍩 Replay the title celebration", "🍩 Revoir la célébration du titre")}</button>
         </section>`;
     } else {
       const gp = s.races[s.idx], n = s.next;
@@ -391,9 +391,8 @@
       <button type="button" class="ghostBtn" id="cQuit">${L("✖ Abandon the career", "✖ Abandonner la carrière")}</button>`;
 
     // --- branchements ---
-    top.innerHTML = slotsHtml() + testPodiumBtn();   // PROVISOIRE : bouton de test du podium
+    top.innerHTML = slotsHtml();
     bindSlots();
-    bindTestPodium();
     if (wide) { wide.innerHTML = chartCard(); bindChart(s); }   // graphique en pleine largeur, sous les colonnes
     col.querySelectorAll(".cUpg").forEach((b) => b.addEventListener("click", () => upgrade(b.dataset.area)));
     const quit = $("#cQuit");
@@ -403,6 +402,8 @@
     });
     const nw = $("#cNew");
     if (nw) nw.addEventListener("click", () => { clear(); render(); });
+    const rc = $("#cReplayChamp");
+    if (rc) rc.addEventListener("click", () => playChampion(s));
     if (s.done) return;
 
     const lapNote = () => {
@@ -795,32 +796,33 @@
     playPodium(s, r);                                        // podium animé par-dessus l'écran de résultats
   };
 
-  /* ---------- PROVISOIRE : bouton pour tester le podium animé sans finir un GP (à retirer) ---------- */
-  function testPodiumBtn() {
-    return `<button type="button" id="cTestPodium" class="ghostBtn">🧪 ${L("Test the podium animation", "Tester l'animation du podium")}</button>`;
-  }
-  function bindTestPodium() {
-    const b = $("#cTestPodium");
-    if (!b) return;
-    b.addEventListener("click", () => {
-      if (typeof CareerPodium === "undefined") return;
-      const s = load(), meId = s && s.v ? s.me : null;
-      const list = (s && s.v ? s.drivers : CAREER_DRIVERS).slice();
-      const pick = list.filter((d) => d.id !== meId).sort(() => Math.random() - 0.5).slice(0, 3);
-      if (meId) pick[1] = drv(s, meId);                     // toi en 2e si une carrière est chargée
-      const gaps = ["1:31.482", "+2.317 s", "+5.904 s"];
-      const gp = s && s.v ? s.races[Math.min(s.idx, s.races.length - 1)] : "bahrain";
-      CareerPodium.play({
-        kicker: `${circuitName(gp)} · ${L("test", "test")}`,
-        podium: pick.map((d, i) => ({ pos: i + 1, name: d.name, team: TEAM[d.team].name, color: TEAM[d.team].color, gap: gaps[i], me: d.id === meId })),
-        mine: meId ? L("On the podium! You finish P2 · +18 pts · 🔧 +58 R&D", "Sur le podium ! Tu termines P2 · +18 pts · 🔧 +58 R&D") : ""
-      });
+  // Fin de saison (js/career-champion.js) : le champion du monde fait des donuts
+  function playChampion(s) {
+    if (typeof CareerChampion === "undefined" || !s || !s.done) return;
+    const ds = driverStandings(s), ts = teamStandings(s);
+    const champ = ds[0] && ds[0].d;
+    if (!champ) return;
+    const t = TEAM[champ.team];
+    const count = (fn) => s.history.filter((h) => { const x = h.results.find((res) => res.id === champ.id); return x && fn(x.pos); }).length;
+    const gap = ds[1] ? s.points[champ.id] - s.points[ds[1].d.id] : 0;
+    const me = champ.id === s.me;
+    const myPlace = ds.findIndex((x) => x.d.id === s.me) + 1;
+    CareerChampion.play({
+      season: s.season, name: champ.name, team: t.name, color: t.color, number: champ.number, me,
+      stats: [
+        [s.points[champ.id], L("points", "points")],
+        [count((p) => p === 1), L("wins", "victoires")],
+        [count((p) => p <= 3), L("podiums", "podiums")],
+        [ds[1] ? "+" + gap : "—", L("ahead of P2", "d'avance sur le 2e")]
+      ],
+      extra: (ts[0] ? L(`Constructors' champion: ${ts[0].t.name}`, `Champion constructeurs : ${ts[0].t.name}`) : "") +
+        (me ? "" : " · " + L(`You finish P${myPlace} with ${s.points[s.me]} pts`, `Tu termines ${myPlace === 1 ? "1er" : myPlace + "e"} avec ${s.points[s.me]} pts`))
     });
   }
 
   // Podium animé (js/career-podium.js) : les 3 premiers du GP qui vient de se terminer
   function playPodium(s, r) {
-    if (typeof CareerPodium === "undefined") return;
+    if (typeof CareerPodium === "undefined") { if (s.done) playChampion(s); return; }
     const h = s.history[s.history.length - 1];
     if (!h) return;
     const eff = (c) => (c.finished ? c.totalTime + c.penalty : Infinity);
@@ -834,6 +836,7 @@
     });
     const pos = r.mine.pos, pts = POINTS[pos - 1] || 0;
     CareerPodium.play({
+      onDone: s.done ? () => playChampion(s) : null,           // dernier GP : le champion fête son titre
       kicker: `${circuitName(h.circuit)} · GP ${s.idx}/${s.races.length}`,
       podium,
       mine: (pos === 1 ? L("You win! ", "Tu gagnes ! ") : pos <= 3 ? L("On the podium! ", "Sur le podium ! ") : "") +
