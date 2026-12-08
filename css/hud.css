@@ -243,3 +243,6 @@ canvas { display: block; width: 100%; height: auto; background: #000; }
 #game.no-drs [id$="_drs"], #game.no-drs [id$="_draft"] { display: none; }
 #game.no-tyres .tyreRow, #game.no-tyres [id$="_pit"] { display: none; }
 #game.no-gearbox .shift, #game.no-gearbox .gear { display: none; }
+
+/* Curseur masqué pendant la course (classe posée par js/input.js) */
+#game.racing, #game.racing * { cursor: none !important; }

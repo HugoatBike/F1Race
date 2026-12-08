@@ -374,8 +374,14 @@ function pollPadMute() {
     r.dir = dir;
   });
 }
+// Masque la souris pendant qu'on pilote (ni pause, ni résultats, ni menu)
+function updateRaceCursor() {
+  const racing = !!gameBox && !gameBox.hidden && !(pauseOverlay && !pauseOverlay.hidden) && !(results && !results.hidden);
+  if (gameBox && gameBox.classList.contains("racing") !== racing) gameBox.classList.toggle("racing", racing);
+}
 (function padUiLoop() {
   pollPadMute();
+  updateRaceCursor();
   requestAnimationFrame(padUiLoop);
 })();
 
