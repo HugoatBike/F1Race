@@ -467,9 +467,10 @@
         }
         Sound.update();
         await sleep(50);
+        render(1);                                        // le repère de ta voiture s'anime
       }
     }
-    await sleep(900);
+    for (let w = 900; w > 0; w -= 50) { await sleep(50); render(1); }
     lightsOn = 0;
     lightsVisible = false;
     for (const c of cars) { c.thr = 0; c.rpm = 0.3; }
