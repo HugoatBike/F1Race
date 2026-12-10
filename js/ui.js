@@ -31,8 +31,8 @@ function buildHud(prefix, name) {
       <span id="${prefix}_s2">S2 --</span>
       <span id="${prefix}_s3">S3 --</span>
     </div>
-    <div class="row">${L("Last", "Dernier")} <b id="${prefix}_last">---</b></div>
-    <div class="row">${L("Best", "Meilleur")} <b id="${prefix}_best">---</b></div>
+    <div class="row">${DRIFT ? L("Last combo", "Dernier combo") : L("Last", "Dernier")} <b id="${prefix}_last">---</b></div>
+    <div class="row">${DRIFT ? L("Best combo", "Meilleur combo") : L("Best", "Meilleur")} <b id="${prefix}_best">---</b></div>
   `;
   const old = document.querySelector(`#${prefix}_dash`);
   if (old) old.remove();
@@ -91,6 +91,14 @@ function renderHudFor(prefix, p, rank) {
   $("cur").textContent = p.finished ? fmt(p.totalTime + p.penalty) : fmt(gameTime - p.lapStart);
   $("last").textContent = fmt(p.lastLap);
   $("best").textContent = fmt(p.bestLap);
+  if (DRIFT) {                                          // les points à la place du chrono
+    const D = driftOf(p);
+    $("cur").textContent = numFmt(driftScore(p)) + " pts";
+    $("last").textContent = numFmt(D.last);
+    $("best").textContent = numFmt(D.best);
+    $("bar").style.width = Math.min(100, (p.velocity / 3.6) * 100) + "%";
+    if (freeRide) $("lap").textContent = "Free ride";
+  }
   for (let i = 0; i < 3; i++) {
     $("s" + (i + 1)).classList.toggle("active", !p.finished && p.sector === i);
   }
@@ -101,7 +109,8 @@ function renderBoard() {
   if (!boardEl || !standings.length) return;
   const rows = standings.map((c, i) => {
     let txt;
-    if (c.finished) txt = L("FIN", "FIN");
+    if (DRIFT) txt = numFmt(driftScore(c));
+    else if (c.finished) txt = L("FIN", "FIN");
     else if (i === 0) txt = `${L("L", "T")}${Math.min(c.lap + 1, totalLaps)}`;
     else {
       const prev = standings[i - 1];

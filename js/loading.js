@@ -22,6 +22,12 @@ const LoadingScreen = (() => {
     ["Wet track: less grip, brake earlier.", "Piste mouillée : moins d'adhérence, freine plus tôt."],
     ["Esc or P: pause (online, the race goes on).", "Échap ou P : pause (en ligne, la course continue)."]
   ];
+  const DRIFT_TIPS = [
+    ["Handbrake (Space / R1) + steering: the car starts to slide.", "Frein à main (Espace / R1) + volant : la voiture part en glisse."],
+    ["Countersteer to reduce the angle, then swing to the other side: the combo goes on.", "Contre-braque pour réduire l'angle, puis bascule de l'autre côté : le combo continue."],
+    ["Hitting a wall or leaving the track loses the current combo.", "Toucher un mur ou sortir de la piste fait perdre le combo en cours."],
+    ["More angle and more speed = more points. The multiplier goes up to ×5.", "Plus d'angle et plus de vitesse = plus de points. Le multiplicateur monte jusqu'à ×5."]
+  ];
   const STEPS = [
     [0.3, "Laying the asphalt…", "On coule l'asphalte…"],
     [0.6, "Painting the kerbs…", "On peint les vibreurs…"],
@@ -124,8 +130,8 @@ const LoadingScreen = (() => {
     const w = typeof WEATHER_LABEL !== "undefined" ? WEATHER_LABEL[weather] : "";
     const laps = typeof totalLaps !== "undefined" ? totalLaps : 0;
     $(".ldName").textContent = c.name;
-    $(".ldMeta").textContent = [c.length, laps ? `${laps} ${laps > 1 ? L("laps", "tours") : L("lap", "tour")}` : "", w].filter(Boolean).join(" · ");
-    const tip = TIPS[Math.floor(Math.random() * TIPS.length)];
+    $(".ldMeta").textContent = [c.length, laps && laps < 9999 ? `${laps} ${laps > 1 ? L("laps", "tours") : L("lap", "tour")}` : "", w].filter(Boolean).join(" · ");
+    const tips = disciplineOf(c) === "drift" ? DRIFT_TIPS : TIPS, tip = tips[Math.floor(Math.random() * tips.length)];
     $(".ldTip").textContent = L(tip[0], tip[1]);
     el.className = "";
     el.hidden = false;

@@ -20,6 +20,7 @@ function drawCar(player, alpha) {
   const h = img.height * (CAR_LENGTH / img.width);
   ctx.fillStyle = "rgba(0,0,0,0.28)";               // ombre
   ctx.fillRect(-w / 2 + 2, -h / 2 + 2, w, h);
+  if (DRIFT) drawDriftWheels(player, w, h);
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
   ctx.restore();
 
@@ -65,6 +66,7 @@ function drawGridMarker(player, alpha) {
 
 // Livrée d'un bot : on teinte la voiture de base avec la couleur du pilote
 function makeLivery(img, color) {
+  if (DRIFT) return driftSprite(color);
   const c = document.createElement("canvas");
   c.width = img.width; c.height = img.height;
   const g = c.getContext("2d");
@@ -364,6 +366,7 @@ function renderView(v, alpha) {
   ctx.save();
   ctx.beginPath(); ctx.rect(v.x, v.y, v.w, v.h); ctx.clip();
   drawScreenFx(v);
+  if (DRIFT) drawDriftCombo(v);
   ctx.restore();
 }
 

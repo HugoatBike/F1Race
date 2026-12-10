@@ -40,6 +40,7 @@ const createPlayer = (x, y, angle, imgSrc) => ({
    Physique (appelée à pas fixe : STEP)
    ========================================================= */
 function updatePlayer(player, controls, padIndex) {
+  if (DRIFT) return updateDriftCar(player, controls, padIndex);   // voiture de drift (js/drift.js)
   const c = player.finished ? {} : controls;
   const input = player.finished ? { throttle: 0, brake: 0, steer: 0, analog: false } : readInput(c, padIndex);
   const throttle = input.throttle > 0.03 ? input.throttle : 0;
@@ -169,39 +170,11 @@ function updatePlayer(player, controls, padIndex) {
   let ny = player.y + player.vy;
 
   // ---------- Mur : on ne traverse pas, on rebondit ----------
-  const there = locate(nx, ny, player.ti);
-  if (there.i >= 0 && there.zone === 4) {
-    const i = there.i;
-    const sg = there.d >= 0 ? 1 : -1;
-    const wx = track.nx[i] * sg, wy = track.ny[i] * sg;           // normale vers l'extérieur
-    // côté stands, le mur est derrière la voie (elle peut être plus large que le dégagement)
-    const lane = OPT.tyres && track.pitIdx[i] && sg === PIT_SIDE ? TRACK_HALF_W + track.pitW[i] : 0;
-    const wallPos = Math.max(track.e3[i] - 5, lane);
-    const vn = player.vx * wx + player.vy * wy;
-    if (vn > 0) {
-      player.vx -= 1.2 * vn * wx;                                  // rebond amorti
-      player.vy -= 1.2 * vn * wy;
-      player.vx *= 0.85; player.vy *= 0.85;                        // frottement
-      player.yawRate *= 0.5;
-      if (vn > 0.4) {
-        rumble(padIndex, Math.min(1, vn / 3), 0.6, 150);
-        player.shake = Math.max(player.shake, Math.min(10, vn * 5));
-        if (player.human || (player1 && Math.hypot(player.x - player1.x, player.y - player1.y) < 600)) {
-          const far = player.human ? 1 : Math.max(0.3, 1 - Math.hypot(player.x - player1.x, player.y - player1.y) / 600);
-          Sound.impact(Math.min(1, vn / 3) * far, "wall", player.human ? 0 : (player.x - player1.x) / 500);
-        }
-        if (vn > 1.5 && player.human && (!player.lastHit || gameTime - player.lastHit > 3000)) { player.lastHit = gameTime; toast(L("Wall contact!", "Contact avec le mur !"), "warn"); }
-        for (let k = 0; OPT.fx && k < 8 && particles.length < 300; k++) {
-          particles.push({ x: nx, y: ny, vx: -wx * Math.random() * 1.5 + (Math.random() - 0.5) * 1.5, vy: -wy * Math.random() * 1.5 + (Math.random() - 0.5) * 1.5, life: 1, size: 1.5, spark: true });
-        }
-      }
-    }
-    nx = track.x[i] + wx * (wallPos - 0.5);
-    ny = track.y[i] + wy * (wallPos - 0.5);
-  }
+  const thereI = locate(nx, ny, player.ti).i;
+  [nx, ny] = wallBounce(player, nx, ny, padIndex);
 
   // ---------- Muret des stands : on n'entre / ne sort de la voie qu'à l'entrée et à la sortie ----------
-  if (OPT.tyres && there.i >= 0 && track.pitIdx[there.i]) {
+  if (OPT.tyres && thereI >= 0 && track.pitIdx[thereI]) {
     const w = locate(nx, ny, player.ti);
     if (w.i >= 0 && pitWallAt(track.sRel[w.i])) {
       const WALL = TRACK_HALF_W + 3, R = 7;
@@ -247,6 +220,42 @@ function updatePlayer(player, controls, padIndex) {
   player.tyreGrip = OPT.tyres ? cmp.grip * (1 - 0.28 * player.wear * player.wear) : 1;   // l'adhérence s'effondre vers la fin
   if (player.human) padHaptics(player, padIndex);                    // vibrations de la manette (input.js)
   if (here.zone >= 1 && here.zone <= 3 && speed > 1.5) player.shake = Math.max(player.shake, here.zone === 1 ? 0.9 : 1.4);
+}
+
+// Mur extérieur : renvoie la position corrigée [x, y] (la voiture rebondit, elle ne traverse pas)
+function wallBounce(player, nx, ny, padIndex) {
+  const there = locate(nx, ny, player.ti);
+  if (there.i >= 0 && there.zone === 4) {
+    const i = there.i;
+    const sg = there.d >= 0 ? 1 : -1;
+    const wx = track.nx[i] * sg, wy = track.ny[i] * sg;           // normale vers l'extérieur
+    // côté stands, le mur est derrière la voie (elle peut être plus large que le dégagement)
+    const lane = OPT.tyres && track.pitIdx[i] && sg === PIT_SIDE ? TRACK_HALF_W + track.pitW[i] : 0;
+    const wallPos = Math.max(track.e3[i] - 5, lane);
+    const vn = player.vx * wx + player.vy * wy;
+    if (vn > 0) {
+      if (DRIFT && vn > 0.12) loseDrift(player, L("Wall", "Mur"));     // drift : le combo en cours est perdu
+      player.vx -= 1.2 * vn * wx;                                  // rebond amorti
+      player.vy -= 1.2 * vn * wy;
+      player.vx *= 0.85; player.vy *= 0.85;                        // frottement
+      player.yawRate *= 0.5;
+      if (vn > 0.4) {
+        rumble(padIndex, Math.min(1, vn / 3), 0.6, 150);
+        player.shake = Math.max(player.shake, Math.min(10, vn * 5));
+        if (player.human || (player1 && Math.hypot(player.x - player1.x, player.y - player1.y) < 600)) {
+          const far = player.human ? 1 : Math.max(0.3, 1 - Math.hypot(player.x - player1.x, player.y - player1.y) / 600);
+          Sound.impact(Math.min(1, vn / 3) * far, "wall", player.human ? 0 : (player.x - player1.x) / 500);
+        }
+        if (vn > 1.5 && player.human && (!player.lastHit || gameTime - player.lastHit > 3000)) { player.lastHit = gameTime; toast(L("Wall contact!", "Contact avec le mur !"), "warn"); }
+        for (let k = 0; OPT.fx && k < 8 && particles.length < 300; k++) {
+          particles.push({ x: nx, y: ny, vx: -wx * Math.random() * 1.5 + (Math.random() - 0.5) * 1.5, vy: -wy * Math.random() * 1.5 + (Math.random() - 0.5) * 1.5, life: 1, size: 1.5, spark: true });
+        }
+      }
+    }
+    nx = track.x[i] + wx * (wallPos - 0.5);
+    ny = track.y[i] + wy * (wallPos - 0.5);
+  }
+  return [nx, ny];
 }
 
 /* ---------- Stands ---------- */
@@ -380,7 +389,7 @@ function updateParticles() {
   for (let i = particles.length - 1; i >= 0; i--) {
     const q = particles[i];
     q.x += q.vx; q.y += q.vy;
-    if (q.spark) q.life -= 0.06; else { q.size += 0.15; q.life -= 0.03; }
+    if (q.spark) q.life -= 0.06; else { q.size += 0.15; q.life -= q.decay || 0.03; }
     if (q.life <= 0) particles.splice(i, 1);
   }
 }
@@ -442,10 +451,11 @@ function updateAero(p) {
 function updateGear(p) {
   const fwd = p.vx * Math.cos(p.angle) + p.vy * Math.sin(p.angle);
   if (fwd < -0.05) { p.gear = 0; p.rpm += (0.35 + Math.min(0.4, p.velocity * 0.3) - p.rpm) * 0.3; return; }
-  const top = TOP_REF * 1.05, step = top / GEARS;
-  const g = Math.min(GEARS, Math.floor(p.velocity / step) + 1);
+  const n = DRIFT ? 5 : GEARS, top = DRIFT ? 3.6 : TOP_REF * 1.05, step = top / n;
+  const g = Math.min(n, Math.floor(p.velocity / step) + 1);
   const frac = Math.min(1, Math.max(0, (p.velocity - (g - 1) * step) / step));
-  const target = Math.min(1, (0.42 + 0.58 * frac) * (0.85 + 0.15 * p.thr));
+  let target = Math.min(1, (0.42 + 0.58 * frac) * (0.85 + 0.15 * p.thr));
+  if (DRIFT && p.skid > 0.3) target = Math.max(target, 0.6 + 0.35 * p.thr * p.skid);   // les roues patinent : le moteur hurle
   p.gear = g;
   p.rpm += (target - p.rpm) * 0.35;
 }

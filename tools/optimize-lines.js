@@ -95,7 +95,7 @@ if (process.argv[2] === "--worker") {
   process.on("message", (id) => process.send(optimize(G, id)));
 } else {
   const G = loadGame();
-  const ids = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(G.CIRCUITS);
+  const ids = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(G.CIRCUITS).filter((id) => G.CIRCUITS[id].discipline !== "drift");   // les bots de drift n'en ont pas besoin
   for (const id of ids) if (!G.CIRCUITS[id]) { console.error("Circuit inconnu : " + id); process.exit(1); }
   const lines = readExisting();
   const queue = ids.slice();

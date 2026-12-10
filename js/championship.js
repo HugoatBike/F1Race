@@ -21,9 +21,10 @@
   const FASTEST_LAP_POINT = 1;
   const ME = "P1";
 
-  const loadState = () => storeGet(STATE_KEY, null);
-  const saveState = (s) => storeSet(STATE_KEY, s);
-  const clearState = () => { try { localStorage.removeItem(STATE_KEY); } catch (e) { /* ignore */ } };
+  const stateKey = () => (discipline === "f1" ? STATE_KEY : STATE_KEY + "." + discipline);   // un championnat par discipline
+  const loadState = () => storeGet(stateKey(), null);
+  const saveState = (s) => storeSet(stateKey(), s);
+  const clearState = () => { try { localStorage.removeItem(stateKey()); } catch (e) { /* ignore */ } };
   let active = false, launching = false;
   let picked = [];                                          // circuits choisis (dans l'ordre)
 
@@ -110,7 +111,7 @@
     const s = loadState();
     if (!s || s.done) return;
     // réglages du championnat dans le menu (circuit de la course, tours, ambiance, bots, niveau)
-    if (CIRCUITS[s.races[s.idx]]) circuitSelect.value = s.races[s.idx];
+    selectCircuit(s.races[s.idx]);
     lapSelect.value = s.laps;
     weatherSelect.value = s.weather;
     botSelect.value = s.bots;
@@ -157,6 +158,7 @@
      Fin de course : points, classement provisoire ou final
      --------------------------------------------------------- */
   function classification() {
+    if (DRIFT) return driftOrder();                        // drift : aux points
     const eff = (c) => (c.finished ? c.totalTime + c.penalty : Infinity);
     return cars.slice().sort((a, b) => (eff(a) !== eff(b) ? eff(a) - eff(b) : progress(b) - progress(a)));
   }
@@ -194,7 +196,7 @@
   // Points de la course qui vient de se terminer (classement + meilleur tour) ; s.idx passe à la course suivante
   function award(s) {
     const list = classification();
-    const fastest = cars.filter((c) => c.bestLap !== null).sort((a, b) => a.bestLap - b.bestLap)[0];
+    const fastest = DRIFT ? null : cars.filter((c) => c.bestLap !== null).sort((a, b) => a.bestLap - b.bestLap)[0];
     const gained = {}, results = [];
     list.forEach((c, i) => {
       let pts = POINTS[i] || 0;
@@ -286,6 +288,7 @@
      --------------------------------------------------------- */
   btn.addEventListener("click", () => { box.open = true; box.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
   renderPicker();
+  window.addEventListener("disciplinechange", () => { picked = []; renderPicker(); });
   try {
     if (sessionStorage.getItem(AUTO_CH)) { sessionStorage.removeItem(AUTO_CH); setTimeout(launchRace, 0); }   // course suivante
   } catch (e) { /* ignore */ }

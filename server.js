@@ -267,9 +267,10 @@ function leave(ws) {
   checkGo(room);
 }
 
-const ST_NUM = ["x", "y", "a", "vx", "vy", "yr", "th", "bk", "sk", "lap", "sec", "fin", "tt", "pen", "cp", "w", "ps"];
+const ST_NUM = ["x", "y", "a", "vx", "vy", "yr", "th", "bk", "sk", "lap", "sec", "fin", "tt", "pen", "cp", "w", "ps", "ds", "db", "da"];   // ds, db, da : drift (points, meilleur combo, angle)
 const ST_NULLABLE = ["bl", "ll"];
-const BOT_ROW_LEN = 20;        // [id, x, y, a, vx, vy, yr, th, bk, sk, lap, sec, fin, tt, pen, bl, ll, cp, w, ps]
+// 23 valeurs : les 20 ci-dessous + ds, db, da (drift) ; 20 : ancienne version du jeu encore en cache chez un joueur
+const BOT_ROW_LEN = [20, 23];  // [id, x, y, a, vx, vy, yr, th, bk, sk, lap, sec, fin, tt, pen, bl, ll, cp, w, ps]
 
 function handle(ws, m) {
   const room = ws.room;
@@ -332,7 +333,7 @@ function handle(ws, m) {
       if (!room || !room.started || room.host !== ws.pid || !Array.isArray(m.b)) return;
       const rows = [];
       for (const r of m.b.slice(0, 100)) {
-        if (!Array.isArray(r) || r.length !== BOT_ROW_LEN) continue;
+        if (!Array.isArray(r) || !BOT_ROW_LEN.includes(r.length)) continue;
         rows.push(r.map((v, i) => (typeof v === "number" && isFinite(v) ? v : (i === 15 || i === 16 ? null : 0))));
       }
       if (rows.length) broadcast(room, { t: "bst", b: rows }, ws.pid);

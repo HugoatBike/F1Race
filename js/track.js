@@ -7,6 +7,7 @@
 // Active un circuit : repères des stands + données lues par buildTrack / prepareTrackPaths
 function applyCircuit(c) {
   circuit = c;
+  if (typeof DRIFT !== "undefined") DRIFT = disciplineOf(c) === "drift";   // (tools/optimize-lines.js ne charge pas drift.js)
   theme = { ...DEFAULT_THEME, ...(c.theme || {}) };
   patterns = null;                                   // textures recréées avec les couleurs du circuit
   TRACK_HALF_W = c.halfWidth || 52;
@@ -25,6 +26,7 @@ function squeezeRunoff(N, X, Y, nx, ny, s, length, e1, e2, e3) {
   for (let i = 0; i < N; i++) { const gk = Math.floor(X[i] / GC) * 4096 + Math.floor(Y[i] / GC); let a = G.get(gk); if (!a) G.set(gk, (a = [])); a.push(i); }
   const pitAt = (i) => { const r = s[i] > length * 0.5 ? s[i] - length : s[i]; return r >= PIT_S0 && r <= PIT_S1; };
   const laneW = TRACK_HALF_W + PIT_W + 6;
+  const gap = circuit.squeezeGap || 120;             // écart (en points) à partir duquel c'est une autre portion de piste
   const cap = Float64Array.from(e3);                 // par défaut : dégagement normal
   for (let i = 0; i < N; i++) {
     const gx = Math.floor(X[i] / GC), gy = Math.floor(Y[i] / GC);
@@ -32,7 +34,7 @@ function squeezeRunoff(N, X, Y, nx, ny, s, length, e1, e2, e3) {
     for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) {
       const arr = G.get((gx + a) * 4096 + gy + b); if (!arr) continue;
       for (const j of arr) {
-        const di = Math.abs(i - j); if (Math.min(di, N - di) < 120) continue;          // même portion de piste
+        const di = Math.abs(i - j); if (Math.min(di, N - di) < gap) continue;          // même portion de piste
         const d = Math.hypot(X[j] - X[i], Y[j] - Y[i]); if (d < bd) { bd = d; bj = j; }
       }
     }

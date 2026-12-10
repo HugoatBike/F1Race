@@ -39,7 +39,7 @@ function circuitOutline(c) {
 function drawCircuitPreview() {
   const cv = document.querySelector("#previewCanvas");
   if (!cv || typeof CIRCUITS === "undefined") return;
-  const c = CIRCUITS[circuitSelect && circuitSelect.value] || CIRCUITS[DEFAULT_CIRCUIT];
+  const c = CIRCUITS[circuitSelect && circuitSelect.value] || CIRCUITS[defaultCircuitId()];
   if (!c) return;
   let o = circuitOutline(c);
   // circuit très allongé (ex. Djeddah) : on le fait pivoter d'un quart de tour pour qu'il remplisse le cadre
@@ -115,7 +115,7 @@ function drawCircuitPreview() {
     info.textContent = "";
     const name = document.createElement("b"); name.textContent = c.name;
     const meta = document.createElement("span");
-    meta.textContent = `${c.length} · ${o.clockwise ? L("clockwise", "sens horaire") : L("anticlockwise", "sens anti-horaire")} · ${o.drs.length ? L("DRS zones in green", "zones DRS en vert") : L("no DRS", "pas de DRS")}${rotated ? L(" · rotated view (north to the left)", " · vue tournée (nord à gauche)") : ""}`;
+    meta.textContent = `${c.length} · ${o.clockwise ? L("clockwise", "sens horaire") : L("anticlockwise", "sens anti-horaire")} · ${disciplineOf(c) === "drift" ? [L("easy", "facile"), L("medium", "moyen"), L("hard", "difficile")][(c.level || 1) - 1] : o.drs.length ? L("DRS zones in green", "zones DRS en vert") : L("no DRS", "pas de DRS")}${rotated ? L(" · rotated view (north to the left)", " · vue tournée (nord à gauche)") : ""}`;
     info.append(name, meta);
   }
 }

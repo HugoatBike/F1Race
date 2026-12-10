@@ -27,7 +27,7 @@ function frame(ts) {
 
   frameDt = dt;
   frameCount++;
-  if (started && !raceOver) { pollPadPause(); pollPadTyres(); pollPadCam(); }
+  if (started && !raceOver) { if (freeRide) pollPadFree(); pollPadPause(); pollPadTyres(); pollPadCam(); }
   if (dt > 0) fps = fps ? fps * 0.9 + (1 / dt) * 0.1 : 1 / dt;
 
   if (!paused) {
@@ -69,6 +69,8 @@ async function startGame(count) {
   playerCount = count;
   botEnabled = count === 1;
   totalLaps = readLaps();
+  freeRide = freeNext; freeNext = false;                // drift : balade libre (sans bots, sans tours)
+  if (freeRide) totalLaps = 9999;
   weather = weatherSelect ? weatherSelect.value : "day";
   readOptions();
   assistLevel = readAssist();
@@ -80,6 +82,8 @@ async function startGame(count) {
   if (!OPT.sound) Sound.setMuted(true, true);            // son décoché : coupé pour cette course (M le réactive)
   if (OPT.sound) Sound.init();                          // le navigateur exige un clic pour activer le son
   // les éléments d'interface des fonctionnalités désactivées sont masqués
+  gameBox.classList.toggle("drift", DRIFT);
+  gameBox.classList.toggle("free", freeRide);
   gameBox.classList.toggle("no-drs", !OPT.drs);
   gameBox.classList.toggle("no-tyres", !OPT.tyres);
   gameBox.classList.toggle("no-gearbox", !OPT.gearbox);
@@ -106,12 +110,12 @@ async function startGame(count) {
 
   menu.hidden = true;
   gameBox.hidden = false;
-  createField(count, readBots(), readDiff());
+  createField(count, freeRide ? 0 : readBots(), readDiff());
   const hud2 = document.querySelector("#hudP2");     // à récupérer AVANT buildHud (qui renomme l'identifiant)
   buildHud("p1", "P1");
   if (!botEnabled) buildHud("p2", "P2");
   if (hud2) hud2.hidden = botEnabled;
-  if (boardEl) boardEl.hidden = !botEnabled || !OPT.board;
+  if (boardEl) boardEl.hidden = !botEnabled || !OPT.board || freeRide;
 
   const W = canvas.width, H = canvas.height;
   views = botEnabled
@@ -121,13 +125,15 @@ async function startGame(count) {
   await Promise.all(cars.map((c) =>
     new Promise((r) => (c.img.complete ? r() : (c.img.onload = c.img.onerror = r)))
   ));
-  for (const c of cars) if (c.bot) c.sprite = makeLivery(c.img, c.color);
+  for (const c of cars) if (c.bot || (DRIFT && !c.sprite)) c.sprite = makeLivery(c.img, c.color);
   computeStandings();
 
   await loading.finish();                              // extinction des feux de l'écran de chargement
   render(1);                                           // la grille est dessinée sous l'écran qui s'efface
   loading.hide();
-  await countdown();
+  if (freeRide) toast(L("Free ride: no timer, no laps. Space: handbrake · R: back on track", "Free ride : ni chrono ni tours. Espace : frein à main · R : remise en piste"), "good", 4500);
+  else await countdown();
+  if (DRIFT && !freeRide) toast(L("Most points wins: link your drifts, avoid the walls!", "Le plus de points gagne : enchaîne les glisses, évite les murs !"), "info", 4000);
   if (pitMandatory()) {                                // tour conseillé pour l'arrêt, selon le pneu de départ (usure ≈ 85 %)
     const pitLap = (h) => Math.max(1, Math.min(totalLaps - 1, Math.round(0.85 * WEAR_RACE_SHARE * Math.max(TYRE_RULE_LAPS, totalLaps) / COMPOUNDS[h.comp].wear)));
     const hs = humans.filter(Boolean);
@@ -254,32 +260,64 @@ const WEATHER_LABEL = { day: L("day", "jour"), rain: L("rain", "pluie"), night: 
 // Liste des circuits du menu (remplie à partir de CIRCUITS) et ligne d'infos
 function populateCircuits() {
   if (!circuitSelect) return;
+  circuitSelect.textContent = "";
   let grp = null;
   for (const c of circuitList()) {                               // groupes : Grands Prix de la saison, puis les autres
     if (!grp || grp.label !== circuitGroup(c)) { grp = document.createElement("optgroup"); grp.label = circuitGroup(c); circuitSelect.appendChild(grp); }
     grp.appendChild(new Option(c.name, c.id));
   }
-  circuitSelect.value = DEFAULT_CIRCUIT;
+  circuitSelect.value = defaultCircuitId();
+}
+// Choisit un circuit, en changeant de discipline si besoin (salon en ligne, reprise d'un championnat…)
+function selectCircuit(id) {
+  if (!CIRCUITS[id]) return;
+  if (disciplineOf(CIRCUITS[id]) !== discipline) setDiscipline(disciplineOf(CIRCUITS[id]));
+  circuitSelect.value = id;
+}
+// Change la discipline du menu : sa liste de circuits, ses modes de jeu (classes f1Only / driftOnly, css/carousel.css)
+const lastCircuit = {};            // dernier circuit choisi dans chaque discipline
+function setDiscipline(id) {
+  if (circuitSelect.value) lastCircuit[discipline] = circuitSelect.value;
+  discipline = id;
+  try { localStorage.setItem(DISC_KEY, id); } catch (e) { /* ignore */ }
+  menu.classList.toggle("driftMode", id === "drift");
+  populateCircuits();
+  if (CIRCUITS[lastCircuit[id]]) circuitSelect.value = lastCircuit[id];
+  updateCircuitInfo();
+  updateRecordInfo();
+  window.dispatchEvent(new Event("disciplinechange"));      // carrousel, carrière, championnat, salon
 }
 // Identifiant du circuit réellement utilisé (le menu peut être vide si le circuit mémorisé n'existe plus)
 function selectedCircuitId() {
-  return circuitSelect && CIRCUITS[circuitSelect.value] ? circuitSelect.value : DEFAULT_CIRCUIT;
+  return circuitSelect && CIRCUITS[circuitSelect.value] ? circuitSelect.value : defaultCircuitId();
 }
 function updateCircuitInfo() {
   const c = CIRCUITS[selectedCircuitId()];
-  if (circuitInfo && c) circuitInfo.textContent = `Circuit${L(":", " :")} ${c.name} (${c.length}, ${L("real scale", "échelle réelle")})`;
+  const scale = disciplineOf(c) !== "drift" ? L("real scale", "échelle réelle")
+    : c.scale ? L(`real layout enlarged ×${c.scale} · © OpenStreetMap`, `tracé réel agrandi ×${String(c.scale).replace(".", ",")} · © OpenStreetMap`) : L("fictional layout", "tracé inventé");
+  if (circuitInfo && c) circuitInfo.textContent = `Circuit${L(":", " :")} ${c.name} (${c.length}, ${scale})`;
   if (typeof drawCircuitPreview === "function") drawCircuitPreview();   // aperçu à droite du menu
 }
 
 function updateRecordInfo() {
   if (!recordInfo || !weatherSelect) return;
+  if (discipline === "drift") {
+    const b = driftBest(circuitSelect.value), txt = [];
+    if (b.race) txt.push(`${L("Best race score:", "Record en course :")} ${numFmt(b.race)} pts`);
+    if (b.combo) txt.push(`${L("Best combo:", "Meilleur combo :")} ${numFmt(b.combo)} pts`);
+    recordInfo.textContent = txt.join(" · ") || L("No score yet on this circuit", "Pas encore de score sur ce circuit");
+    return;
+  }
   const r = records[recordKey(weatherSelect.value, circuitSelect.value)];
   recordInfo.textContent = r ? `${L("Lap record", "Record du circuit")} (${WEATHER_LABEL[weatherSelect.value]})${L(":", " :")} ${fmt(r)}` : L("No record yet in these conditions", "Pas encore de record pour cette ambiance");
 }
 
 function loadSettings() {
   const st = storeGet(SETTINGS_KEY, null);
+  menu.classList.toggle("driftMode", discipline === "drift");
   if (st) {
+    Object.assign(lastCircuit, { f1: st.circuit }, st.circuits);          // un circuit mémorisé par discipline
+    st.circuit = lastCircuit[discipline];
     for (const [el, k] of [[circuitSelect, "circuit"], [lapSelect, "laps"], [weatherSelect, "weather"], [botSelect, "bots"], [diffSelect, "diff"], [tyreSelect, "tyre"]]) {
       if (el && st[k] !== undefined) el.value = k === "diff" ? botLevelOf(st[k]) : st[k];
     }
@@ -338,12 +376,13 @@ function syncOptionUI() {
 }
 
 function saveSettings() {
-  storeSet(SETTINGS_KEY, { circuit: circuitSelect.value, laps: readLaps(), weather: weatherSelect.value, bots: readBots(), diff: readDiff(), grid: readGridPref(), tyre: tyreSelect ? tyreSelect.value : "1", assist: ownAssist(), opts: (readOptions(), { ...OPT }) });
+  lastCircuit[discipline] = circuitSelect.value;
+  storeSet(SETTINGS_KEY, { circuit: lastCircuit.f1, circuits: { ...lastCircuit }, laps: readLaps(), weather: weatherSelect.value, bots: readBots(), diff: readDiff(), grid: readGridPref(), tyre: tyreSelect ? tyreSelect.value : "1", assist: ownAssist(), opts: optionBoxes() });
 }
 
 // Recommencer la course (mêmes réglages) : on recharge la page et on relance automatiquement
 function restartRace() {
-  try { sessionStorage.setItem(AUTO_KEY, String(playerCount || 1)); } catch (e) { /* ignore */ }
+  try { sessionStorage.setItem(AUTO_KEY, freeRide ? "free" : String(playerCount || 1)); } catch (e) { /* ignore */ }
   location.reload();
 }
 
@@ -352,6 +391,7 @@ function restartRace() {
   const on = (sel, fn) => { const e = document.querySelector(sel); if (e) e.addEventListener("click", fn); };
   on("#onePlayer", () => startGame(1));
   on("#twoPlayers", () => startGame(2));
+  on("#freeBtn", startFreeRide);
   on("#resumeBtn", () => togglePause());
   const setAll = (v) => { for (const k of Object.keys(OPT)) { const el = document.querySelector("#opt_" + k); if (el) el.checked = v; } syncOptionUI(); };
   on("#optAll", () => setAll(true));
@@ -379,6 +419,6 @@ function restartRace() {
   loadSettings();
   try {
     const auto = sessionStorage.getItem(AUTO_KEY);
-    if (auto) { sessionStorage.removeItem(AUTO_KEY); startGame(parseInt(auto, 10) || 1); }
+    if (auto) { sessionStorage.removeItem(AUTO_KEY); if (auto === "free") startFreeRide(); else startGame(parseInt(auto, 10) || 1); }
   } catch (e) { /* ignore */ }
 })();

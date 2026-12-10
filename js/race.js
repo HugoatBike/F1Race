@@ -13,7 +13,7 @@ function progress(p) {
 }
 
 function computeStandings() {
-  standings = cars.slice().sort((a, b) => progress(b) - progress(a));
+  standings = DRIFT ? driftOrder() : cars.slice().sort((a, b) => progress(b) - progress(a));
   standings.forEach((c, i) => { c.rank = i + 1; });
 }
 
@@ -26,7 +26,7 @@ function rankToasts() {
     if (r === m.pend) m.n++; else { m.pend = r; m.n = 1; }
     if (m.n >= 2 && m.pend !== m.shown) {
       const up = m.pend < m.shown;
-      toast(`${h.name} · ${up ? L("Overtake! ", "Dépassement ! ") : L("Position lost: ", "Place perdue : ")}P${m.pend}`, up ? "good" : "warn", 2200);
+      toast(`${h.name} · ${up ? (DRIFT ? L("Place gained: ", "Place gagnée : ") : L("Overtake! ", "Dépassement ! ")) : L("Position lost: ", "Place perdue : ")}P${m.pend}`, up ? "good" : "warn", 2200);
       m.shown = m.pend;
     }
   }
@@ -55,14 +55,15 @@ function physicsStep() {
   for (const p of live) updateAero(p);
 
   for (const p of live) {
-    if (p.bot) updatePlayer(p, botControls(p));
-    else if (p === player1) updatePlayer(p, { forward: "keyw", backward: "keys", left: "keya", right: "keyd" }, 0);
-    else updatePlayer(p, { forward: "arrowup", backward: "arrowdown", left: "arrowleft", right: "arrowright" }, 1);
+    if (p.bot && DRIFT) updateDriftBot(p);
+    else if (p.bot) updatePlayer(p, botControls(p));
+    else if (p === player1) updatePlayer(p, { forward: "keyw", backward: "keys", left: "keya", right: "keyd", hand: "space" }, 0);
+    else updatePlayer(p, { forward: "arrowup", backward: "arrowdown", left: "arrowleft", right: "arrowright", hand: "shiftright" }, 1);
   }
 
   carCollisions();
 
-  for (const p of live) emitSkid(p);
+  for (const p of live) { emitSkid(p); if (DRIFT) driftSmoke(p); }
   updateParticles();
 
   for (const p of live) {
@@ -73,7 +74,8 @@ function physicsStep() {
     if (p.human) {
       p.leadX += (p.vx * CAM_LEAD - p.leadX) * 0.05;
       p.leadY += (p.vy * CAM_LEAD - p.leadY) * 0.05;
-      const zt = CAM_ZOOM_SLOW + (CAM_ZOOM_FAST - CAM_ZOOM_SLOW) * Math.min(1, p.velocity / TOP_REF);
+      const zt = DRIFT ? 1.95 - 0.6 * Math.min(1, p.velocity / 2.6)         // drift : plus lent, caméra plus proche
+        : CAM_ZOOM_SLOW + (CAM_ZOOM_FAST - CAM_ZOOM_SLOW) * Math.min(1, p.velocity / TOP_REF);
       p.zoom += (zt - p.zoom) * 0.02;
     }
   }
@@ -146,13 +148,13 @@ function handleSectors(player, prefix) {
     const prevBest = player.bestLap;
     const isBest = prevBest === null || lapTime < prevBest;
     if (isBest) player.bestLap = lapTime;
-    if (player.human) {
+    if (player.human && !freeRide) {                     // (balade libre : pas de chrono)
       const d = prevBest === null ? "" : `  (${lapTime >= prevBest ? "+" : "−"}${(Math.abs(lapTime - prevBest) / 1000).toFixed(2)})`;
       toast(`${player.name} · ${L("Lap", "Tour")} ${player.lap}${L(":", " :")} ${fmt(lapTime)}${d}${isBest ? L(" · best lap", " · meilleur tour") : ""}`, isBest ? "purple" : "info", 3200);
       Sound.radio(isBest);
       if (player.lap === totalLaps - 1) setTimeout(() => toast(L("Final lap!", "Dernier tour !"), "good", 2200), 900);
       const rkey = recordKey(weather), rec = records[rkey];
-      if (!rec || lapTime < rec) {
+      if (!DRIFT && (!rec || lapTime < rec)) {             // (drift : records de points, voir drift.js)
         records[rkey] = lapTime;
         storeSet(RECORDS_KEY, records);
         player.newRecord = true;
@@ -209,11 +211,12 @@ function finishCountdown() {
 
 function endRace() {
   cancelAnimationFrame(loopID);
+  if (DRIFT) for (const c of cars) if (!c.remote) bankDrift(c);          // combos en cours : encaissés
   stopRumble();
   gameBox.hidden = true;
 
   const eff = (c) => (c.finished ? c.totalTime + c.penalty : Infinity);     // temps + pénalités
-  const list = cars.slice().sort((a, b) => {
+  const list = DRIFT ? driftOrder() : cars.slice().sort((a, b) => {
     if (eff(a) !== eff(b)) return eff(a) - eff(b);
     return progress(b) - progress(a);
   });
@@ -221,7 +224,15 @@ function endRace() {
   const fastest = cars.filter((c) => c.bestLap !== null).sort((a, b) => a.bestLap - b.bestLap)[0];
   Sound.fanfare();
 
+  const newBest = DRIFT && humans.map((h) => saveDriftBest("race", driftScore(h))).some(Boolean);
   const rows = list.map((c, i) => {
+    if (DRIFT) return `
+    <tr class="${c.human ? "me" : ""}">
+      <td>${i + 1}</td>
+      <td><span class="dot" style="background:${c.color}"></span>${c.name}</td>
+      <td>${numFmt(driftScore(c))}</td>
+      <td>${numFmt(driftOf(c).best)}</td>
+    </tr>`;
     const pen = c.penalty ? ` <small>(+${c.penalty / 1000}s)</small>` : "";
     const time = c.finished
       ? (i === 0 ? fmt(eff(c)) : "+" + ((eff(c) - eff(leader)) / 1000).toFixed(3)) + pen
@@ -235,14 +246,14 @@ function endRace() {
       ${OPT.tyres ? `<td>${c.pitStops}</td>` : ""}
     </tr>`;
   }).join("");
-  const rec = humans.some((h) => h.newRecord) ? `<p class="recordLine">${L("New lap record:", "Nouveau record du circuit :")} ${fmt(records[recordKey(weather)])}</p>` : "";
+  const rec = newBest ? `<p class="recordLine">${L("New best score on this circuit:", "Nouveau record de points sur ce circuit :")} ${numFmt(driftBest(circuit.id).race)}</p>` : humans.some((h) => h.newRecord) ? `<p class="recordLine">${L("New lap record:", "Nouveau record du circuit :")} ${fmt(records[recordKey(weather)])}</p>` : "";
 
   results.innerHTML = `
-    <h1>${L("Race over", "Course terminée")}</h1>
+    <h1>${DRIFT ? L("Drift battle over", "Bataille de drift terminée") : L("Race over", "Course terminée")}</h1>
     <h2>${L("Winner:", "Gagnant :")} ${leader.name}</h2>
     ${rec}
     <div class="tableWrap"><table>
-      <thead><tr><th>Pos.</th><th>${L("Driver", "Pilote")}</th><th>${L("Time", "Temps")}</th><th>${L("Best lap", "Meilleur tour")}</th>${OPT.tyres ? `<th>${L("Stops", "Stands")}</th>` : ""}</tr></thead>
+      <thead><tr><th>Pos.</th><th>${L("Driver", "Pilote")}</th><th>${DRIFT ? "Points" : L("Time", "Temps")}</th><th>${DRIFT ? L("Best combo", "Meilleur combo") : L("Best lap", "Meilleur tour")}</th>${OPT.tyres ? `<th>${L("Stops", "Stands")}</th>` : ""}</tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
     <button class="btn" id="replay">${L("Race again", "Rejouer")}</button>

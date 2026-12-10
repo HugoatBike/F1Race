@@ -119,7 +119,7 @@
   /* ---------------------------------------------------------
      Nouvelle carrière : choix des GP et du pilote
      --------------------------------------------------------- */
-  const setup = { races: circuitList().filter((c) => SEASON_ORDER.includes(c.id)).map((c) => c.id), mode: "pick", seat: "ver", name: "", num: "" };
+  const setup = { races: circuitList("f1").filter((c) => SEASON_ORDER.includes(c.id)).map((c) => c.id), mode: "pick", seat: "ver", name: "", num: "" };
 
   function codeFor(name, taken) {
     const words = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z ]/g, "").trim().split(/\s+/);
@@ -144,7 +144,7 @@
       };
       me = "me";
     }
-    const order = circuitList().map((c) => c.id);
+    const order = circuitList("f1").map((c) => c.id);
     const races = setup.races.slice().sort((a, b) => order.indexOf(a) - order.indexOf(b));
     const s = {
       v: 1, season: CAREER_SEASON, races, idx: 0, me, teams, drivers, rd: 0, history: [], done: false, perf: [snap(teams, null)],
@@ -169,7 +169,7 @@
   }
 
   function renderSetup() {
-    const order = circuitList();
+    const order = circuitList("f1");
     const groups = [];
     for (const c of order) {
       const g = circuitGroup(c);
@@ -673,7 +673,7 @@
     const s = load();
     if (!s || s.done) return;
     const n = s.next;
-    circuitSelect.value = s.races[s.idx];
+    selectCircuit(s.races[s.idx]);
     lapSelect.value = n.laps;
     weatherSelect.value = n.weather || defaultWeather(s.races[s.idx]);
     botSelect.value = s.drivers.length - 1;
@@ -850,4 +850,14 @@
   let tab = "quick";
   try { tab = localStorage.getItem(TAB_KEY) === "career" ? "career" : "quick"; } catch (e) { /* ignore */ }
   setTab(tab);
+  // la carrière n'existe qu'en F1 : dans les autres disciplines, les onglets sont cachés
+  const syncDisc = () => {
+    tabs.hidden = discipline !== "f1";
+    if (discipline !== "f1") return menu.classList.remove("careerTab");
+    let t = "quick";
+    try { t = localStorage.getItem(TAB_KEY) === "career" ? "career" : "quick"; } catch (e) { /* ignore */ }
+    setTab(t);
+  };
+  window.addEventListener("disciplinechange", syncDisc);
+  if (discipline !== "f1") syncDisc();
 })();

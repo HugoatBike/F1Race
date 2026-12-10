@@ -159,18 +159,31 @@ const DEFAULT_THEME = {
 // --- Circuits : chaque fichier de js/circuits/ s'enregistre ici (CIRCUITS.<id> = {...}) ---
 const CIRCUITS = {};
 const DEFAULT_CIRCUIT = "bahrain";       // 1er Grand Prix de la saison
+
+// --- Disciplines : les onglets du carrousel du menu (js/carousel.js) ---
+// Pour en ajouter une : une ligne ici + des circuits avec discipline: "<id>" (sans ce champ, un circuit est en F1).
+const DISCIPLINES = [
+  { id: "f1", name: L("Formula 1", "Formule 1"), tagline: L("Quick race and 2027 career", "Course rapide et carrière 2027"), accent: "#d62828", circuit: DEFAULT_CIRCUIT },
+  { id: "drift", name: "Drift", tagline: L("Points battles and free ride", "Batailles aux points et free ride"), accent: "#8b3dff", circuit: "ebisu_minami" }
+];
+const DISC_KEY = "divebomb.discipline";
+let discipline = "f1";                   // discipline affichée dans le menu
+try { const d = localStorage.getItem(DISC_KEY); if (DISCIPLINES.some((x) => x.id === d)) discipline = d; } catch (e) { /* stockage indisponible */ }
+const disciplineOf = (c) => (c && c.discipline) || "f1";
+const defaultCircuitId = () => DISCIPLINES.find((d) => d.id === discipline).circuit;
 // Ordre des menus : le calendrier F1 2027, puis les circuits hors calendrier
 const SEASON_ORDER = [
   "bahrain", "jeddah", "australia", "japan", "shanghai", "miami", "canada", "monaco", "portugal", "silverstone",
   "redbull", "spa", "hungary", "monza", "madrid", "baku", "turkey", "singapore", "austin", "mexico", "brazil",
   "lasvegas", "qatar", "abudhabi"
 ];
-function circuitList() {
+function circuitList(disc = discipline) {
   const rank = (c) => { const i = SEASON_ORDER.indexOf(c.id); return i < 0 ? SEASON_ORDER.length : i; };
-  return Object.values(CIRCUITS).sort((a, b) => rank(a) - rank(b));   // tri stable : hors calendrier dans l'ordre de chargement
+  return Object.values(CIRCUITS).filter((c) => disciplineOf(c) === disc).sort((a, b) => rank(a) - rank(b));   // tri stable : hors calendrier dans l'ordre de chargement
 }
 // Titre du groupe d'un circuit dans les menus (séparation saison / autres)
 function circuitGroup(c) {
+  if (disciplineOf(c) === "drift") return L("Drift circuits", "Circuits de drift");
   return SEASON_ORDER.includes(c.id) ? L("2027 season Grands Prix", "Grands Prix de la saison 2027") : L("Other circuits", "Autres circuits");
 }
 

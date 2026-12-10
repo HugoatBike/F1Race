@@ -142,6 +142,15 @@ const I18N_FR = {
   "Lobby code": "Code du salon",
   "Server address (advanced)": "Adresse du serveur (avancé)",
   "Works in Chrome or Edge": "Fonctionne avec Chrome ou Edge",
+  "alone, no timer, no laps": "seul, sans chrono ni tours",
+  "Races are won on points: angle × speed. Link your drifts to raise the multiplier; hitting a wall or leaving the track loses the current combo.": "Les courses se gagnent aux points : angle × vitesse. Enchaîne les glisses pour faire monter le multiplicateur ; toucher un mur ou sortir de la piste fait perdre le combo en cours.",
+  "Click the circuits in race order (each one only once). The drift points of each race set the finishing order, which earns 25-18-15-12-10-8-6-4-2-1.": "Clique sur les circuits dans l'ordre des courses (chacun une seule fois). Les points de drift décident du classement de chaque course, qui rapporte 25-18-15-12-10-8-6-4-2-1.",
+  "Handbrake": "Frein à main",
+  "Space": "Espace",
+  "Right Shift": "Maj droite",
+  "Back on track (free ride)": "Remise en piste (free ride)",
+  "Start a drift: steer and tap the handbrake, or steer fully at full throttle.": "Partir en glisse : tourne et donne un coup de frein à main, ou braque à fond plein gaz.",
+  "In a drift, the steering sets the angle: into the corner for more, countersteer for less, then swing to the other side.": "En glisse, le volant règle l'angle : vers l'intérieur pour en prendre plus, contre-braque pour en perdre, puis bascule de l'autre côté.",
   "Track map": "Plan du circuit",
   "Race view": "Vue de la course"
 };

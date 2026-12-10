@@ -1,0 +1,57 @@
+/* ---------- Carrousel des disciplines (js/carousel.js) ----------
+   La carte active est au centre, les voisines dépassent sur les côtés. */
+#discCarousel { position: relative; margin: 0 0 14px; touch-action: pan-y; user-select: none; }
+.discView { overflow: hidden; border-radius: 12px; }
+.discTrack {
+  --w: 78%;
+  display: flex; gap: 10px;
+  transform: translateX(calc((100% - var(--w)) / 2 - var(--i, 0) * (var(--w) + 10px)));
+  transition: transform 0.4s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+#menu .discCard {
+  flex: 0 0 var(--w); display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  height: 92px; margin: 0; padding: 0 64px 0 56px; overflow: hidden; text-align: left; color: #fff;
+  background: #1e2126; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;
+  opacity: 0.5; transition: opacity 0.3s, background 0.3s;
+}
+#menu .discCard:hover { background: #2a2d34; opacity: 0.8; }
+#menu .discCard.on, #menu .discCard.on:hover { opacity: 1; background: var(--accent); cursor: default; }
+#menu .discCard:focus-visible { outline-offset: -4px; }
+.discText { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.discText b { font-size: 25px; font-style: italic; letter-spacing: 1px; line-height: 1.1; white-space: nowrap; }
+.discText small { font-size: 13px; }
+.discCard canvas { flex: none; width: 124px; height: auto; background: none; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.4)); transition: transform 0.5s; }
+.discCard.on canvas { transform: rotate(-14deg) scale(1.12); }
+
+#menu .discNav {
+  position: absolute; top: 26px; width: 40px; height: 40px; margin: 0; padding: 0; display: grid; place-items: center;
+  border-radius: 50%; background: rgba(10, 11, 15, 0.85); border: 1px solid rgba(255, 255, 255, 0.25);
+}
+#menu .discNav:hover { background: #353a43; }
+#menu .discNav.prev { left: 8px; }
+#menu .discNav.next { right: 8px; }
+.discNav svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.discDots { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+.discDots i { width: 7px; height: 7px; border-radius: 4px; background: #4a505b; transition: width 0.3s, background 0.3s; }
+.discDots i.on { width: 20px; background: #fff; }
+
+/* le contenu du menu arrive du même côté que la carte */
+.menuCols.discIn { animation: discIn 0.32s ease-out; }
+@keyframes discIn { from { opacity: 0; transform: translateX(var(--from, 40px)); } }
+
+@media (max-width: 560px) {
+  .discTrack { --w: 88%; }
+  #menu .discCard { padding: 0 40px; }
+  .discCard canvas { width: 84px; }
+  .discText b { font-size: 20px; }
+}
+
+/* ---------- Ce qui n'existe que dans une discipline ---------- */
+#menu.driftMode .f1Only { display: none !important; }
+#menu:not(.driftMode) .driftOnly { display: none !important; }
+#menu #freeBtn { background: #0b7a68; }
+#menu #freeBtn:hover { background: #0d927c; }
+
+/* ---------- En jeu : drift ---------- */
+#game.drift .sectors { display: none; }
+#game.free #raceTime, #game.free .pos { display: none; }

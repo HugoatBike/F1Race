@@ -65,6 +65,7 @@ const GAME_SCRIPTS = [
   "circuits/nurburgring.js",
   "circuits/lemans-data.js",
   "circuits/lemans.js",
+  "circuits/drift-circuits.js",        // tous les circuits de drift
   "circuits/racing-lines.js",          // trajectoires des bots (tools/optimize-lines.js)
   "circuits/names-i18n.js",            // noms des circuits selon la langue
   "utils.js",
@@ -77,11 +78,13 @@ const GAME_SCRIPTS = [
   "track-render.js",
   "car.js",
   "ai.js",
+  "drift.js",                          // discipline drift : voiture, points, bots, free ride
   "race.js",
   "render.js",
   "circuit-preview.js",
   "loading.js",                        // écran de chargement d’une course
   "game.js",
+  "carousel.js",                       // carrousel des disciplines (F1, drift…)
   "online.js",
   "chrono.js",                         // après online.js
   "championship.js",                   // après chrono.js

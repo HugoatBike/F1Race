@@ -391,7 +391,7 @@ function readInput(c, padIndex) {
   let throttle = c.forward && keys[c.forward] ? 1 : 0;
   let brake = c.backward && keys[c.backward] ? 1 : 0;
   let steer = (c.right && keys[c.right] ? 1 : 0) - (c.left && keys[c.left] ? 1 : 0);
-  let analog = false;
+  let analog = false, hand = !!(c.hand && keys[c.hand]);             // frein à main (drift)
   const pad = getPad(padIndex);
   if (pad) {
     const dz = (v) => (Math.abs(v) < PAD_DEADZONE ? 0 : (v - Math.sign(v) * PAD_DEADZONE) / (1 - PAD_DEADZONE));
@@ -401,8 +401,9 @@ function readInput(c, padIndex) {
     const val = (i) => (pad.buttons[i] ? pad.buttons[i].value : 0);
     throttle = Math.max(throttle, val(7), val(0));
     brake = Math.max(brake, val(6), val(2));
+    hand = hand || val(5) > 0.5 || val(1) > 0.5;                     // R1 ou rond
   }
-  return { throttle, brake, steer, analog };
+  return { throttle, brake, steer, analog, hand };
 }
 
 function pollPadPause() {

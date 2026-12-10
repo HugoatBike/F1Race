@@ -105,7 +105,7 @@
   }
 
   function showLobby() {
-    for (const sel of ["#playCard", "#onePlayer", "#twoPlayers", "#onlineBox", "#chronoBox", "#chronoBtn", "#champBtn", "#champBox"]) { const e = $(sel); if (e) e.hidden = true; }
+    for (const sel of ["#playCard", "#onePlayer", "#twoPlayers", "#onlineBox", "#chronoBox", "#chronoBtn", "#freeBtn", "#champBtn", "#champBox"]) { const e = $(sel); if (e) e.hidden = true; }
     // les réglages des bots (nombre, niveau) restent visibles : seul l'hôte peut les modifier
     menuError.hidden = true;
     el.lobby.hidden = false;
@@ -177,7 +177,7 @@
     // circuit de l'hôte (vide = ancienne version de l'hôte, qui roule alors sur le circuit par défaut)
     const cid = cfg.circuit || DEFAULT_CIRCUIT;
     net.missingCircuit = CIRCUITS[cid] ? "" : cid;
-    circuitSelect.value = CIRCUITS[cid] ? cid : DEFAULT_CIRCUIT;
+    selectCircuit(CIRCUITS[cid] ? cid : DEFAULT_CIRCUIT);     // (change aussi de discipline : F1 / drift)
     lapSelect.value = String(cfg.laps);
     weatherSelect.value = cfg.weather;
     if (cfg.bots !== undefined) botSelect.value = String(cfg.bots);
@@ -355,7 +355,8 @@
       if (!c.isBot || c.remote) continue;
       b.push([c.netId, rd(c.x, 100), rd(c.y, 100), rd(c.angle, 1000), rd(c.vx, 1000), rd(c.vy, 1000), rd(c.yawRate, 10000),
         rd(c.thr, 100), rd(c.brk, 100), rd(c.skid, 100), c.lap, c.sector, c.finished ? 1 : 0, Math.round(c.totalTime), c.penalty,
-        c.bestLap, c.lastLap, c.comp, rd(c.wear, 100), c.pitStops]);
+        c.bestLap, c.lastLap, c.comp, rd(c.wear, 100), c.pitStops,
+        driftScore(c), DRIFT ? driftOf(c).best : 0, DRIFT ? rd(driftOf(c).ang, 100) : 0]);
     }
     if (b.length) send({ t: "bst", b });
   }
@@ -367,7 +368,7 @@
       if (!c || !c.isBot || !c.remote) continue;
       applyRemoteState({
         id: r[0], x: r[1], y: r[2], a: r[3], vx: r[4], vy: r[5], yr: r[6], th: r[7], bk: r[8], sk: r[9],
-        lap: r[10], sec: r[11], fin: r[12], tt: r[13], pen: r[14], bl: r[15], ll: r[16], cp: r[17], w: r[18], ps: r[19]
+        lap: r[10], sec: r[11], fin: r[12], tt: r[13], pen: r[14], bl: r[15], ll: r[16], cp: r[17], w: r[18], ps: r[19], ds: r[20], db: r[21], da: r[22]
       });
     }
   }
@@ -400,6 +401,7 @@
     c.lastLap = m.ll === undefined ? null : m.ll;
     if (m.cp !== undefined) c.comp = m.cp;
     c.wear = m.w || 0; c.pitStops = m.ps || 0;
+    if (DRIFT) { c.score = m.ds || 0; driftOf(c).best = m.db || 0; driftOf(c).ang = m.da || 0; }
     if (m.fin && !c.finished && !c.isBot && !(window.Quali && window.Quali.on())) toast(c.name + L(" · Finished!", " · Arrivé !"), "info", 2200);
     c.finished = !!m.fin;
   }
@@ -436,7 +438,8 @@
       x: rd(p.x, 100), y: rd(p.y, 100), a: rd(p.angle, 1000), vx: rd(p.vx, 1000), vy: rd(p.vy, 1000), yr: rd(p.yawRate, 10000),
       th: rd(p.thr, 100), bk: rd(p.brk, 100), sk: rd(p.skid, 100),
       lap: p.lap, sec: p.sector, fin: p.finished ? 1 : 0, tt: Math.round(p.totalTime), pen: p.penalty,
-      bl: p.bestLap, ll: p.lastLap, cp: p.comp, w: rd(p.wear, 100), ps: p.pitStops
+      bl: p.bestLap, ll: p.lastLap, cp: p.comp, w: rd(p.wear, 100), ps: p.pitStops,
+      ds: driftScore(p), db: DRIFT ? driftOf(p).best : 0, da: DRIFT ? rd(driftOf(p).ang, 100) : 0
     });
   }
 
@@ -625,7 +628,7 @@
   // l'hôte lance la course numéro idx du championnat (circuit imposé, mêmes réglages pour tous)
   function launchChampRace(races, idx, seed) {
     if (!net.host) return;
-    if (CIRCUITS[races[idx]]) circuitSelect.value = races[idx];
+    selectCircuit(races[idx]);
     const cfg = gatherCfg();
     cfg.champ = { races, idx, seed };
     send({ t: "start", cfg });
@@ -717,6 +720,11 @@
     if (c) c.addEventListener("change", sendCfg);
     if (c === lapSelect || c === botSelect || c === diffSelect) c.addEventListener("input", sendCfg);
   }
+  // L'hôte passe de la F1 au drift (ou l'inverse) : le circuit et la liste du championnat changent
+  window.addEventListener("disciplinechange", () => {
+    net.champPick = [];
+    if (net.active && net.host && !net.racing) { sendCfg(); renderChampPicker(); }
+  });
   // "Tout activer / désactiver" : l'hôte partage le résultat, les autres reprennent les réglages de l'hôte
   for (const sel of ["#optAll", "#optNone"]) {
     const b = $(sel);
@@ -728,6 +736,7 @@
 
   // Qualifications en ligne (js/qualifying.js) : synchronisation avec les autres PC
   window.NetQ = {
+    locked: () => net.active && !net.host,                // invité d'un salon : c'est l'hôte qui choisit la discipline
     quali: () => !!(net.racing && net.cfg && net.cfg.quali),
     host: () => net.host,
     waitGo,                                               // waitGo(true) : attend le "go" sans dire "prêt"

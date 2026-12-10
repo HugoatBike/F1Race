@@ -9,6 +9,7 @@
   <!-- Styles -->
   <link rel="stylesheet" href="css/base.css" />
   <link rel="stylesheet" href="css/menu.css" />
+  <link rel="stylesheet" href="css/carousel.css" />
   <link rel="stylesheet" href="css/hud.css" />
   <link rel="stylesheet" href="css/results.css" />
   <link rel="stylesheet" href="css/online.css" />
@@ -38,6 +39,9 @@
       <h1>Divebomb Racing</h1>
       <p>Set up your race, then pick a game mode</p>
     </header>
+
+    <!-- Carrousel des disciplines : F1, drift… (rempli par js/carousel.js) -->
+    <div id="discCarousel"></div>
 
     <nav class="menuTabs" id="menuTabs" role="tablist">
       <button type="button" role="tab" data-tab="quick" aria-selected="true"><span data-ico="flag"></span> Quick race</button>
@@ -77,7 +81,7 @@
               </select>
             </div>
           </div>
-          <div class="field">
+          <div class="field f1Only">
             <label for="tyreSelect">Starting tyres</label>
             <select id="tyreSelect">
               <option value="0">Soft</option>
@@ -85,7 +89,7 @@
               <option value="2">Hard</option>
             </select>
           </div>
-          <div class="field" id="qualiBox">
+          <div class="field f1Only" id="qualiBox">
             <label class="opt"><input type="checkbox" id="qualiToggle" /> Qualifying before the race</label>
             <small class="note">One flying lap for everyone at the same time: the results set the starting grid.</small>
           </div>
@@ -150,11 +154,13 @@
           <div class="modeGrid">
             <button id="onePlayer" class="mode"><b><span data-ico="user"></span> 1 Player</b><small>against the bots</small></button>
             <button id="twoPlayers" class="mode"><b><span data-ico="users"></span> 2 Players</b><small>on the same PC</small></button>
-            <button id="chronoBtn" class="mode"><b><span data-ico="timer"></span> Time trial</b><small>solo hot laps, online ranking</small></button>
+            <button id="chronoBtn" class="mode f1Only"><b><span data-ico="timer"></span> Time trial</b><small>solo hot laps, online ranking</small></button>
+            <button id="freeBtn" class="mode driftOnly"><b><span data-ico="steer"></span> Free ride</b><small>alone, no timer, no laps</small></button>
             <button id="champBtn" class="mode"><b><span data-ico="trophy"></span> Championship</b><small>several races</small></button>
           </div>
           <p id="menuError" role="status" aria-live="polite" hidden></p>
-          <details class="opts" id="chronoBox">
+          <p class="help driftOnly">Races are won on points: angle × speed. Link your drifts to raise the multiplier; hitting a wall or leaving the track loses the current combo.</p>
+          <details class="opts f1Only" id="chronoBox">
             <summary><span data-ico="timer"></span> Time trial leaderboard</summary>
             <p class="help">A single driver, the same tyres for everyone, unlimited laps, flying start. Leaving the track
               invalidates the lap. Circuit and conditions: those of the “Race” card. Times set with the steering
@@ -163,7 +169,8 @@
           </details>
           <details class="opts" id="champBox">
             <summary><span data-ico="trophy"></span> Championship (F1 points)</summary>
-            <p class="help">Click the circuits in race order (each one only once). Laps, conditions, number
+            <p class="help driftOnly">Click the circuits in race order (each one only once). The drift points of each race set the finishing order, which earns 25-18-15-12-10-8-6-4-2-1.</p>
+            <p class="help f1Only">Click the circuits in race order (each one only once). Laps, conditions, number
               and skill of the bots: those set on the left. Points: 25-18-15-12-10-8-6-4-2-1, +1 for fastest lap (top 10).</p>
             <div id="champCircuits"></div>
             <button type="button" id="champStart" disabled>Pick at least 1 circuit</button>
@@ -215,14 +222,14 @@
               <label class="opt"><input type="checkbox" id="opt_radio" checked /> Team radio</label>
               <label class="opt"><input type="checkbox" id="opt_fx" checked /> Visual effects (shake, vignette,
                 dust)</label>
-              <label class="opt"><input type="checkbox" id="opt_drs" checked /> DRS and slipstream</label>
-              <label class="opt"><input type="checkbox" id="opt_tyres" checked /> Tyres and pit stops</label>
-              <label class="opt"><input type="checkbox" id="opt_penalties" checked /> Penalties (track limits)</label>
+              <label class="opt f1Only"><input type="checkbox" id="opt_drs" checked /> DRS and slipstream</label>
+              <label class="opt f1Only"><input type="checkbox" id="opt_tyres" checked /> Tyres and pit stops</label>
+              <label class="opt f1Only"><input type="checkbox" id="opt_penalties" checked /> Penalties (track limits)</label>
               <label class="opt"><input type="checkbox" id="opt_collisions" checked /> Car-to-car collisions</label>
               <label class="opt"><input type="checkbox" id="opt_minimap" checked /> Minimap</label>
               <label class="opt"><input type="checkbox" id="opt_board" checked /> Live standings</label>
               <label class="opt"><input type="checkbox" id="opt_gearbox" checked /> Gearbox and shift lights</label>
-              <label class="opt"><input type="checkbox" id="opt_ghost" checked /> Ghost (time trial)</label>
+              <label class="opt f1Only"><input type="checkbox" id="opt_ghost" checked /> Ghost (time trial)</label>
               <label class="opt"><input type="checkbox" id="opt_rumble" checked /> Controller vibration</label>
             </div>
             <div class="optBtns">
@@ -249,16 +256,20 @@
               <tr><th>Throttle</th><td><kbd>W</kbd> · P2 <kbd>↑</kbd></td><td>R2</td></tr>
               <tr><th>Brake / reverse</th><td><kbd>S</kbd> · P2 <kbd>↓</kbd></td><td>L2</td></tr>
               <tr><th>Steering</th><td><kbd>A</kbd> <kbd>D</kbd> · P2 <kbd>←</kbd> <kbd>→</kbd></td><td>Left stick</td></tr>
-              <tr><th>Next tyres</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> · P2 <kbd>8</kbd><kbd>9</kbd><kbd>0</kbd></td><td>L1 / R1</td></tr>
+              <tr class="driftOnly"><th>Handbrake</th><td><kbd>Space</kbd> · P2 <kbd>Right Shift</kbd></td><td>R1 / ○</td></tr>
+              <tr class="driftOnly"><th>Back on track (free ride)</th><td><kbd>R</kbd></td><td>△</td></tr>
+              <tr class="f1Only"><th>Next tyres</th><td><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> · P2 <kbd>8</kbd><kbd>9</kbd><kbd>0</kbd></td><td>L1 / R1</td></tr>
               <tr><th>Camera</th><td><kbd>C</kbd> (P1)</td><td>R3</td></tr>
-              <tr><th>Restart lap (time trial)</th><td><kbd>R</kbd></td><td>△</td></tr>
+              <tr class="f1Only"><th>Restart lap (time trial)</th><td><kbd>R</kbd></td><td>△</td></tr>
               <tr><th>Pause</th><td><kbd>Esc</kbd> or <kbd>P</kbd></td><td>Options</td></tr>
               <tr><th>Sound on / off</th><td><kbd>M</kbd></td><td>D-pad ↑</td></tr>
             </tbody>
           </table>
           <ul class="tips">
-            <li>Changing tyres: enter the pit lane and stop in your box.</li>
-            <li>Automatic DRS and slipstream behind another car.</li>
+            <li class="driftOnly">Start a drift: steer and tap the handbrake, or steer fully at full throttle.</li>
+            <li class="driftOnly">In a drift, the steering sets the angle: into the corner for more, countersteer for less, then swing to the other side.</li>
+            <li class="f1Only">Changing tyres: enter the pit lane and stop in your box.</li>
+            <li class="f1Only">Automatic DRS and slipstream behind another car.</li>
             <li>Online: WASD or arrow keys to drive; the host picks laps, conditions and shared options.</li>
 
           </ul>

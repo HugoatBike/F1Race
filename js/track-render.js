@@ -142,6 +142,7 @@ function prepareTrackPaths() {
   }
   // bâtiment des stands (côté intérieur, le long de la ligne droite des stands)
   P.pits = new Path2D();
+  if (!circuit.pit.none) {                           // (circuits de drift : pas de stands)
   const pitsFrom = (i) => Math.max(track.e3[i] + 40, TRACK_HALF_W + PIT_W + 14);   // façade : toujours derrière les emplacements
   const i0 = idxS(circuit.pit.building), i1 = i0 + 190;
   for (let m = i0; m <= i1; m++) {
@@ -173,6 +174,7 @@ function prepareTrackPaths() {
     P.pits.lineTo(track.x[i] + track.nx[i] * o, track.y[i] + track.ny[i] * o);
   }
   P.pits.closePath();
+  }
 
   // arbres
   P.trees = [new Path2D(), new Path2D(), new Path2D()];

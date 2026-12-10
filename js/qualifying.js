@@ -30,7 +30,7 @@
   toggle.checked = !!storeGet(PREF_KEY, false);
   // Qualifications activées : la place choisie sur la grille ne sert plus
   function syncQualiUI() {
-    const q = toggle.checked;
+    const q = toggle.checked && discipline !== "drift";
     if (gridRandom) gridRandom.disabled = q;
     if (gridSelect) gridSelect.disabled = q || (gridRandom && gridRandom.checked);
     const picker = gridSelect && gridSelect.closest(".gridPicker");
@@ -39,11 +39,13 @@
   const oSync = syncGridUI;
   syncGridUI = function () { oSync(); syncQualiUI(); };
   toggle.addEventListener("change", () => { storeSet(PREF_KEY, toggle.checked); syncQualiUI(); });
+  window.addEventListener("disciplinechange", () => syncGridUI());
   syncQualiUI();
 
   /* ---------- Quand y a-t-il des qualifications ? ---------- */
   const isOnline = () => cars.some((c) => c.netId !== undefined);
   function wanted() {
+    if (DRIFT) return false;                               // drift : pas de qualifications
     if (cars.length < 2) return false;                     // chrono (un seul pilote) ou seul en piste
     if (isOnline()) return !!(NQ() && NQ().quali());       // en ligne : réglage de l'hôte, identique sur tous les PC
     return toggle.checked;
