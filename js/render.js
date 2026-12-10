@@ -23,6 +23,8 @@ function drawCar(player, alpha) {
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
   ctx.restore();
 
+  // nom au-dessus de la voiture (pas de « P1 » / « P2 » : 1 joueur, 2 joueurs, chrono)
+  if (player.human && /^P[12]$/.test(player.name)) return;
   ctx.save();
   ctx.globalAlpha = fade;
   ctx.fillStyle = player.color;
@@ -34,6 +36,32 @@ function drawCar(player, alpha) {
   ctx.restore();
 }
 let camRot = 0;                                      // rotation de la caméra de la vue en cours de dessin
+
+// Sur la grille pendant les feux : ta voiture fait des appels de phares (avant blancs, arrière rouges)
+// (en écran partagé : seulement la voiture rouge à gauche, la bleue à droite)
+function drawGridMarker(player, alpha) {
+  const ph = performance.now() % 900;                             // double flash : 0-110 ms et 220-330 ms, puis pause
+  if (!(ph < 110 || (ph > 220 && ph < 330))) return;
+  const img = player.sprite || player.img;
+  const x = player.px + (player.x - player.px) * alpha;
+  const y = player.py + (player.y - player.py) * alpha;
+  const a = player.pa + (player.angle - player.pa) * alpha;
+  const w = CAR_LENGTH, h = img && img.width ? img.height * (CAR_LENGTH / img.width) : CAR_LENGTH * 0.46;
+  const glow = (lx, ly, r, c0, c1) => {
+    const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, r);
+    g.addColorStop(0, c0); g.addColorStop(0.35, c1); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ly, r, 0, 2 * Math.PI); ctx.fill();
+  };
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(a);
+  ctx.globalCompositeOperation = "lighter";
+  for (const s of [-1, 1]) {
+    glow(w * 0.5, s * h * 0.28, 9, "rgba(255,255,240,1)", "rgba(255,245,200,0.55)");      // phares avant
+    glow(-w * 0.5, s * h * 0.22, 7, "rgba(255,60,50,1)", "rgba(255,30,30,0.5)");          // feux arrière
+  }
+  ctx.restore();
+}
 
 // Livrée d'un bot : on teinte la voiture de base avec la couleur du pilote
 function makeLivery(img, color) {
@@ -318,6 +346,7 @@ function renderView(v, alpha) {
     }
     drawCar(p, alpha);
   }
+  if (lightsVisible && p.human) drawGridMarker(p, alpha);   // sur la grille : « c'est ta voiture »
   drawParticles();
   ctx.restore();
 
