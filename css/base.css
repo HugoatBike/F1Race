@@ -40,3 +40,7 @@ body {
 
 /* Pastille de couleur d'un pilote (résultats, salon) */
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
+
+/* repère « meilleur tour » (FL / MT) et icône haut-parleur */
+.flTag { display: inline-block; padding: 1px 4px; border-radius: 3px; background: #8a3ffc; color: #fff; font-size: 10px; font-weight: 800; line-height: 1.3; vertical-align: middle; }
+.volSvg { display: block; width: 20px; height: 20px; margin: auto; pointer-events: none; }

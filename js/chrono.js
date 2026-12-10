@@ -87,7 +87,7 @@
         const out = document.createElement("div");
         const h1 = document.createElement("h3");
         h1.className = "lbHead pure";
-        h1.textContent = L("🏆 No assist", "🏆 Sans aide");
+        h1.textContent = L("No assist", "Sans aide");
         out.append(h1, data.entries.length ? lbTable(data.entries.slice(0, max), me, false) : textP(L("Nobody on the no-assist leaderboard yet.", "Personne n'est encore au classement sans aide.")));
         const h2 = document.createElement("h4");
         h2.className = "lbHead aided";
@@ -109,7 +109,7 @@
         const head = (mine) => textP(name + " · " + WEATHER_LABEL[w] + " · " + ASSIST_LABELS[a] +
             (mine ? L(" · your best time: ", " · ton meilleur temps : ") + fmt(mine) : L(" · no time yet", " · pas encore de temps")));
         boardBox.replaceChildren(textP(name + " · " + WEATHER_LABEL[w] + " · " + ASSIST_LABELS[a]),
-            textP(L("⏳ Loading the leaderboard… (the server may take up to a minute to wake up)", "⏳ Chargement du classement… (le serveur peut mettre jusqu'à une minute à se réveiller)")));
+            textP(L("Loading the leaderboard… (the server may take up to a minute to wake up)", "Chargement du classement… (le serveur peut mettre jusqu'à une minute à se réveiller)")));
         try {
             const data = await fetchBoard(c, w);
             if (seq !== boardSeq) return;
@@ -132,7 +132,7 @@
     bar.className = "hud hudRight";
     bar.hidden = true;
     bar.innerHTML = `
-    <div class="hudHead"><h2>${L("⏱️ TIME TRIAL", "⏱️ CHRONO")}</h2><span class="pos" id="chStatus">${L("OUT LAP", "LANCEMENT")}</span></div>
+    <div class="hudHead"><h2>${L("TIME TRIAL", "CHRONO")}</h2><span class="pos" id="chStatus">${L("OUT LAP", "LANCEMENT")}</span></div>
     <div class="row">${L("Valid laps", "Tours valides")} <b id="chLaps">0 / 0</b></div>
     <div class="row">${L("Session best", "Meilleur session")} <b id="chBest">---</b></div>
     <div class="row">${L("Personal best", "Record perso")} <b id="chPb">---</b></div>
@@ -267,7 +267,7 @@
     function sectorDone(p, idx, time) {
         if (ch.valid) return setSector("p1", idx, time, p);
         const e = $("#p1_s" + (idx + 1));
-        if (e) { e.textContent = "S" + (idx + 1) + " ✖"; e.className = ""; }
+        if (e) { e.textContent = "S" + (idx + 1) + " ×"; e.className = ""; }
     }
 
     function finishLap(p, tEnd) {
@@ -282,12 +282,12 @@
             const isBest = prev === null || lapTime < prev;
             if (isBest) { p.bestLap = lapTime; ch.best = lapTime; }
             const d = prev === null ? "" : `  (${lapTime >= prev ? "+" : "−"}${(Math.abs(lapTime - prev) / 1000).toFixed(2)})`;
-            toast(`${L("Lap", "Tour")} ${p.lap}${L(":", " :")} ${fmt(lapTime)}${d}${isBest ? "  ⚡" : ""}`, isBest ? "purple" : "info", 3200);
+            toast(`${L("Lap", "Tour")} ${p.lap}${L(":", " :")} ${fmt(lapTime)}${d}${isBest ? L(" · best lap", " · meilleur tour") : ""}`, isBest ? "purple" : "info", 3200);
             Sound.radio(isBest);
             if (ch.pb === null || lapTime < ch.pb) {             // record perso (enregistré au classement en fin de session)
                 const had = ch.pb !== null;
                 ch.pb = lapTime;
-                if (had) setTimeout(() => toast(L("🏆 New personal best!", "🏆 Nouveau record personnel !"), "purple", 3000), 1000);
+                if (had) setTimeout(() => toast(L("New personal best!", "Nouveau record personnel !"), "purple", 3000), 1000);
             }
         } else {
             toast(L(`Lap ${p.lap} invalidated (off track)`, `Tour ${p.lap} invalidé (sortie de piste)`), "warn", 3000);
@@ -328,7 +328,7 @@
         o.renderHud();
         if (!ch.active || !player1) return;
         const p = player1;
-        setTxt("#p1_pos", "⏱");
+        setTxt("#p1_pos", L("TT", "CH"));
         setTxt("#p1_lap", ch.armed ? L("Lap ", "Tour ") + (p.lap + 1) : L("Out lap", "Tour de lancement"));
         const cur = $("#p1_cur");
         if (cur) {

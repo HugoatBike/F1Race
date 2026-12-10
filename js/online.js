@@ -98,7 +98,7 @@
         toast(L("Connection to the server lost", "Connexion au serveur perdue"), "warn", 4000);
         for (const c of cars.slice()) if (c.remote) removeRemote(c.netId, true);
       } else {
-        el.hint.textContent = L("⚠️ Connection to the server lost: click “Leave the lobby”.", "⚠️ Connexion au serveur perdue : clique sur « Quitter le salon ».");
+        el.hint.textContent = L("Connection to the server lost: click “Leave the lobby”.", "Connexion au serveur perdue : clique sur « Quitter le salon ».");
         el.start.hidden = true;
       }
     };
@@ -121,9 +121,9 @@
       const dot = document.createElement("span");
       dot.className = "dot";
       dot.style.background = NET_COLORS[i % NET_COLORS.length];
-      const place = p.grid === undefined ? "" : p.grid ? " · P" + p.grid : " · 🎲";   // place de départ voulue
+      const place = p.grid === undefined ? "" : p.grid ? " · P" + p.grid : L(" · random grid", " · grille aléatoire");   // place de départ voulue
       const aid = assistPolicy() < 0 && p.assist !== undefined ? ASSIST_TAG[p.assist] || "" : "";   // aide de chacun (si libre)
-      li.append(dot, document.createTextNode((p.id === net.hostId ? "👑 " : "") + p.name + (p.id === net.id ? L(" (you)", " (toi)") : "") + place + aid));
+      li.append(dot, document.createTextNode(p.name + (p.id === net.id ? L(" (you)", " (toi)") : "") + (p.id === net.hostId ? L(" · host", " · hôte") : "") + place + aid));
       el.list.appendChild(li);
     });
     // seul l'hôte choisit les réglages de la course (y compris les bots)
@@ -141,7 +141,7 @@
   }
 
   /* ---------- Aide au virage : l'hôte décide (chacun choisit / personne / tout le monde) ---------- */
-  const ASSIST_TAG = [L(" · 🏁 no assist", " · 🏁 sans aide"), L(" · 🟡 partial assist", " · 🟡 aide partielle"), L(" · 🟢 full assist", " · 🟢 aide complète")];
+  const ASSIST_TAG = [L(" · no assist", " · sans aide"), L(" · partial assist", " · aide partielle"), L(" · full assist", " · aide complète")];
   // -1 = chacun choisit ; 0, 1, 2 = niveau imposé à tous
   function assistPolicy() {
     if (!net.active) return -1;
@@ -192,7 +192,7 @@
     updateRecordInfo();
     renderLobby();
   }
-  const missingMsg = (id) => L(`⚠️ The host picked the circuit “${id}”, which your version of the game doesn't have: update the game (Ctrl+F5) before joining.`, `⚠️ L'hôte a choisi le circuit « ${id} » que ta version du jeu ne connaît pas : mets le jeu à jour (Ctrl+F5) avant de rejoindre.`);
+  const missingMsg = (id) => L(`The host picked the circuit “${id}”, which your version of the game doesn't have: update the game (Ctrl+F5) before joining.`, `L'hôte a choisi le circuit « ${id} » que ta version du jeu ne connaît pas : mets le jeu à jour (Ctrl+F5) avant de rejoindre.`);
   function sendCfg() { if (net.active && net.host && !net.racing) send({ t: "cfg", cfg: gatherCfg() }); }
 
   /* ---------------------------------------------------------
@@ -569,7 +569,7 @@
     if (toMenu) toMenu.textContent = L("Leave the lobby", "Quitter le salon");
     // on peut rester dans le salon : retour à l'écran du salon sans recharger la page (la connexion reste ouverte)
     const back = document.createElement("button");
-    back.className = "btn ghostBtn"; back.id = "backLobby"; back.textContent = L("↩ Back to the lobby", "↩ Retour au salon");
+    back.className = "btn ghostBtn"; back.id = "backLobby"; back.textContent = L("Back to the lobby", "Retour au salon");
     back.addEventListener("click", backToLobby);
     if (toMenu) toMenu.before(back); else results.appendChild(back);
     send({ t: "over" });
@@ -618,7 +618,7 @@
     }
     const n = net.champPick.length;
     el.champStart.disabled = !n;
-    el.champStart.textContent = n ? `${L("🏆 Start the championship", "🏆 Lancer le championnat")} (${n} ${L("race", "course")}${n > 1 ? "s" : ""})` : L("Pick at least 1 circuit", "Choisis au moins 1 circuit");
+    el.champStart.textContent = n ? `${L("Start the championship", "Lancer le championnat")} (${n} ${L("race", "course")}${n > 1 ? "s" : ""})` : L("Pick at least 1 circuit", "Choisis au moins 1 circuit");
   }
 
   // l'hôte lance la course numéro idx du championnat (circuit imposé, mêmes réglages pour tous)
@@ -641,7 +641,7 @@
     if (net.host) {
       const b = document.createElement("button");
       b.className = "btn"; b.id = "champNext";
-      b.textContent = `▶ ${L("Race", "Course")} ${s.idx + 1} / ${s.races.length}${L(":", " :")} ${nextName}`;
+      b.textContent = `${L("Race", "Course")} ${s.idx + 1} / ${s.races.length}${L(":", " :")} ${nextName}`;
       b.addEventListener("click", () => { b.disabled = true; launchChampRace(s.races, s.idx, net.champSeed); setTimeout(() => { b.disabled = false; }, 5000); });
       sec.appendChild(b);
       b.focus();

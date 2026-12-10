@@ -27,7 +27,7 @@
   el.innerHTML = `
     <canvas aria-hidden="true"></canvas>
     <div class="inTitle"><h1>Divebomb Racing</h1><p>${L("Brake later. Exit first.", "Freine plus tard. Sors devant.")}</p></div>
-    <button type="button" class="inSkip">${L("Skip intro", "Passer l'intro")} ⏭</button>
+    <button type="button" class="inSkip">${L("Skip intro", "Passer l'intro")}</button>
     <small class="inHint">${L("Press any key to skip", "Appuie sur une touche pour passer")}</small>`;
   document.body.appendChild(el);
   const cv = el.querySelector("canvas"), g = cv.getContext("2d");

@@ -258,7 +258,7 @@ function drawTrackLayers(g) {
       g.translate(track.x[i] + track.nx[i] * o, track.y[i] + track.ny[i] * o);
       g.rotate(Math.atan2(track.ty[i], track.tx[i]));
       g.fillStyle = "rgba(255,210,60,0.9)"; g.font = "bold 13px Arial"; g.textAlign = "left";
-      g.fillText("PIT ▶", 20, 5);
+      g.fillText("PIT ►", 20, 5);
       g.restore();
     }
   }

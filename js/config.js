@@ -80,6 +80,8 @@ const ASSISTS = [
   { lat: 0.92, tc: 0.90, abs: 0.85, slide: 1.5, over: 0.5, esc: 0.25 },       // 1 : partielle
   { lat: 0.85, tc: 0.80, abs: 0.75, slide: 1.1, over: 0, esc: 0.35 }          // 2 : complète
 ];
+// Repère « meilleur tour en course » dans les tableaux de résultats
+const FL_TAG = `<span class="flTag" title="${L("Fastest lap", "Meilleur tour")}">${L("FL", "MT")}</span>`;
 const ASSIST_LABELS = [L("No assist", "Sans aide"), L("Partial assist", "Aide partielle"), L("Full assist", "Aide complète")];
 const ASSIST_SCRUB = 1.0;       // vitesse perdue quand l'aide redresse une glisse (x vitesse latérale supprimée)
 
@@ -158,7 +160,7 @@ function circuitList() {
 }
 // Titre du groupe d'un circuit dans les menus (séparation saison / autres)
 function circuitGroup(c) {
-  return SEASON_ORDER.includes(c.id) ? L("🏁 2027 season Grands Prix", "🏁 Grands Prix de la saison 2027") : L("🛣️ Other circuits", "🛣️ Autres circuits");
+  return SEASON_ORDER.includes(c.id) ? L("2027 season Grands Prix", "Grands Prix de la saison 2027") : L("Other circuits", "Autres circuits");
 }
 
 // --- Stockage local ---

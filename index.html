@@ -39,8 +39,8 @@
     </header>
 
     <nav class="menuTabs" id="menuTabs" role="tablist">
-      <button type="button" role="tab" data-tab="quick" aria-selected="true">🏁 Quick race</button>
-      <button type="button" role="tab" data-tab="career" aria-selected="false">🏆 2027 Career</button>
+      <button type="button" role="tab" data-tab="quick" aria-selected="true">Quick race</button>
+      <button type="button" role="tab" data-tab="career" aria-selected="false">2027 Career</button>
     </nav>
 
     <!-- Onglet Carrière : emplacements de sauvegarde (rempli par js/career.js) -->
@@ -53,7 +53,7 @@
       <!-- ===== Colonne gauche : la course ===== -->
       <div class="menuCol quickOnly">
         <section class="card">
-          <h3 class="cardTitle"><span>🏁</span> Race</h3>
+          <h3 class="cardTitle">Race</h3>
           <aside id="circuitPreview" aria-label="Track preview">
             <canvas id="previewCanvas" role="img" aria-label="Track map"></canvas>
             <div id="previewInfo"></div>
@@ -70,29 +70,29 @@
             <div class="field">
               <label for="weatherSelect">Conditions</label>
               <select id="weatherSelect">
-                <option value="day" selected>☀️ Day</option>
-                <option value="rain">🌧️ Rain</option>
-                <option value="night">🌙 Night</option>
+                <option value="day" selected>Day</option>
+                <option value="rain">Rain</option>
+                <option value="night">Night</option>
               </select>
             </div>
           </div>
           <div class="field">
             <label for="tyreSelect">Starting tyres</label>
             <select id="tyreSelect">
-              <option value="0">🔴 Soft</option>
-              <option value="1" selected>🟡 Medium</option>
-              <option value="2">⚪ Hard</option>
+              <option value="0">Soft</option>
+              <option value="1" selected>Medium</option>
+              <option value="2">Hard</option>
             </select>
           </div>
           <div class="field" id="qualiBox">
-            <label class="opt"><input type="checkbox" id="qualiToggle" /> ⏱️ Qualifying before the race</label>
+            <label class="opt"><input type="checkbox" id="qualiToggle" /> Qualifying before the race</label>
             <small class="note">One flying lap for everyone at the same time: the results set the starting grid.</small>
           </div>
           <p id="recordInfo" class="note"></p>
         </section>
 
         <section class="card">
-          <h3 class="cardTitle"><span>🤖</span> Opponents</h3>
+          <h3 class="cardTitle">Opponents</h3>
           <div class="fieldPair">
             <div class="field">
               <label for="botSelect">Number of bots</label>
@@ -102,7 +102,7 @@
               <label for="gridSelect">Grid position</label>
               <span class="gridCtrl">
                 <input type="number" id="gridSelect" min="1" max="51" step="1" value="5" inputmode="numeric" />
-                <label class="gridRand" title="Random starting position"><input type="checkbox" id="gridRandom" /> 🎲 Random</label>
+                <label class="gridRand" title="Random starting position"><input type="checkbox" id="gridRandom" /> Random</label>
               </span>
             </div>
           </div>
@@ -124,17 +124,17 @@
           <div class="field" id="netAssistBox">
             <label for="netAssist">Steering assist <small>(host's choice)</small></label>
             <select id="netAssist">
-              <option value="-1" selected>🎛️ Everyone chooses</option>
-              <option value="0">🏁 No assist for anyone</option>
-              <option value="1">🟡 Partial assist for all</option>
-              <option value="2">🟢 Full assist for all</option>
+              <option value="-1" selected>Everyone chooses</option>
+              <option value="0">No assist for anyone</option>
+              <option value="1">Partial assist for all</option>
+              <option value="2">Full assist for all</option>
             </select>
             <small id="netAssistInfo" class="note"></small>
           </div>
           <p id="lobbyHint" class="help"></p>
-          <button id="lobbyStart" hidden>🏁 Start the race</button>
+          <button id="lobbyStart" hidden>Start the race</button>
           <details class="opts" id="netChampBox" hidden>
-            <summary>🏆 Online championship</summary>
+            <summary>Online championship</summary>
             <p class="help" id="netChampHelp">Click the circuits in race order (each one only once). All players stay in
               the lobby between races; same bots in every race. Points:
               25-18-15-12-10-8-6-4-2-1, +1 for fastest lap (top 10).</p>
@@ -145,23 +145,23 @@
         </div>
 
         <section class="card quickOnly" id="playCard">
-          <h3 class="cardTitle"><span>▶️</span> Play</h3>
+          <h3 class="cardTitle">Play</h3>
           <div class="modeGrid">
-            <button id="onePlayer" class="mode"><b>🏎️ 1 Player</b><small>against the bots</small></button>
-            <button id="twoPlayers" class="mode"><b>👥 2 Players</b><small>on the same PC</small></button>
-            <button id="chronoBtn" class="mode"><b>⏱️ Time trial</b><small>solo hot laps, online ranking</small></button>
-            <button id="champBtn" class="mode"><b>🏆 Championship</b><small>several races</small></button>
+            <button id="onePlayer" class="mode"><b>1 Player</b><small>against the bots</small></button>
+            <button id="twoPlayers" class="mode"><b>2 Players</b><small>on the same PC</small></button>
+            <button id="chronoBtn" class="mode"><b>Time trial</b><small>solo hot laps, online ranking</small></button>
+            <button id="champBtn" class="mode"><b>Championship</b><small>several races</small></button>
           </div>
           <p id="menuError" role="status" aria-live="polite" hidden></p>
           <details class="opts" id="chronoBox">
-            <summary>⏱️ Time trial leaderboard</summary>
+            <summary>Time trial leaderboard</summary>
             <p class="help">A single driver, the same tyres for everyone, unlimited laps, flying start. Leaving the track
               invalidates the lap. Circuit and conditions: those of the “Race” card. Times set with the steering
               assist go into a separate leaderboard: the main leaderboard is the one without assist.</p>
             <div id="chronoBoard"></div>
           </details>
           <details class="opts" id="champBox">
-            <summary>🏆 Championship (F1 points)</summary>
+            <summary>Championship (F1 points)</summary>
             <p class="help">Click the circuits in race order (each one only once). Laps, conditions, number
               and skill of the bots: those set on the left. Points: 25-18-15-12-10-8-6-4-2-1, +1 for fastest lap (top 10).</p>
             <div id="champCircuits"></div>
@@ -172,10 +172,10 @@
         </section>
 
         <details class="card opts quickOnly" id="onlineBox">
-          <summary><span>🌐</span> Online multiplayer <small>several PCs</small></summary>
+          <summary>Online multiplayer <small>several PCs</small></summary>
           <label class="netField">Name <input type="text" id="netName" maxlength="12" autocomplete="off"
               placeholder="Your name" /></label>
-          <button type="button" id="netCreate">➕ Create a lobby</button>
+          <button type="button" id="netCreate">Create a lobby</button>
           <p class="netOr">or join a friend</p>
           <div class="netJoinRow">
             <input type="text" id="netRoom" maxlength="12" autocomplete="off" placeholder="Lobby code" aria-label="Lobby code" />
@@ -189,11 +189,11 @@
         </details>
 
         <section class="card">
-          <h3 class="cardTitle"><span>⚙️</span> Settings</h3>
+          <h3 class="cardTitle">Settings</h3>
           <div class="field volBox">
             <label for="volMenu">Volume <small>(← →)</small></label>
             <span class="volCtrl">
-              <button type="button" class="volIcon" tabindex="-1" title="Mute (M)">🔊</button>
+              <button type="button" class="volIcon" tabindex="-1" title="Mute (M)"></button>
               <input type="range" class="volSlider" id="volMenu" min="0" max="100" step="5" value="80" />
               <output class="volValue">80 %</output>
             </span>
@@ -201,28 +201,28 @@
           <div class="field quickOnly">
             <label for="assistSelect">Steering assist</label>
             <select id="assistSelect">
-              <option value="0" selected>🏁 No assist</option>
-              <option value="1">🟡 Partial</option>
-              <option value="2">🟢 Full</option>
+              <option value="0" selected>No assist</option>
+              <option value="1">Partial</option>
+              <option value="2">Full</option>
             </select>
             <small id="assistInfo" class="note"></small>
           </div>
           <details class="opts">
             <summary>Features (on / off)</summary>
             <div class="optGrid">
-              <label class="opt"><input type="checkbox" id="opt_sound" checked /> 🔊 Sound (V10 engine, tyres, rain)</label>
-              <label class="opt"><input type="checkbox" id="opt_radio" checked /> 📻 Team radio</label>
-              <label class="opt"><input type="checkbox" id="opt_fx" checked /> ✨ Visual effects (shake, vignette,
+              <label class="opt"><input type="checkbox" id="opt_sound" checked /> Sound (V10 engine, tyres, rain)</label>
+              <label class="opt"><input type="checkbox" id="opt_radio" checked /> Team radio</label>
+              <label class="opt"><input type="checkbox" id="opt_fx" checked /> Visual effects (shake, vignette,
                 dust)</label>
-              <label class="opt"><input type="checkbox" id="opt_drs" checked /> 🚀 DRS and slipstream</label>
-              <label class="opt"><input type="checkbox" id="opt_tyres" checked /> 🛞 Tyres and pit stops</label>
-              <label class="opt"><input type="checkbox" id="opt_penalties" checked /> 🚩 Penalties (track limits)</label>
-              <label class="opt"><input type="checkbox" id="opt_collisions" checked /> 💥 Car-to-car collisions</label>
-              <label class="opt"><input type="checkbox" id="opt_minimap" checked /> 🗺️ Minimap</label>
-              <label class="opt"><input type="checkbox" id="opt_board" checked /> 📊 Live standings</label>
-              <label class="opt"><input type="checkbox" id="opt_gearbox" checked /> ⚙️ Gearbox and shift lights</label>
-              <label class="opt"><input type="checkbox" id="opt_ghost" checked /> 👻 Ghost (time trial)</label>
-              <label class="opt"><input type="checkbox" id="opt_rumble" checked /> 📳 Controller vibration</label>
+              <label class="opt"><input type="checkbox" id="opt_drs" checked /> DRS and slipstream</label>
+              <label class="opt"><input type="checkbox" id="opt_tyres" checked /> Tyres and pit stops</label>
+              <label class="opt"><input type="checkbox" id="opt_penalties" checked /> Penalties (track limits)</label>
+              <label class="opt"><input type="checkbox" id="opt_collisions" checked /> Car-to-car collisions</label>
+              <label class="opt"><input type="checkbox" id="opt_minimap" checked /> Minimap</label>
+              <label class="opt"><input type="checkbox" id="opt_board" checked /> Live standings</label>
+              <label class="opt"><input type="checkbox" id="opt_gearbox" checked /> Gearbox and shift lights</label>
+              <label class="opt"><input type="checkbox" id="opt_ghost" checked /> Ghost (time trial)</label>
+              <label class="opt"><input type="checkbox" id="opt_rumble" checked /> Controller vibration</label>
             </div>
             <div class="optBtns">
               <button type="button" id="optAll">Enable all</button>
@@ -231,17 +231,17 @@
           </details>
           <p id="padInfo" class="note"></p>
           <div class="optBtns ds5Box">
-            <button type="button" id="ds5Btn" hidden title="Works in Chrome or Edge">🎮 Enable PS5 controller vibration</button>
+            <button type="button" id="ds5Btn" hidden title="Works in Chrome or Edge">Enable PS5 controller vibration</button>
             <small id="ds5Info" class="help"></small>
           </div>
           <div class="optBtns ds5Box">
-            <button type="button" id="steamBtn" hidden title="Works in Chrome or Edge">🎮 Connect a Steam Controller</button>
+            <button type="button" id="steamBtn" hidden title="Works in Chrome or Edge">Connect a Steam Controller</button>
             <small id="steamInfo" class="help"></small>
           </div>
         </section>
 
         <details class="card opts" id="keysBox">
-          <summary><span>🎮</span> Controls</summary>
+          <summary>Controls</summary>
           <table class="keys">
             <thead><tr><th></th><th>Keyboard</th><th>Controller</th></tr></thead>
             <tbody>
@@ -276,7 +276,7 @@
       <div id="raceTime">0:00.000</div>
       <div id="fps">-- FPS</div>
     </div>
-    <button id="muteBtn" type="button" tabindex="-1" aria-pressed="false" title="Mute (M)" aria-label="Mute (M)">🔊</button>
+    <button id="muteBtn" type="button" tabindex="-1" aria-pressed="false" title="Mute (M)" aria-label="Mute (M)"></button>
 
     <div id="toasts" role="status" aria-live="polite"></div>
 
@@ -289,7 +289,7 @@
       <p>Esc or P to resume</p>
       <div class="volBox volPause">
         <span class="volCtrl">
-          <button type="button" class="volIcon" tabindex="-1" title="Mute (M)">🔊</button>
+          <button type="button" class="volIcon" tabindex="-1" title="Mute (M)"></button>
           <input type="range" class="volSlider" min="0" max="100" step="5" value="80" aria-label="Volume" />
           <output class="volValue">80 %</output>
         </span>
@@ -297,7 +297,7 @@
       </div>
       <div class="pauseBtns">
         <button class="btn" id="resumeBtn">Resume</button>
-        <button class="btn" id="chronoEndBtn" hidden>🏁 End session</button>
+        <button class="btn" id="chronoEndBtn" hidden>End session</button>
         <button class="btn ghostBtn" id="restartBtn">Restart</button>
         <button class="btn ghostBtn" id="menuBtn">Menu</button>
       </div>

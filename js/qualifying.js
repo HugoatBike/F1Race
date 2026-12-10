@@ -97,7 +97,7 @@
     if (!prefix) return;
     if (p.qValid) return setSector(prefix, idx, time, p);
     const e = $(`#${prefix}_s${idx + 1}`);
-    if (e) { e.textContent = `S${idx + 1} ✖`; e.className = ""; }
+    if (e) { e.textContent = `S${idx + 1} ×`; e.className = ""; }
   }
   // Résultat d'une voiture : { t, v (valide) } ou null. Voiture distante (en ligne) : déduit de son état
   // (tour fini : temps total = temps du tour, + 1e8 si le tour est invalidé)
@@ -142,7 +142,7 @@
           toast(`${p.name} · ${fmt(lap)}${L(":", " :")} P${provisional(lap)} ${L("provisional", "provisoire")}`, "purple", 3200);
           Sound.radio(true);
           const rkey = recordKey(weather), rec = records[rkey];
-          if (!rec || lap < rec) { records[rkey] = lap; storeSet(RECORDS_KEY, records); if (rec) setTimeout(() => toast(L("🏆 New lap record!", "🏆 Nouveau record du circuit !"), "purple", 3000), 1000); }
+          if (!rec || lap < rec) { records[rkey] = lap; storeSet(RECORDS_KEY, records); if (rec) setTimeout(() => toast(L("New lap record!", "Nouveau record du circuit !"), "purple", 3000), 1000); }
         } else {
           toast(`${p.name} · ${L("Lap invalidated: starting from the back", "Tour invalidé : départ en fond de grille")}`, "warn", 3200);
           Sound.radio(false);
@@ -246,7 +246,7 @@
   renderHud = function () {
     o.renderHud();
     if (!Q.on) return;
-    raceTimeEl.textContent = L("⏱ QUALIFYING", "⏱ QUALIFICATIONS");
+    raceTimeEl.textContent = L("QUALIFYING", "QUALIFICATIONS");
     for (const h of humans) {
       const pre = h.hudId;
       const pos = $(`#${pre}_pos`);
@@ -276,7 +276,7 @@
       const r = result(c);
       let txt;
       if (!r) txt = c.qArmed || c.remote ? "en piste" : "lancement";
-      else if (!r.v) txt = "✖";
+      else if (!r.v) txt = "×";
       else txt = i === 0 || best === null ? fmt(r.t) : "+" + ((r.t - best) / 1000).toFixed(3);
       return `<div class="brow${c.human ? " me" : ""}"><b>${i + 1}</b><i style="background:${c.color}"></i><span>${c.name}</span><em>${txt}</em></div>`;
     }).join("");
@@ -375,7 +375,7 @@
       const rows = order.map((c, i) => {
         let time;
         if (c.qTime === null) time = L("No time", "Pas de temps");
-        else if (!c.qValid) time = `<s>${fmt(c.qTime)}</s> ✖`;
+        else if (!c.qValid) time = `<s>${fmt(c.qTime)}</s> ×`;
         else time = (c.qEst ? "≈ " : "") + fmt(c.qTime);
         const gap = c.qValid && c.qTime !== null && best !== null && i > 0 ? "+" + ((c.qTime - best) / 1000).toFixed(3) : "";
         return `<tr class="${c.human ? "me" : ""}"><td>${i + 1}</td><td><span class="dot" style="background:${c.color}"></span>${c.name}</td><td>${time}</td><td>${gap}</td></tr>`;
@@ -384,14 +384,14 @@
       const pole = order[0];
       results.innerHTML = `
         <h1>${L("Qualifying", "Qualifications")}</h1>
-        <h2>🥇 Pole position${L(":", " :")} ${pole.name}${best !== null ? " — " + fmt(best) : ""}</h2>
+        <h2>Pole position${L(":", " :")} ${pole.name}${best !== null ? " — " + fmt(best) : ""}</h2>
         <p class="recordLine">${mine}</p>
         <div class="tableWrap"><table>
           <thead><tr><th>Pos.</th><th>${L("Driver", "Pilote")}</th><th>${L("Time", "Temps")}</th><th>${L("Gap", "Écart")}</th></tr></thead>
           <tbody>${rows}</tbody>
         </table></div>
-        <p class="help">${L("✖ lap invalidated (off track) · ≈ estimated time (lap not completed)", "✖ tour invalidé (sortie de piste) · ≈ temps estimé (tour non terminé)")}</p>
-        <button class="btn" id="qualiGo">${Q.online ? L("✅ Ready to start", "✅ Prêt pour le départ") : L("🏁 Go to the grid", "🏁 Aller sur la grille")}</button>
+        <p class="help">${L("× lap invalidated (off track) · ≈ estimated time (lap not completed)", "× tour invalidé (sortie de piste) · ≈ temps estimé (tour non terminé)")}</p>
+        <button class="btn" id="qualiGo">${Q.online ? L("Ready to start", "Prêt pour le départ") : L("Go to the grid", "Aller sur la grille")}</button>
         <button class="btn ghostBtn" id="qualiMenu">${Q.online ? L("Leave the lobby", "Quitter le salon") : "Menu"}</button>
         ${Q.online ? `<p class="help" id="qualiWait">${L("Start when everyone is ready (30 s max).", "Départ quand tout le monde est prêt (au plus 30 s).")}</p>` : ""}`;
       gameBox.hidden = true;

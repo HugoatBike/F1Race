@@ -68,7 +68,7 @@ function renderHudFor(prefix, p, rank) {
   const $ = (id) => document.querySelector(`#${prefix}_${id}`);
   const shownLap = Math.min(p.lap + 1, totalLaps);
   const posEl = $("pos"), posHtml = `${rank}<small>/${cars.length}</small>`;
-  if (posEl.dataset.v !== posHtml) { posEl.innerHTML = posHtml; posEl.dataset.v = posHtml; }   // (le mode chrono y écrit ⏱)
+  if (posEl.dataset.v !== posHtml) { posEl.innerHTML = posHtml; posEl.dataset.v = posHtml; }   // (le mode chrono y écrit autre chose)
   $("lap").textContent = p.finished ? L("Finished!", "Arrivé !") : `${L("Lap", "Tour")} ${shownLap} / ${totalLaps}`;
   $("kmh").textContent = Math.round(p.velocity * KMH_PER_PX);
   $("gear").textContent = p.gear === 0 ? "R" : p.velocity < 0.03 && !p.thr ? "N" : p.gear;
@@ -131,7 +131,7 @@ function renderBoard() {
     let pen = "";
     if (c.penalty) pen += `<s class="pen" title="${L("Penalties:", "Pénalités :")} +${c.penalty / 1000} s (${L("added to the final time", "ajoutées au temps final")})">+${c.penalty / 1000}s</s>`;
     const w = (c.warns || 0) % 3;
-    if (OPT.penalties && w && !c.finished) pen += `<s class="warn" title="${L("Track limits: warning", "Limites de piste : avertissement")} ${w}/3">⚠${w}</s>`;
+    if (OPT.penalties && w && !c.finished) pen += `<s class="warn" title="${L("Track limits: warning", "Limites de piste : avertissement")} ${w}/3">${w}/3</s>`;
     return `<div class="brow${c.human ? " me" : ""}${c.gone ? " out" : ""}"><b>${i + 1}</b><i style="background:${c.color}"></i><span>${c.name}${pen}</span>${tyre}<em>${txt}</em></div>`;
   }).join("");
   boardEl.innerHTML = `<h2>${L("Standings", "Classement")}</h2>${rows}`;
@@ -140,7 +140,7 @@ function renderBoard() {
 function renderHud() {
   for (const h of humans) renderHudFor(h.hudId, h, h.rank || 1);
   const left = finishCountdown();                 // le premier a fini : compte à rebours avant l'arrêt de la course
-  raceTimeEl.textContent = left === null ? fmt(gameTime) : `🏁 ${L("Ends in", "Fin dans")} ${left} s`;
+  raceTimeEl.textContent = left === null ? fmt(gameTime) : `${L("Ends in", "Fin dans")} ${left} s`;
   raceTimeEl.classList.toggle("ending", left !== null);
   fpsEl.textContent = `${Math.round(fps)} FPS`;
   if (botEnabled && OPT.board && frameCount % 6 === 0) renderBoard();

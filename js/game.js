@@ -273,7 +273,7 @@ function updateCircuitInfo() {
 function updateRecordInfo() {
   if (!recordInfo || !weatherSelect) return;
   const r = records[recordKey(weatherSelect.value, circuitSelect.value)];
-  recordInfo.textContent = r ? `🏁 ${L("Lap record", "Record du circuit")} (${WEATHER_LABEL[weatherSelect.value]})${L(":", " :")} ${fmt(r)}` : L("🏁 No record yet in these conditions", "🏁 Pas encore de record pour cette ambiance");
+  recordInfo.textContent = r ? `${L("Lap record", "Record du circuit")} (${WEATHER_LABEL[weatherSelect.value]})${L(":", " :")} ${fmt(r)}` : L("No record yet in these conditions", "Pas encore de record pour cette ambiance");
 }
 
 function loadSettings() {

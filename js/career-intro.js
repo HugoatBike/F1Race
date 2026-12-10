@@ -27,7 +27,7 @@ const CareerIntro = (() => {
         <h2 class="ciName">${esc(o.name)}</h2>
         <p class="ciInfo">${esc(o.info || "")}</p>
       </div>
-      <button type="button" class="ciSkip">${L("Skip", "Passer")} ⏭</button>`;
+      <button type="button" class="ciSkip">${L("Skip", "Passer")}</button>`;
     document.body.appendChild(el);
     const cv = el.querySelector("canvas"), g = cv.getContext("2d");
 

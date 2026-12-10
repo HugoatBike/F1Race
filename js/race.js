@@ -148,7 +148,7 @@ function handleSectors(player, prefix) {
     if (isBest) player.bestLap = lapTime;
     if (player.human) {
       const d = prevBest === null ? "" : `  (${lapTime >= prevBest ? "+" : "−"}${(Math.abs(lapTime - prevBest) / 1000).toFixed(2)})`;
-      toast(`${player.name} · ${L("Lap", "Tour")} ${player.lap}${L(":", " :")} ${fmt(lapTime)}${d}${isBest ? "  ⚡" : ""}`, isBest ? "purple" : "info", 3200);
+      toast(`${player.name} · ${L("Lap", "Tour")} ${player.lap}${L(":", " :")} ${fmt(lapTime)}${d}${isBest ? L(" · best lap", " · meilleur tour") : ""}`, isBest ? "purple" : "info", 3200);
       Sound.radio(isBest);
       if (player.lap === totalLaps - 1) setTimeout(() => toast(L("Final lap!", "Dernier tour !"), "good", 2200), 900);
       const rkey = recordKey(weather), rec = records[rkey];
@@ -156,7 +156,7 @@ function handleSectors(player, prefix) {
         records[rkey] = lapTime;
         storeSet(RECORDS_KEY, records);
         player.newRecord = true;
-        if (rec) setTimeout(() => toast(L("🏆 New lap record!", "🏆 Nouveau record du circuit !"), "purple", 3400), 1200);
+        if (rec) setTimeout(() => toast(L("New lap record!", "Nouveau record du circuit !"), "purple", 3400), 1200);
       }
       if (timeTrial && player === player1) {
         if (isBest) { ghost.play = ghost.rec.slice(); ghost.dur = lapTime; }
@@ -194,7 +194,7 @@ function checkRaceEnd() {
   if (firstFinishAt === null) {
     if (!cars.some((c) => c.finished)) return;
     firstFinishAt = gameTime;
-    if (!humans.every((h) => h.finished)) toast(L(`🏁 The winner has crossed the line: ${FINISH_WINDOW / 1000} s to finish!`, `🏁 Le vainqueur a franchi la ligne : ${FINISH_WINDOW / 1000} s pour finir !`), "warn", 3500);
+    if (!humans.every((h) => h.finished)) toast(L(`The winner has crossed the line: ${FINISH_WINDOW / 1000} s to finish!`, `Le vainqueur a franchi la ligne : ${FINISH_WINDOW / 1000} s pour finir !`), "warn", 3500);
   }
   if (cars.every((c) => c.finished || c.left) || gameTime - firstFinishAt >= FINISH_WINDOW) {
     raceOver = true;
@@ -231,15 +231,15 @@ function endRace() {
       <td>${i + 1}</td>
       <td><span class="dot" style="background:${c.color}"></span>${c.name}</td>
       <td>${time}</td>
-      <td>${fmt(c.bestLap)}${fastest === c ? " ⚡" : ""}</td>
+      <td>${fmt(c.bestLap)}${fastest === c ? " " + FL_TAG : ""}</td>
       ${OPT.tyres ? `<td>${c.pitStops}</td>` : ""}
     </tr>`;
   }).join("");
-  const rec = humans.some((h) => h.newRecord) ? `<p class="recordLine">🏆 ${L("New lap record:", "Nouveau record du circuit :")} ${fmt(records[recordKey(weather)])}</p>` : "";
+  const rec = humans.some((h) => h.newRecord) ? `<p class="recordLine">${L("New lap record:", "Nouveau record du circuit :")} ${fmt(records[recordKey(weather)])}</p>` : "";
 
   results.innerHTML = `
     <h1>${L("Race over", "Course terminée")}</h1>
-    <h2>🏆 ${L("Winner:", "Gagnant :")} ${leader.name}</h2>
+    <h2>${L("Winner:", "Gagnant :")} ${leader.name}</h2>
     ${rec}
     <div class="tableWrap"><table>
       <thead><tr><th>Pos.</th><th>${L("Driver", "Pilote")}</th><th>${L("Time", "Temps")}</th><th>${L("Best lap", "Meilleur tour")}</th>${OPT.tyres ? `<th>${L("Stops", "Stands")}</th>` : ""}</tr></thead>

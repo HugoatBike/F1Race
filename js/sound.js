@@ -4,12 +4,17 @@
    Son : tout est synthétisé (aucun fichier audio)
    - moteur : simulation explosion par explosion (js/engine-audio.js, AudioWorklet), ancien moteur en secours
    - pneus, vent, pluie, collisions (impact, carbone, débris, rail métallique), feux, radio, public
-   - volume (jauge 0-100, flèches gauche/droite dans le menu et la pause) et coupure (bouton 🔊, M, croix ↑)
+   - volume (jauge 0-100, flèches gauche/droite dans le menu et la pause) et coupure (bouton haut-parleur, M, croix ↑)
    ========================================================= */
 const MUTE_KEY = "divebomb.muted";
 const VOLUME_KEY = "divebomb.volume";
 const MASTER_LEVEL = 0.6;          // niveau général à 100 %
 
+// Icône haut-parleur : 0 = coupé (croix), 1 = faible, 2 = fort
+function volIconSvg(level) {
+  const waves = level === 0 ? "M16 9l6 6M22 9l-6 6" : level === 1 ? "M16 9a4 4 0 0 1 0 6" : "M16 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12";
+  return `<svg class="volSvg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="${waves}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+}
 const Sound = {
   ac: null, master: null, bus: null, noiseBuf: null, engineWave: null, voices: [], rain: null, wind: null,
   muted: false, allowed: true, volume: 0.8, worklet: false, building: false,
@@ -71,12 +76,12 @@ const Sound = {
     if (this.muted === false && !this.allowed) { this.allowed = true; this.init(); }   // réactive le son même s'il était décoché
     this.applyLevel(true);
     const b = document.querySelector("#muteBtn");
-    if (b) { b.textContent = this.muted ? "🔇" : "🔊"; b.title = this.muted ? L("Unmute (M)", "Activer le son (M)") : L("Mute (M)", "Couper le son (M)"); b.setAttribute("aria-pressed", String(this.muted)); }
+    if (b) { b.innerHTML = volIconSvg(this.muted ? 0 : 2); b.title = this.muted ? L("Unmute (M)", "Activer le son (M)") : L("Mute (M)", "Couper le son (M)"); b.setAttribute("aria-pressed", String(this.muted)); }
     this.syncVolumeUI();
   },
   toggleMute() {
     this.setMuted(!this.muted);
-    if (typeof toast === "function" && started) toast(this.muted ? L("🔇 Sound off", "🔇 Son coupé") : L("🔊 Sound on", "🔊 Son activé"), "info", 1400);
+    if (typeof toast === "function" && started) toast(this.muted ? L("Sound off", "Son coupé") : L("Sound on", "Son activé"), "info", 1400);
   },
   // volume de 0 à 1 (par pas de 5 %)
   setVolume(v, noSave) {
@@ -95,7 +100,7 @@ const Sound = {
     const pct = Math.round(this.volume * 100);
     document.querySelectorAll(".volSlider").forEach((s) => { s.value = pct; s.style.setProperty("--fill", pct + "%"); });
     document.querySelectorAll(".volValue").forEach((o) => { o.textContent = this.muted ? L("muted", "muet") : pct + " %"; });
-    document.querySelectorAll(".volIcon").forEach((b) => { b.textContent = this.muted || pct === 0 ? "🔇" : pct < 40 ? "🔈" : pct < 75 ? "🔉" : "🔊"; });
+    document.querySelectorAll(".volIcon").forEach((b) => { b.innerHTML = volIconSvg(this.muted || pct === 0 ? 0 : pct < 50 ? 1 : 2); });
   },
 
   makeNoise(type, freq) {

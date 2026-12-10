@@ -33,9 +33,9 @@
   const RATING_TOP = 0.98, RATING_SPAN = 0.20;              // talent des pilotes -> niveau des bots
   const MIN_PIT_LAPS = typeof TYRE_RULE_LAPS !== "undefined" ? TYRE_RULE_LAPS : 5;
   const AREAS = [
-    { id: "aero", name: L("Aerodynamics", "Aérodynamique"), icon: "🪽", help: L("downforce: fast corners", "appui : virages rapides") },
-    { id: "engine", name: L("Engine", "Moteur"), icon: "⚙️", help: L("acceleration, top speed", "accélération, vitesse de pointe") },
-    { id: "chassis", name: L("Chassis", "Châssis"), icon: "🔩", help: L("grip: slow corners, braking", "adhérence : virages lents, freinages") }
+    { id: "aero", name: L("Aerodynamics", "Aérodynamique"), help: L("downforce: fast corners", "appui : virages rapides") },
+    { id: "engine", name: L("Engine", "Moteur"), help: L("acceleration, top speed", "accélération, vitesse de pointe") },
+    { id: "chassis", name: L("Chassis", "Châssis"), help: L("grip: slow corners, braking", "adhérence : virages lents, freinages") }
   ];
   const TEAM = Object.fromEntries(CAREER_TEAMS.map((t) => [t.id, t]));
 
@@ -191,7 +191,7 @@
 
     col.innerHTML = `
       <section class="card">
-        <h3 class="cardTitle"><span>🏆</span> ${L("New career — your driver", "Nouvelle carrière — ton pilote")}</h3>
+        <h3 class="cardTitle">${L("New career — your driver", "Nouvelle carrière — ton pilote")}</h3>
         <div class="field">
           <label class="opt"><input type="radio" name="cMode" value="pick"${setup.mode === "pick" ? " checked" : ""} /> ${L("Drive a driver from the grid", "Piloter un pilote de la grille")}</label>
           <label class="opt"><input type="radio" name="cMode" value="own"${setup.mode === "own" ? " checked" : ""} /> ${L("Create my driver (replaces a driver)", "Créer mon pilote (il remplace un pilote)")}</label>
@@ -209,12 +209,12 @@
           ${statBars(team, null)}
         </div>
         <p class="help cSummary">${L(`${setup.races.length} Grand${setup.races.length > 1 ? "s" : ""} Prix selected (list on the right)`, `${setup.races.length} Grand${setup.races.length > 1 ? "s" : ""} Prix choisi${setup.races.length > 1 ? "s" : ""} (liste à droite)`)}</p>
-        <button type="button" id="cStart"${err ? " disabled" : ""}>${L("🏁 Start the career", "🏁 Lancer la carrière")}</button>
+        <button type="button" id="cStart"${err ? " disabled" : ""}>${L("Start the career", "Lancer la carrière")}</button>
         <p class="help" id="cMsg">${err ? esc(err) : L("Qualifying is mandatory. Before each GP: laps, bot skill, assists, conditions and tyres. Your career is saved in this browser.", "Qualifications obligatoires. Avant chaque GP : tours, niveau des bots, aides, ambiance et pneus. Ta carrière est sauvegardée dans ce navigateur.")}</p>
       </section>`;
     side.innerHTML = `
       <section class="card">
-        <h3 class="cardTitle"><span>🗓️</span> ${L(`Grands Prix — ${CAREER_SEASON} season`, `Grands Prix — saison ${CAREER_SEASON}`)}</h3>
+        <h3 class="cardTitle">${L(`Grands Prix — ${CAREER_SEASON} season`, `Grands Prix — saison ${CAREER_SEASON}`)}</h3>
         <div class="field">
           <label>Grands Prix <small>(${L(`${setup.races.length} selected, in calendar order`, `${setup.races.length} choisi${setup.races.length > 1 ? "s" : ""}, dans l'ordre du calendrier`)})</small></label>
           <div class="optBtns">
@@ -295,7 +295,7 @@
     return `<div class="cStats">${AREAS.map((a) => {
       const v = t[a.id], best = Math.max(...all.map((x) => x[a.id]));
       const pct = (x) => clamp((x - 70) / (STAT_MAX - 70), 0, 1) * 100;
-      return `<div class="cStat"><span>${a.icon} ${a.name}</span><div class="cBar"><i style="width:${pct(v)}%"></i><em style="left:${pct(best)}%" title="${L("Best team:", "Meilleure équipe :")} ${best.toFixed(1)}"></em></div><b>${v.toFixed(1)}</b></div>`;
+      return `<div class="cStat"><span>${a.name}</span><div class="cBar"><i style="width:${pct(v)}%"></i><em style="left:${pct(best)}%" title="${L("Best team:", "Meilleure équipe :")} ${best.toFixed(1)}"></em></div><b>${v.toFixed(1)}</b></div>`;
     }).join("")}</div>`;
   }
 
@@ -316,29 +316,29 @@
       const ds = driverStandings(s), ts = teamStandings(s);
       next = `
         <section class="card cFinal">
-          <h3 class="cardTitle"><span>🏆</span> ${L(`${s.season} season over`, `Saison ${s.season} terminée`)}</h3>
-          <p class="cBig">${ds[0].d.id === s.me ? L("🥇 You are world champion!", "🥇 Tu es champion du monde !") : `${L("World champion:", "Champion du monde :")} ${esc(ds[0].d.name)}`}</p>
+          <h3 class="cardTitle">${L(`${s.season} season over`, `Saison ${s.season} terminée`)}</h3>
+          <p class="cBig">${ds[0].d.id === s.me ? L("You are world champion!", "Tu es champion du monde !") : `${L("World champion:", "Champion du monde :")} ${esc(ds[0].d.name)}`}</p>
           <p class="help">${L("Your position:", "Ta place :")} ${th(place)} ${L("with", "avec")} ${s.points[s.me]} pts · ${L("Constructors:", "Constructeurs :")} ${esc(ts[0].t.name)} champion, ${esc(TEAM[tId].name)} ${th(tPlace)}</p>
-          <button type="button" id="cNew">${L("🔄 New career", "🔄 Nouvelle carrière")}</button>
+          <button type="button" id="cNew">${L("New career", "Nouvelle carrière")}</button>
         </section>`;
     } else {
       const gp = s.races[s.idx], n = s.next;
       const w = n.weather || defaultWeather(gp);
       next = `
         <section class="card">
-          <h3 class="cardTitle"><span>🏁</span> GP ${s.idx + 1} / ${s.races.length}${L(":", " :")} ${esc(circuitName(gp))}</h3>
+          <h3 class="cardTitle">GP ${s.idx + 1} / ${s.races.length}${L(":", " :")} ${esc(circuitName(gp))}</h3>
           <div class="fieldPair">
             <div class="field"><label for="cLaps">${L("Laps", "Tours")}</label><input type="number" id="cLaps" min="1" max="99" step="1" inputmode="numeric" value="${n.laps}" /></div>
             <div class="field"><label for="cWeather">${L("Conditions", "Ambiance")}</label><select id="cWeather">
-              <option value="day"${w === "day" ? " selected" : ""}>☀️ ${L("Day", "Jour")}</option>
-              <option value="rain"${w === "rain" ? " selected" : ""}>🌧️ ${L("Rain", "Pluie")}</option>
-              <option value="night"${w === "night" ? " selected" : ""}>🌙 ${L("Night", "Nuit")}</option></select></div>
+              <option value="day"${w === "day" ? " selected" : ""}>${L("Day", "Jour")}</option>
+              <option value="rain"${w === "rain" ? " selected" : ""}>${L("Rain", "Pluie")}</option>
+              <option value="night"${w === "night" ? " selected" : ""}>${L("Night", "Nuit")}</option></select></div>
           </div>
           <div class="fieldPair">
             <div class="field"><label for="cAssist">${L("Steering assist", "Aide au virage")}</label><select id="cAssist">
-              ${ASSIST_LABELS.map((l, i) => `<option value="${i}"${+n.assist === i ? " selected" : ""}>${["🏁", "🟡", "🟢"][i]} ${l}</option>`).join("")}</select></div>
+              ${ASSIST_LABELS.map((l, i) => `<option value="${i}"${+n.assist === i ? " selected" : ""}>${l}</option>`).join("")}</select></div>
             <div class="field"><label for="cTyre">${L("Starting tyres", "Pneus de départ")}</label><select id="cTyre">
-              ${COMPOUNDS.map((c, i) => `<option value="${i}"${+n.tyre === i ? " selected" : ""}>${["🔴", "🟡", "⚪"][i]} ${c.name}</option>`).join("")}</select></div>
+              ${COMPOUNDS.map((c, i) => `<option value="${i}"${+n.tyre === i ? " selected" : ""}>${c.name}</option>`).join("")}</select></div>
           </div>
           <div class="field levelPicker" id="cLevelBox">
             <label for="cDiff">${L("Bot skill", "Niveau des bots")} <output id="cDiffVal">${n.diff}</output></label>
@@ -346,19 +346,19 @@
             <small id="cDiffInfo">${esc(botLevelLabel(n.diff))}</small>
           </div>
           <p class="note" id="cLapNote"></p>
-          <button type="button" id="cGo">${L("🏁 Qualifying, then race", "🏁 Qualifications puis course")}</button>
+          <button type="button" id="cGo">${L("Qualifying, then race", "Qualifications puis course")}</button>
         </section>`;
     }
 
     const upg = AREAS.map((a) => {
       const cost = upgCost(team, a.id), maxed = team[a.id] >= STAT_MAX;
       return `<button type="button" class="cUpg" data-area="${a.id}"${maxed || s.rd < cost || s.done ? " disabled" : ""}>
-        <b>${a.icon} ${a.name} +${UPG_STEP}</b><small>${maxed ? L("max level", "niveau max") : `${cost} pts`} · ${a.help}</small></button>`;
+        <b>${a.name} +${UPG_STEP}</b><small>${maxed ? L("max level", "niveau max") : `${cost} pts`} · ${a.help}</small></button>`;
     }).join("");
 
     col.innerHTML = `
       <section class="card cHead">
-        <h3 class="cardTitle"><span>🏆</span> ${L(`${s.season} Career`, `Carrière ${s.season}`)}</h3>
+        <h3 class="cardTitle">${L(`${s.season} Career`, `Carrière ${s.season}`)}</h3>
         <div class="cMe"><span class="cNumBig" style="border-color:${TEAM[tId].color}">${me.number}</span>
           <div><b>${esc(me.name)}</b>${me.replaced ? ` <small class="help">(${L("replacing", "à la place de")} ${esc(me.replaced)})</small>` : ""}<br>
           <span class="dot" style="background:${TEAM[tId].color}"></span>${esc(TEAM[tId].name)}</div></div>
@@ -370,25 +370,25 @@
       </section>
       ${next}
       <section class="card">
-        <h3 class="cardTitle"><span>🔧</span> R&D — ${s.rd} points</h3>
+        <h3 class="cardTitle">R&D — ${s.rd} points</h3>
         <p class="help cRdHelp">${L(`Earned at every GP based on your result. Instant upgrade for the whole team (your teammate too). The other teams improve as well. Car #${carRank} of ${CAREER_TEAMS.length}.`, `Gagnés à chaque GP selon ton résultat. Amélioration immédiate pour toute l'équipe (ton coéquipier aussi). Les autres écuries progressent aussi. Voiture n°${carRank} sur ${CAREER_TEAMS.length}.`)}</p>
         ${statBars(team, s)}
         <div class="cUpgs">${upg}</div>
       </section>`;
     side.innerHTML = `
       <details class="card opts" open>
-        <summary><span>📊</span> ${L("Drivers' championship", "Championnat pilotes")}</summary>
+        <summary>${L("Drivers' championship", "Championnat pilotes")}</summary>
         ${driversTable(s)}
       </details>
       <details class="card opts">
-        <summary><span>🏭</span> ${L("Constructors' championship", "Championnat constructeurs")}</summary>
+        <summary>${L("Constructors' championship", "Championnat constructeurs")}</summary>
         ${teamsTable(s)}
       </details>
-      ${s.history.length ? `<details class="card opts"><summary><span>📜</span> ${L("Your results", "Tes résultats")}</summary>
+      ${s.history.length ? `<details class="card opts"><summary>${L("Your results", "Tes résultats")}</summary>
         <div class="tableWrap"><table class="champTable cTable"><thead><tr><th>GP</th><th>Circuit</th><th>Pos.</th><th>Pts</th><th>R&D</th></tr></thead><tbody>
-        ${s.history.map((h, i) => { const r = h.results.find((q) => q.id === s.me) || {}; return `<tr><td>${i + 1}</td><td>${esc(circuitName(h.circuit))}</td><td>${r.pos || "-"}${r.fl ? " ⚡" : ""}</td><td>${r.pts || 0}</td><td>+${h.rd || 0}</td></tr>`; }).join("")}
+        ${s.history.map((h, i) => { const r = h.results.find((q) => q.id === s.me) || {}; return `<tr><td>${i + 1}</td><td>${esc(circuitName(h.circuit))}</td><td>${r.pos || "-"}${r.fl ? " " + FL_TAG : ""}</td><td>${r.pts || 0}</td><td>+${h.rd || 0}</td></tr>`; }).join("")}
         </tbody></table></div></details>` : ""}
-      <button type="button" class="ghostBtn" id="cQuit">${L("✖ Abandon the career", "✖ Abandonner la carrière")}</button>`;
+      <button type="button" class="ghostBtn" id="cQuit">${L("Abandon the career", "Abandonner la carrière")}</button>`;
 
     // --- branchements ---
     top.innerHTML = slotsHtml() + testPodiumBtn();   // PROVISOIRE : bouton de test du podium
@@ -399,7 +399,7 @@
     const quit = $("#cQuit");
     quit.addEventListener("click", () => {
       if (quit.dataset.sure) { clear(); render(); return; }
-      quit.dataset.sure = "1"; quit.textContent = L("✖ Confirm abandon (career deleted)", "✖ Confirmer l'abandon (carrière effacée)");
+      quit.dataset.sure = "1"; quit.textContent = L("Confirm abandon (career deleted)", "Confirmer l'abandon (carrière effacée)");
     });
     const nw = $("#cNew");
     if (nw) nw.addEventListener("click", () => { clear(); render(); });
@@ -447,13 +447,13 @@
         what = st.done ? `${L("Season over", "Saison terminée")} · ${st.points[st.me] || 0} pts` : `GP ${st.idx}/${st.races.length} · ${st.points[st.me] || 0} pts`;
       }
       cells.push(`<button type="button" class="cSlot${st && st.v ? "" : " empty"}" data-slot="${n}" aria-pressed="${n === slot}">
-        <b>💾 ${L("Slot", "Emplacement")} ${n}</b><small>${who}</small><small>${what}</small></button>`);
+        <b>${L("Slot", "Emplacement")} ${n}</b><small>${who}</small><small>${what}</small></button>`);
     }
     const has = !!(load() || {}).v;
     return `<section class="card cSlots"><div class="cSlotRow">${cells.join("")}</div>
       <div class="cSlotIO">
-        <button type="button" id="cExport"${has ? "" : " disabled"} title="${L("Download this save as a file", "Télécharger cette sauvegarde dans un fichier")}">⬇️ ${L("Export", "Exporter")} (${L("slot", "emplacement")} ${slot})</button>
-        <button type="button" id="cImport" title="${L("Load a save file into this slot", "Charger un fichier de sauvegarde dans cet emplacement")}">⬆️ ${L("Import", "Importer")} (${L("slot", "emplacement")} ${slot})</button>
+        <button type="button" id="cExport"${has ? "" : " disabled"} title="${L("Download this save as a file", "Télécharger cette sauvegarde dans un fichier")}">${L("Export", "Exporter")} (${L("slot", "emplacement")} ${slot})</button>
+        <button type="button" id="cImport" title="${L("Load a save file into this slot", "Charger un fichier de sauvegarde dans cet emplacement")}">${L("Import", "Importer")} (${L("slot", "emplacement")} ${slot})</button>
         <input type="file" id="cImportFile" accept=".json,application/json" hidden />
       </div>
       <p class="help cIOMsg" id="cIOMsg" role="status" aria-live="polite"></p></section>`;
@@ -478,7 +478,7 @@
       a.download = `divebomb-career-${who}-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      msg(L("✅ Save exported.", "✅ Sauvegarde exportée."));
+      msg(L("Save exported.", "Sauvegarde exportée."));
     });
     // Import : remplace l'emplacement choisi (confirmation s'il contient déjà une carrière)
     const input = $("#cImportFile");
@@ -491,15 +491,15 @@
       try {
         const j = JSON.parse(await f.text());
         s = j && j.app === SAVE_APP ? j.career : j;              // fichier exporté (ou carrière brute)
-      } catch (e) { return msg(L("❌ This file isn't a valid save.", "❌ Ce fichier n'est pas une sauvegarde valide."), true); }
+      } catch (e) { return msg(L("This file isn't a valid save.", "Ce fichier n'est pas une sauvegarde valide."), true); }
       const err = checkSave(s);
-      if (err) return msg("❌ " + err, true);
+      if (err) return msg(err, true);
       const cur = load();
       if (cur && cur.v && !confirm(L(`Replace the career in slot ${slot}? It will be lost (export it first if you want to keep it).`,
         `Remplacer la carrière de l'emplacement ${slot} ? Elle sera perdue (exporte-la d'abord pour la garder).`))) return;
       save(s);
       render();
-      msg(L(`✅ Save imported into slot ${slot}.`, `✅ Sauvegarde importée dans l'emplacement ${slot}.`));
+      msg(L(`Save imported into slot ${slot}.`, `Sauvegarde importée dans l'emplacement ${slot}.`));
     });
   }
   // Vérifie qu'un objet est bien une carrière utilisable ("" si tout va bien, sinon le problème)
@@ -518,10 +518,10 @@
      Courbe par équipe ; ton équipe (et celle que tu choisis) en couleur, les autres en gris
      --------------------------------------------------------- */
   const METRICS = [
-    { id: "total", name: "Total", icon: "🏎️" },
-    { id: "aero", name: L("Aero", "Aéro"), icon: "🪽", k: 0 },
-    { id: "engine", name: L("Engine", "Moteur"), icon: "⚙️", k: 1 },
-    { id: "chassis", name: L("Chassis", "Châssis"), icon: "🔩", k: 2 }
+    { id: "total", name: "Total" },
+    { id: "aero", name: L("Aero", "Aéro"), k: 0 },
+    { id: "engine", name: L("Engine", "Moteur"), k: 1 },
+    { id: "chassis", name: L("Chassis", "Châssis"), k: 2 }
   ];
   let chartMetric = "total", chartFocus = null;
 
@@ -548,8 +548,8 @@
 
   function chartCard() {
     return `<section class="card" id="cChart">
-      <h3 class="cardTitle"><span>📈</span> ${L(`Car performance — ${CAREER_SEASON} season`, `Performance des voitures — saison ${CAREER_SEASON}`)}</h3>
-      <div class="cTabs" role="tablist">${METRICS.map((m) => `<button type="button" role="tab" data-metric="${m.id}" aria-selected="${m.id === chartMetric}">${m.icon} ${m.name}</button>`).join("")}</div>
+      <h3 class="cardTitle">${L(`Car performance — ${CAREER_SEASON} season`, `Performance des voitures — saison ${CAREER_SEASON}`)}</h3>
+      <div class="cTabs" role="tablist">${METRICS.map((m) => `<button type="button" role="tab" data-metric="${m.id}" aria-selected="${m.id === chartMetric}">${m.name}</button>`).join("")}</div>
       <div class="cPlot"></div>
       <div class="cLegend"></div>
       <details class="cDataTable"><summary>${L("Show as a table", "Voir en tableau")}</summary><div class="cTableBox"></div></details>
@@ -781,14 +781,14 @@
     const sec = document.createElement("section");
     sec.className = "champSection";
     sec.innerHTML = `
-      <h2 class="champTitle">🏆 ${s.done ? L(`${s.season} season over`, `Saison ${s.season} terminée`) : L(`${s.season} season — after ${s.idx} GP of ${s.races.length}`, `Saison ${s.season} — après ${s.idx} GP sur ${s.races.length}`)}</h2>
-      <p class="champWinner">${L("You finish", "Tu termines")} P${r.mine.pos}${L(":", " :")} +${POINTS[r.mine.pos - 1] || 0} pts · 🔧 +${r.rd} ${L("R&D points", "points R&D")}${r.mine.fl ? L(" (incl. fastest lap)", " (dont meilleur tour)") : ""}</p>
+      <h2 class="champTitle">${s.done ? L(`${s.season} season over`, `Saison ${s.season} terminée`) : L(`${s.season} season — after ${s.idx} GP of ${s.races.length}`, `Saison ${s.season} — après ${s.idx} GP sur ${s.races.length}`)}</h2>
+      <p class="champWinner">${L("You finish", "Tu termines")} P${r.mine.pos}${L(":", " :")} +${POINTS[r.mine.pos - 1] || 0} pts · +${r.rd} ${L("R&D points", "points R&D")}${r.mine.fl ? L(" (incl. fastest lap)", " (dont meilleur tour)") : ""}</p>
       <h3 class="cSub">${L("Drivers", "Pilotes")}</h3>${driversTable(s, r.gained, 10)}
       <h3 class="cSub">${L("Constructors", "Constructeurs")}</h3>${teamsTable(s, r.tGained)}`;
     if (toMenu) {
       toMenu.before(sec);
       toMenu.className = "btn";
-      toMenu.textContent = s.done ? L("🏆 See the season review", "🏆 Voir le bilan de la saison") : L("🔧 Career HQ: R&D and next GP", "🔧 QG carrière : R&D et GP suivant");
+      toMenu.textContent = s.done ? L("See the season review", "Voir le bilan de la saison") : L("Career HQ: R&D and next GP", "QG carrière : R&D et GP suivant");
       toMenu.focus();
     } else results.appendChild(sec);
     if (window.ChampUI) window.ChampUI.layout();             // course à gauche, saison à droite
@@ -797,7 +797,7 @@
 
   /* ---------- PROVISOIRE : bouton pour tester le podium animé sans finir un GP (à retirer) ---------- */
   function testPodiumBtn() {
-    return `<button type="button" id="cTestPodium" class="ghostBtn">🧪 ${L("Test the podium animation", "Tester l'animation du podium")}</button>`;
+    return `<button type="button" id="cTestPodium" class="ghostBtn">${L("Test the podium animation", "Tester l'animation du podium")}</button>`;
   }
   function bindTestPodium() {
     const b = $("#cTestPodium");
@@ -813,7 +813,7 @@
       CareerPodium.play({
         kicker: `${circuitName(gp)} · ${L("test", "test")}`,
         podium: pick.map((d, i) => ({ pos: i + 1, name: d.name, team: TEAM[d.team].name, color: TEAM[d.team].color, gap: gaps[i], me: d.id === meId })),
-        mine: meId ? L("On the podium! You finish P2 · +18 pts · 🔧 +58 R&D", "Sur le podium ! Tu termines P2 · +18 pts · 🔧 +58 R&D") : ""
+        mine: meId ? L("On the podium! You finish P2 · +18 pts · +58 R&D", "Sur le podium ! Tu termines P2 · +18 pts · +58 R&D") : ""
       });
     });
   }
@@ -837,7 +837,7 @@
       kicker: `${circuitName(h.circuit)} · GP ${s.idx}/${s.races.length}`,
       podium,
       mine: (pos === 1 ? L("You win! ", "Tu gagnes ! ") : pos <= 3 ? L("On the podium! ", "Sur le podium ! ") : "") +
-        `${L("You finish", "Tu termines")} P${pos} · +${pts} pts · 🔧 +${r.rd} R&D`
+        `${L("You finish", "Tu termines")} P${pos} · +${pts} pts · +${r.rd} R&D`
     });
   }
 

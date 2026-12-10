@@ -48,7 +48,7 @@ const CareerPodium = (() => {
       <div class="cpWinner"><p>${L("Winner", "Vainqueur")}</p><h3>${esc(win.name)}</h3></div>
       <div class="cpStage">${cols}</div>
       ${o.mine ? `<p class="cpMine">${esc(o.mine)}</p>` : ""}
-      <button type="button" class="ciSkip cpSkip">${L("Skip", "Passer")} ⏭</button>`;
+      <button type="button" class="ciSkip cpSkip">${L("Skip", "Passer")}</button>`;
     document.body.appendChild(el);
 
     // voitures aux couleurs des écuries (même livrée que l'intro), tournées vers le centre du podium

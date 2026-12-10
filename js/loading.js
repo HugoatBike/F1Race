@@ -126,7 +126,7 @@ const LoadingScreen = (() => {
     $(".ldName").textContent = c.name;
     $(".ldMeta").textContent = [c.length, laps ? `${laps} ${laps > 1 ? L("laps", "tours") : L("lap", "tour")}` : "", w].filter(Boolean).join(" · ");
     const tip = TIPS[Math.floor(Math.random() * TIPS.length)];
-    $(".ldTip").textContent = "💡 " + L(tip[0], tip[1]);
+    $(".ldTip").textContent = L(tip[0], tip[1]);
     el.className = "";
     el.hidden = false;
     raf = requestAnimationFrame(draw);

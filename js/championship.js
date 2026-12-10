@@ -51,7 +51,7 @@
       col.appendChild(b);
       col.style.gridTemplateRows = `repeat(${Math.ceil(col.children.length / 3)}, auto)`;   // remplissage colonne par colonne
     }
-    startBtn.textContent = picked.length ? `${L("🏁 Start the championship", "🏁 Lancer le championnat")} (${picked.length} ${L("race", "course")}${picked.length > 1 ? "s" : ""})` : L("Pick at least 1 circuit", "Choisis au moins 1 circuit");
+    startBtn.textContent = picked.length ? `${L("Start the championship", "Lancer le championnat")} (${picked.length} ${L("race", "course")}${picked.length > 1 ? "s" : ""})` : L("Pick at least 1 circuit", "Choisis au moins 1 circuit");
     startBtn.disabled = !picked.length;
     renderResume();
   }
@@ -63,14 +63,14 @@
     const p = document.createElement("p");
     p.className = "help";
     p.textContent = `${L("Championship in progress: race", "Championnat en cours : course")} ${s.idx + 1} / ${s.races.length} (${CIRCUITS[s.races[s.idx]] ? CIRCUITS[s.races[s.idx]].name : s.races[s.idx]})`;
-    const go = document.createElement("button"); go.type = "button"; go.textContent = L("▶ Resume", "▶ Reprendre");
+    const go = document.createElement("button"); go.type = "button"; go.textContent = L("Resume", "Reprendre");
     go.addEventListener("click", () => launchRace());
-    const table = document.createElement("button"); table.type = "button"; table.textContent = L("📊 Standings", "📊 Classement");
+    const table = document.createElement("button"); table.type = "button"; table.textContent = L("Standings", "Classement");
     table.addEventListener("click", () => showStandingsOnly(s));
-    const stop = document.createElement("button"); stop.type = "button"; stop.textContent = L("✖ Abandon", "✖ Abandonner");
+    const stop = document.createElement("button"); stop.type = "button"; stop.textContent = L("Abandon", "Abandonner");
     stop.addEventListener("click", () => {
       if (stop.dataset.sure) { clearState(); renderResume(); return; }
-      stop.dataset.sure = "1"; stop.textContent = L("✖ Confirm abandon", "✖ Confirmer l'abandon");
+      stop.dataset.sure = "1"; stop.textContent = L("Confirm abandon", "Confirmer l'abandon");
     });
     const row = document.createElement("div"); row.className = "optBtns";
     row.append(go, table, stop);
@@ -185,10 +185,10 @@
     const head = s.history.map((h, i) => `<th title="${(CIRCUITS[h.circuit] || {}).name || h.circuit}">C${i + 1}</th>`).join("");
     const rows = standings(s, me).map((d) => `<tr class="${d.name === me ? "me" : ""}"><td><span class="dot" style="background:${d.color}"></span>${d.name}</td>${s.history.map((h) => {
       const r = h.results.find((q) => q.name === d.name);
-      return `<td>${r ? r.pos + (r.fl ? "⚡" : "") : "-"}</td>`;
+      return `<td>${r ? r.pos + (r.fl ? " " + FL_TAG : "") : "-"}</td>`;
     }).join("")}</tr>`).join("");
     const legend = s.history.map((h, i) => `C${i + 1} = ${(CIRCUITS[h.circuit] || {}).name || h.circuit}`).join(" · ");
-    return `<details class="champHist"><summary>${L("Race-by-race results", "Résultats course par course")}</summary><div class="tableWrap"><table class="champTable"><thead><tr><th>${L("Driver", "Pilote")}</th>${head}</tr></thead><tbody>${rows}</tbody></table></div><p class="help">${legend} · ⚡ ${L("fastest lap", "meilleur tour")}</p></details>`;
+    return `<details class="champHist"><summary>${L("Race-by-race results", "Résultats course par course")}</summary><div class="tableWrap"><table class="champTable"><thead><tr><th>${L("Driver", "Pilote")}</th>${head}</tr></thead><tbody>${rows}</tbody></table></div><p class="help">${legend} · ${FL_TAG} ${L("fastest lap", "meilleur tour")}</p></details>`;
   }
 
   // Points de la course qui vient de se terminer (classement + meilleur tour) ; s.idx passe à la course suivante
@@ -253,7 +253,7 @@
     if (!s.done) {
       const next = document.createElement("button");
       next.className = "btn"; next.id = "champNext";
-      next.textContent = `▶ ${L("Race", "Course")} ${s.idx + 1} / ${s.races.length}${L(":", " :")} ${(CIRCUITS[s.races[s.idx]] || {}).name || s.races[s.idx]}`;
+      next.textContent = `${L("Race", "Course")} ${s.idx + 1} / ${s.races.length}${L(":", " :")} ${(CIRCUITS[s.races[s.idx]] || {}).name || s.races[s.idx]}`;
       next.addEventListener("click", () => { try { sessionStorage.setItem(AUTO_CH, "1"); } catch (e) { /* ignore */ } location.reload(); });
       if (toMenu) { toMenu.before(next); toMenu.textContent = L("Menu (championship saved)", "Menu (championnat sauvegardé)"); }
       next.focus();
@@ -266,10 +266,10 @@
   };
 
   function results_header(s, me = ME) {
-    if (!s.done) return `<h2 class="champTitle">${L(`🏆 Provisional standings — after ${s.idx} race${s.idx > 1 ? "s" : ""} of ${s.races.length}`, `🏆 Classement provisoire — après ${s.idx} course${s.idx > 1 ? "s" : ""} sur ${s.races.length}`)}</h2>`;
+    if (!s.done) return `<h2 class="champTitle">${L(`Provisional standings — after ${s.idx} race${s.idx > 1 ? "s" : ""} of ${s.races.length}`, `Classement provisoire — après ${s.idx} course${s.idx > 1 ? "s" : ""} sur ${s.races.length}`)}</h2>`;
     const st = standings(s, me), place = st.findIndex((d) => d.name === me) + 1;
-    const podium = st.slice(0, 3).map((d, i) => `<div class="champPod p${i + 1}"><b>${["🥇", "🥈", "🥉"][i]}</b><span class="dot" style="background:${d.color}"></span>${d.name}<small>${d.pts} pts</small></div>`).join("");
-    return `<h2 class="champTitle">${L("🏆 Championship over — final standings", "🏆 Championnat terminé — classement final")}</h2>
+    const podium = st.slice(0, 3).map((d, i) => `<div class="champPod p${i + 1}"><b>${i + 1}</b><span class="dot" style="background:${d.color}"></span>${d.name}<small>${d.pts} pts</small></div>`).join("");
+    return `<h2 class="champTitle">${L("Championship over — final standings", "Championnat terminé — classement final")}</h2>
       <p class="champWinner">${st[0].name === me ? L("You are world champion!", "Tu es champion du monde !") : `Champion${L(":", " :")} ${st[0].name}`} · ${L("your position:", "ta place :")} ${place ? ordL(place) : "-"}</p>
       <div class="champPodium">${podium}</div>`;
   }
