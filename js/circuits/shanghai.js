@@ -49,6 +49,7 @@ CIRCUITS.shanghai = {
   stands: { straights: [[-450, 110], [-100, 90]], corners: ["T1", "T6", "T11", "T14"] },
   // voie des stands (px par rapport à la ligne d'arrivée)
   pit: { s0: -620, s1: 700, bay0: -300, bayGap: 56, building: -520 },
+  wings: [-505, 380],            // les deux ailes de la tribune au-dessus de la piste (px par rapport à la ligne, hors des stands et des 22 premières places de grille)
   halfWidth: 40,                 // piste un peu plus étroite que le défaut (épingles de 20 m de rayon)
   runoff: 0.6,                   // dégagements réduits : l'escargot T1-T4 passe à 45 m de la ligne droite des stands
   chunkReach: 300,               // le décor (rizières, canaux, usines) est dessiné plus loin autour de la piste
@@ -56,6 +57,50 @@ CIRCUITS.shanghai = {
   // delta du Yangtsé : terres basses très vertes, bâtiments des stands blanc et bleu
   theme: { ground: "#4f8a3c", bg: "#497f38", pitBuilding: "#e8edf2", kerbRed: "#d62828", treeDensity: 0 }
 };
+
+/* =========================================================
+   Les deux « ailes » de la tribune principale enjambent la ligne droite des stands :
+   dessinées à chaque image, par-dessus les voitures.
+   ========================================================= */
+(function () {
+  const C = CIRCUITS.shanghai, LEN = 54;
+  let cache = null;
+  C.isUnder = () => true;
+  function build() {
+    const out = { track, wings: [] };
+    for (const sv of C.wings) {
+      let i = 0;
+      for (let j = 1; j < track.N; j++) if (Math.abs(track.sRel[j] - sv) < Math.abs(track.sRel[i] - sv)) i = j;
+      const tx = track.tx[i], ty = track.ty[i], nx = track.nx[i], ny = track.ny[i], o0 = -track.e3[i] - 50, o1 = track.e3[i] + 70;
+      const at = (u, o) => [track.x[i] + tx * u + nx * o, track.y[i] + ty * u + ny * o];
+      const roof = new Path2D(), ribs = new Path2D();
+      const pts = [at(-LEN / 2, o0), at(LEN / 2, o0), at(LEN / 2, o1), at(-LEN / 2, o1)];
+      pts.forEach(([x, y], q) => (q ? roof.lineTo(x, y) : roof.moveTo(x, y)));
+      roof.closePath();
+      for (let q = 1; q < 6; q++) {                                    // nervures de la toiture
+        const u = -LEN / 2 + q * 9;
+        ribs.moveTo(...at(u, o0)); ribs.lineTo(...at(u, o1));
+      }
+      const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+      out.wings.push({ roof, ribs, box: [Math.min(...xs) - 20, Math.min(...ys) - 20, Math.max(...xs) + 20, Math.max(...ys) + 20] });
+    }
+    return out;
+  }
+  C.drawOverlay = function (g, vx0, vy0, vx1, vy1) {
+    if (!track) return;
+    if (!cache || cache.track !== track) cache = build();
+    for (const w of cache.wings) {
+      if (w.box[2] < vx0 || w.box[0] > vx1 || w.box[3] < vy0 || w.box[1] > vy1) continue;
+      g.save();
+      g.lineJoin = "round"; g.lineCap = "butt";
+      g.save(); g.translate(10, 14); g.fillStyle = "rgba(0,0,0,0.3)"; g.fill(w.roof); g.restore();
+      g.fillStyle = "#e9eef3"; g.fill(w.roof);
+      g.strokeStyle = "#8a96a3"; g.lineWidth = 2; g.stroke(w.roof);
+      g.strokeStyle = "rgba(90,110,130,0.55)"; g.lineWidth = 1.5; g.stroke(w.ribs);
+      g.restore();
+    }
+  };
+})();
 
 /* =========================================================
    Décor de Shanghai : la plaine du delta du Yangtsé, dans le district de Jiading
@@ -71,16 +116,9 @@ CIRCUITS.shanghai = {
   DecorKit.attach(CIRCUITS.shanghai, 2004, (k) => {
     const N = track.N, X = track.x, Y = track.y, E3 = track.e3, rnd = k.rnd;
 
-    // ---- 1) Les deux « ailes » de la tribune principale : ponts au-dessus de la ligne droite des stands ----
-    for (const sv of [-430, 330]) {
-      const i = k.idxS(sv), span = E3[i] * 2 + 120;
-      const pts = k.tRect(i, 1, 0, -E3[i] - 50, 54, span);
-      k.poly("wingSh", k.shift(pts, 10, 14));
-      k.poly("wing", pts);
-      for (let q = 1; q < 6; q++) {                                    // nervures de la toiture
-        const a = k.tRect(i, 1, -27 + q * 9, -E3[i] - 50, 0.01, span);
-        k.line("wingRib", [a[0], a[3]]);
-      }
+    // ---- 1) Pieds des deux « ailes » de la tribune principale (la toiture est dessinée au-dessus des voitures, voir plus haut) ----
+    for (const sv of CIRCUITS.shanghai.wings) {
+      const i = k.idxS(sv);
       k.claim(...k.at(i, 1, E3[i] + 40), 60);
       k.claim(...k.at(i, -1, E3[i] + 40), 60);
     }
@@ -244,10 +282,6 @@ CIRCUITS.shanghai = {
     { n: "treeSh", fill: "rgba(0,0,0,0.26)" },
     ...["#2f6a2c", "#3a7832", "#468437"].map((c, q) => ({ n: "tree" + q, fill: c })),
     { n: "treeHi", fill: "rgba(255,255,255,0.08)" },
-    ...["#d62828", "#f2f2f2", "#1f3f8f", "#f0b429"].map((c, q) => ({ n: "board" + q, fill: c })),
-    // les ailes de la tribune passent au-dessus de la piste
-    { n: "wingSh", fill: "rgba(0,0,0,0.3)", after: true },
-    { n: "wing", fill: "#e9eef3", stroke: "#8a96a3", w: 2, after: true },
-    { n: "wingRib", stroke: "rgba(90,110,130,0.55)", w: 1.5, after: true }
+    ...["#d62828", "#f2f2f2", "#1f3f8f", "#f0b429"].map((c, q) => ({ n: "board" + q, fill: c }))
   ]);
 })();
