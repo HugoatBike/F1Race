@@ -52,7 +52,7 @@ CIRCUITS.portugal = {
   // tribunes : celles de la ligne droite (dessinées par le jeu) ; les tribunes des virages viennent d'OpenStreetMap
   stands: { straights: [[-450, 110], [-100, 90]], corners: [] },
   // voie des stands (px par rapport à la ligne d'arrivée)
-  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 36, building: -520 },
+  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 56, building: -520 },
   halfWidth: 44,                 // piste un peu plus étroite que le défaut (épingles de 24 m de rayon)
   runoff: 0.85,                  // grands dégagements (circuit moderne)
   chunkReach: 450,               // le décor (collines, forêts, vignes) est dessiné plus loin autour de la piste

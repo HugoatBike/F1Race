@@ -77,7 +77,7 @@ CIRCUITS.baku = {
   // les tribunes sont des immeubles : pas de tribunes génériques
   stands: { straights: [], corners: [] },
   // voie des stands (px par rapport à la ligne d'arrivée), à gauche de la piste comme en vrai
-  pit: { s0: -1700, s1: 800, bay0: -650, bayGap: 36, building: -1050, side: -1, fit: true },
+  pit: { s0: -1700, s1: 800, bay0: -650, bayGap: 56, building: -1050, side: -1, fit: true },
   halfWidth: 36,                 // piste urbaine élargie pour le jeu (~20 m de large)
   runoff: 0.15,                  // murs de béton presque contre la piste
   chunkReach: 600,               // le décor (ville, mer) est dessiné plus loin autour de la piste

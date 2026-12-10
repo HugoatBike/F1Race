@@ -52,7 +52,7 @@ CIRCUITS.canada = {
   // tribunes : [position en px par rapport à la ligne, nombre de points] et virages à entourer
   stands: { straights: [[-450, 110], [-100, 90]], corners: ["Senna", "Hairpin", "Wall of Champions"] },
   // voie des stands (px par rapport à la ligne d'arrivée)
-  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 36, building: -520 },
+  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 56, building: -520 },
   halfWidth: 38,                 // piste étroite d'un circuit semi-urbain
   runoff: 0.4,                   // murs tout proches de la piste
   chunkReach: 450,               // le décor (fleuve, bassin, parc) est dessiné plus loin autour de la piste

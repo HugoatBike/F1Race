@@ -167,6 +167,7 @@ function botLapDone(bot) {
     if (measured > 0) br.wearBase = br.wearBase * 0.5 + measured * 0.5;
   }
   br.lapWear0 = bot.wear; br.lapStops0 = bot.pitStops;
+  if (br.mode === "in") return;                              // ligne franchie dans les stands avant son emplacement : on garde le pneu prévu
   planTyres(bot, false);
 }
 
@@ -184,6 +185,63 @@ const OVERLAP = 20;  // écart latéral (px) en dessous duquel une voiture juste
 function latOf(c) {
   const i = c.ti;
   return (c.x - track.x[i]) * track.nx[i] + (c.y - track.y[i]) * track.ny[i];
+}
+
+/* ---------- Stands : voie de circulation + emplacements à côté ---------- */
+const PIT_SWING = 54;        // longueur (px) pour passer de la voie de circulation à son emplacement (et inversement)
+const PIT_YIELD_MAX = 300;   // attente max (pas) avant de quitter son emplacement quand la voie est occupée
+
+// Emplacement pour cet arrêt : le sien s'il est libre, sinon le plus proche de libre. Ceux des joueurs leur sont
+// réservés. Tout est pris : celui de la voiture la plus avancée (elle sera repartie quand on arrivera).
+// from : abscisse minimale (emplacement raté : on en prend un plus loin ; -1 s'il n'y en a plus)
+function pickBay(bot, from = -Infinity) {
+  const br = bot.brain;
+  if (br.homeBay === undefined) br.homeBay = bot.bay;
+  const load = new Array(PIT_BAYS).fill(0);
+  for (const c of cars) {
+    if (c === bot || c.gone || c.finished) continue;
+    const ds = track.sRel[c.ti] - track.bays[c.bay].sRel;                 // < 0 : elle n'est pas encore à son emplacement
+    if (!c.brain) load[c.bay] += 1e6;
+    else if (c.brain.mode === "in" || (c.brain.mode === "out" && ds < 40)) load[c.bay] += 1000 + Math.max(0, -ds);
+  }
+  let best = -1;
+  for (let b = 0; b < PIT_BAYS; b++) {
+    if (track.bays[b].sRel < from) continue;
+    if (best < 0 || load[b] < load[best] || (load[b] === load[best] && Math.abs(b - br.homeBay) < Math.abs(best - br.homeBay))) best = b;
+  }
+  return best;
+}
+
+// Décalage latéral voulu dans la voie à l'abscisse rs : voie de circulation, sauf autour de son emplacement
+function pitPathAt(bot, rs) {
+  const d = rs - track.bays[bot.bay].sRel;
+  const t = bot.brain.mode === "in" ? clamp((d + PIT_SWING + 4) / PIT_SWING, 0, 1) : clamp((PIT_SWING + 4 - d) / PIT_SWING, 0, 1);
+  const inBox = bot.brain.mode === "out" && d < -20 ? 0 : t * t * (3 - 2 * t);
+  return (TRACK_HALF_W + PIT_FAST + (PIT_BOX - PIT_FAST) * inBox) * PIT_SIDE;
+}
+
+// Dans la voie : vitesse max derrière la voiture qui est sur NOTRE chemin (celles arrêtées à côté ne gênent pas)
+function pitTraffic(bot, rs) {
+  let cap = Infinity;
+  for (const c of cars) {
+    if (c === bot || c.finished || c.gone || !track.pitIdx[c.ti]) continue;
+    const ds = track.sRel[c.ti] - rs, cl = latOf(c);
+    if (ds <= 0 || ds > 140 || cl * PIT_SIDE < TRACK_HALF_W + 4) continue;
+    if (Math.abs(cl - pitPathAt(bot, track.sRel[c.ti])) > 19) continue;
+    cap = Math.min(cap, Math.sqrt(c.velocity * c.velocity + 2 * 0.02 * Math.max(0, ds - CAR_LENGTH - 8)) - (ds < CAR_LENGTH + 8 ? 0.1 : 0));
+  }
+  return Math.max(0, cap);
+}
+
+// Pneus changés : une voiture arrive dans la voie de circulation -> on la laisse passer
+function pitMustYield(bot, rs) {
+  const fast = (TRACK_HALF_W + PIT_FAST) * PIT_SIDE;
+  return cars.some((c) => {
+    if (c === bot || c.finished || c.gone || !track.pitIdx[c.ti] || Math.abs(latOf(c) - fast) > 14) return false;
+    const ds = track.sRel[c.ti] - rs;
+    if (c.brain && c.brain.mode === "in" && track.bays[c.bay].sRel < rs) return false;   // elle s'arrête avant nous
+    return ds > -80 && ds < 24 && (c.velocity > 0.25 || ds > -30);
+  });
 }
 
 // Le "cerveau" : lit la situation et renvoie des commandes (gaz, frein, volant) comme le ferait un joueur
@@ -204,7 +262,8 @@ function botControls(bot) {
     const lastLap = bot.lap >= totalLaps - 1 && !(pitMandatory() && !bot.pitStops);   // pas d'arrêt dans le dernier tour (sauf obligatoire)
     const due = !lastLap && (bot.lap + 1 >= br.pitEndLap || worn || (bot.wear > 0.95 && bot.lap < totalLaps - 1));
     if (OPT.tyres && !bot.finished && due && bot.pitStops < 4 && rs > PIT_S0 - 200 && rs < PIT_S0 - 110) {
-      br.mode = "in";
+      br.mode = "in"; br.yield = 0;
+      bot.bay = pickBay(bot);
       if (worn && bot.lap + 1 < br.pitEndLap) {                               // arrêt avancé : pneu qui tient jusqu'au bout
         br.wearBase = Math.max(br.wearBase, perLap / COMPOUNDS[bot.comp].wear);  // l'estimation était trop optimiste
         bot.nextComp = compToFinish(bot, totalLaps - bot.lap - 1);
@@ -309,9 +368,10 @@ function botControls(bot) {
 
   // Dans les stands : on file dans la voie, on freine jusqu'au limiteur et on s'arrête dans son emplacement
   let vPit = Infinity;
+  const inLane = br.mode !== "race" && rs > PIT_S0 + 20 && rs < PIT_S1 - 140 && lat * PIT_SIDE > TRACK_HALF_W + 4;
   if (br.mode !== "race") {
     const bay = track.bays[bot.bay];
-    off = off + ((TRACK_HALF_W + 20) * PIT_SIDE - off) * clamp((rs - (PIT_S0 - 200)) / 220, 0, 1);   // on glisse vers la voie (dedans bien avant le muret)
+    off = off + ((TRACK_HALF_W + PIT_FAST) * PIT_SIDE - off) * clamp((rs - (PIT_S0 - 200)) / 220, 0, 1);   // on glisse vers la voie (dedans bien avant le muret)
     if (br.mode === "out" && rs > PIT_S1 - 140) off = 0;                       // on se réinsère en bout de voie
     vPit = Math.sqrt(PIT_LIMIT * PIT_LIMIT + 2 * 0.03 * Math.max(0, PIT_S0 + 20 - rs));
     if (rs > PIT_S0) vPit = Math.min(vPit, PIT_LIMIT * 0.92);
@@ -320,8 +380,21 @@ function botControls(bot) {
       // près de l'emplacement : distance mesurée le long de l'emplacement lui-même (voie des stands dans une courbe,
       // ex. Bakou : l'abscisse de la ligne centrale ne correspond plus, le bot s'arrêtait 15 px trop tôt et attendait)
       if (Math.abs(ds) < 80) ds = -((bot.x - bay.x) * Math.cos(bay.angle) + (bot.y - bay.y) * Math.sin(bay.angle));
+      // arrivé trop à côté (touché, poussé...) : on ne bloque pas la voie, on vise un emplacement plus loin
+      const miss = Math.abs(lat - (TRACK_HALF_W + PIT_BOX) * PIT_SIDE);
+      if (ds < 12 && miss > 11 && !bot.pitTimer) {
+        const b = pickBay(bot, rs + PIT_SWING + 16);
+        if (b >= 0) bot.bay = b; else br.mode = "out";                           // plus rien devant : on ressort, on reviendra
+        ds = 1e3;
+      }
       if (ds > -3) vPit = Math.min(vPit, Math.sqrt(2 * 0.012 * Math.max(0, ds - 6)) + 0.03);
       if (ds < 10 && ds > -14 && v < 0.3 && bot.pitMode) return { ai: { throttle: 0, brake: 1, steer: 0 } };   // arrêt au stand
+    }
+    if (inLane) {
+      vCap = pitTraffic(bot, rs);
+      const waiting = br.mode === "out" && v < 0.3 && Math.abs(rs - bay.sRel) < 16 && br.yield < PIT_YIELD_MAX && pitMustYield(bot, rs);
+      if (waiting) br.yield++;
+      if (waiting || (vCap < 0.05 && v < 0.12)) return { ai: { throttle: 0, brake: 0, steer: 0 } };   // à l'arrêt, on attend
     }
   }
   // écart voulu par rapport à SA trajectoire (trafic, départ, stands), appliqué tout le long de la trajectoire
@@ -359,7 +432,7 @@ function botControls(bot) {
   const kOf = (i) => G.k[i] / Math.max(0.4, 1 - G.k[i] * dev);              // trajectoire décalée parallèlement
   const surfG = bot.zone === 0 ? 1 : bot.zone === 1 ? SURFACES[1].grip : 0.5;
   const gr = (GRIP_BASE + DOWNFORCE * AIR_DENSITY * v * v) * surfG * (weather === "rain" ? WET_GRIP : 1) * bot.tyreGrip * br.perf * track.bank[i0];
-  const eLat = lat - pathOff(i0);                                           // + = on est à droite de la trajectoire
+  const eLat = inLane ? 0 : lat - pathOff(i0);                                           // + = on est à droite de la trajectoire
   const head = v > 0.4 ? Math.atan2(bot.vy, bot.vx) : bot.angle;
   const psi = wrapA(head - G.th[i0]);
   const ip = (i0 + Math.round((STEER_LEAD * v) / DS)) % N;
@@ -376,6 +449,13 @@ function botControls(bot) {
   const slipA = v > 1 ? wrapA(Math.atan2(bot.vy, bot.vx) - bot.angle) : 0;
   const counter = Math.abs(slipA) > 0.2 && bot.skid > 0.4;
   if (counter) steer = steer * 0.5 + clamp(slipA * 3, -1, 1);                // l'arrière part : contre-braquage
+  if (inLane) {                                                              // stands : on vise un point un peu devant, sur le chemin voulu
+    const look = 14 + v * 8, m = (i0 + Math.round(look / DS)) % N, o = pitPathAt(bot, track.sRel[m]);
+    const dx = track.x[m] + track.nx[m] * o - bot.x, dy = track.y[m] + track.ny[m] * o - bot.y;
+    kappa = 2 * Math.sin(wrapA(Math.atan2(dy, dx) - bot.angle)) / Math.max(8, Math.hypot(dx, dy));
+    steer = Math.atan(WHEELBASE * kappa) / lock;
+    br.dev = lat - lineAt(i0); br.lineOff = lat;                             // reprise en douceur à la sortie
+  }
   steer = clamp(steer, -1, 1);
 
   // ---------- Vitesse ----------
@@ -385,7 +465,7 @@ function botControls(bot) {
   let vT = pv * br.pace * br.mistake * Math.sqrt(bot.tyreGrip);              // pneus usés = moins vite
   vT = Math.min(vT, vCap, vPit);
   if (br.mode === "race") vT *= 1 - Math.min(0.5, Math.max(0, Math.abs(psi) - 0.25) * 1.4);   // de travers : on lève le pied
-  const lift = v > 1.2 && (over || Math.abs(eLat) > 14);                    // on n'arrive pas à tenir la ligne : pas de gaz
+  const lift = !inLane && v > 1.2 && (over || Math.abs(eLat) > 14);                    // on n'arrive pas à tenir la ligne : pas de gaz
   // appui latéral utilisé (le plus grand entre ce que la voiture fait et ce qu'on lui demande)
   const aLat = Math.min(gr, Math.max(Math.abs(v * bot.yawRate), v * v * Math.abs(kappa)));
   const resist = DRAG * AIR_DENSITY * v * v + ROLL;

@@ -82,7 +82,7 @@ CIRCUITS.mexico = {
   // (positions vérifiées : aucune ne mord sur un autre tronçon de piste, comme dans le stade qui se replie)
   stands: { straights: [[300, 220], [1700, 220]], corners: ["T1", "T3"] },
   // voie des stands (px par rapport à la ligne d'arrivée), à droite de la piste comme en vrai
-  pit: { s0: -860, s1: 2040, bay0: -520, bayGap: 36, building: -700, side: 1, fit: true },
+  pit: { s0: -860, s1: 2040, bay0: -250, bayGap: 56, building: -400, side: 1, fit: true },
   halfWidth: 42,                 // piste élargie pour le jeu (~23 m)
   runoff: 0.8,                   // dégagements en herbe et en asphalte, assez serrés dans le stade
   chunkReach: 500,               // le décor (stades, quartiers, Viaducto) est dessiné plus loin autour de la piste

@@ -443,7 +443,7 @@
       }
       car.tx = car.x; car.ty = car.y; car.ta = car.angle; car.since = 0;
       car.ti = spot.i;
-      car.bay = k % 12;
+      car.bay = k % PIT_BAYS;
       car.tyreGrip = COMPOUNDS[car.comp].grip;
       cars.push(car);
     });

@@ -82,7 +82,7 @@ CIRCUITS.zandvoort = {
   stands: { straights: [[-1150, 105], [200, 140]], corners: ["Tarzan", "Scheivlak", "Hans Ernst", "Arie Luyendyk"] },
   // voie des stands à droite (px par rapport à la ligne d'arrivée) : entrée dans l'Arie Luyendyk,
   // sortie à l'intérieur de Tarzan ; bâtiment après la grille (avant, le Hugenholtz est juste derrière le muret)
-  pit: { s0: -880, s1: 1700, bay0: -200, bayGap: 36, building: 150, fit: true },
+  pit: { s0: -880, s1: 1700, bay0: -200, bayGap: 56, building: 150, fit: true },
   halfWidth: 36,                 // piste étroite (~20 m de large dans le jeu), dépassements difficiles
   runoff: 0.8,                   // bacs à graviers, mais murs et dunes assez proches
   squeeze: true,                 // dégagements réduits là où deux portions se frôlent (Hugenholtz / grille, Slotemaker / T10)

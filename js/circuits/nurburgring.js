@@ -56,7 +56,7 @@ CIRCUITS.nurburgring = {
   // tribunes : les vraies (OpenStreetMap) sont dans le décor
   stands: { straights: [], corners: [] },
   // voie des stands à droite (px par rapport à la ligne de départ)
-  pit: { s0: -1500, s1: 1150, bay0: -1050, bayGap: 36, building: -1150, side: 1, fit: true },
+  pit: { s0: -1500, s1: 1150, bay0: -1050, bayGap: 56, building: -1150, side: 1, fit: true },
   halfWidth: 44,
   runoff: 0.9,
   chunkReach: 300,

@@ -213,7 +213,7 @@ function createField(nHumans, nBots, level) {
       planTyres(car, true);                        // stratégie : pneu de départ + arrêts prévus (ai.js)
     }
     car.ti = spot.i;
-    car.bay = k % 12;                              // emplacement dans les stands (12 emplacements, partagés au-delà)
+    car.bay = k % PIT_BAYS;                              // emplacement dans les stands (12 emplacements, partagés au-delà)
     car.tyreGrip = COMPOUNDS[car.comp].grip;
     cars.push(car);
   }

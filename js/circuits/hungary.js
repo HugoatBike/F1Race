@@ -46,7 +46,7 @@ CIRCUITS.hungary = {
   // tribunes : [position en px par rapport à la ligne, nombre de points] et virages à entourer
   stands: { straights: [[-450, 110], [-100, 90]], corners: ["T1", "T2", "T4", "T14"] },
   // voie des stands (px par rapport à la ligne d'arrivée)
-  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 36, building: -520 },
+  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 56, building: -520 },
   halfWidth: 44,                 // piste un peu plus étroite que la valeur par défaut
   runoff: 0.7,                   // dégagements en gravier et en herbe
   chunkReach: 420,               // le décor (collines, champs) est dessiné plus loin autour de la piste

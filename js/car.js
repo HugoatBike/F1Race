@@ -174,7 +174,9 @@ function updatePlayer(player, controls, padIndex) {
     const i = there.i;
     const sg = there.d >= 0 ? 1 : -1;
     const wx = track.nx[i] * sg, wy = track.ny[i] * sg;           // normale vers l'extérieur
-    const wallPos = track.e3[i] - 5;
+    // côté stands, le mur est derrière la voie (elle peut être plus large que le dégagement)
+    const lane = OPT.tyres && track.pitIdx[i] && sg === PIT_SIDE ? TRACK_HALF_W + track.pitW[i] : 0;
+    const wallPos = Math.max(track.e3[i] - 5, lane);
     const vn = player.vx * wx + player.vy * wy;
     if (vn > 0) {
       player.vx -= 1.2 * vn * wx;                                  // rebond amorti

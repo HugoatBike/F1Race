@@ -56,7 +56,7 @@ CIRCUITS.japan = {
   // tribunes : [position en px par rapport à la ligne, nombre de points] et virages à entourer
   stands: { straights: [[-450, 110], [-100, 90]], corners: ["First Turn", "S Curves", "Hairpin", "Spoon", "130R", "Casio"] },
   // voie des stands (px par rapport à la ligne d'arrivée)
-  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 36, building: -520 },
+  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 56, building: -520 },
   halfWidth: 40,                 // piste un peu plus étroite que la valeur par défaut (Suzuka est étroit)
   runoff: 0.6,                   // dégagements en gravier, plus courts que sur les circuits récents
   chunkReach: 420,               // le décor (forêts, rizières, parc) est dessiné plus loin autour de la piste

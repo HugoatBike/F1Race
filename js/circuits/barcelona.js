@@ -49,7 +49,7 @@ CIRCUITS.barcelona = {
   // tribunes : les vraies (OpenStreetMap) sont dans le décor
   stands: { straights: [], corners: [] },
   // voie des stands à droite (px par rapport à la ligne de départ)
-  pit: { s0: -1300, s1: 1800, bay0: -350, bayGap: 36, building: -450, side: 1, fit: true },
+  pit: { s0: -1300, s1: 1800, bay0: -350, bayGap: 56, building: -450, side: 1, fit: true },
   halfWidth: 44,
   runoff: 0.9,
   chunkReach: 300,

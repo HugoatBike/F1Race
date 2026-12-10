@@ -61,7 +61,7 @@ CIRCUITS.qatar = {
   stands: { straights: [], corners: [] },
   // voie des stands à droite (px par rapport à la ligne de départ) : entrée avant le virage 16 (l'entrée F1 coupe
   // à l'intérieur du virage), sortie juste avant le virage 1
-  pit: { s0: -3200, s1: 1340, bay0: -900, bayGap: 36, building: -1100, side: 1, fit: true },
+  pit: { s0: -3200, s1: 1340, bay0: -900, bayGap: 56, building: -1100, side: 1, fit: true },
   halfWidth: 42,                 // ~23 m de large dans le jeu
   runoff: 1,                     // grands dégagements (gravier et asphalte), comme sur un circuit moderne
   chunkReach: 450,

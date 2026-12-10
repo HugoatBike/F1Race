@@ -57,7 +57,7 @@ CIRCUITS.paulricard = {
   // tribunes : les vraies (OpenStreetMap) sont dans le décor
   stands: { straights: [], corners: [] },
   // voie des stands à droite (px par rapport à la ligne de départ)
-  pit: { s0: -1100, s1: 1800, bay0: -300, bayGap: 36, building: -400, side: 1, fit: true },
+  pit: { s0: -1100, s1: 1800, bay0: -300, bayGap: 56, building: -400, side: 1, fit: true },
   halfWidth: 46,
   runoff: 1,
   chunkReach: 300,

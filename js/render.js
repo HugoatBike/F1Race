@@ -87,7 +87,7 @@ function drawPitBays() {
     ctx.rotate(b.angle);
     ctx.globalAlpha = h.wear > 0.6 ? 0.25 + 0.2 * Math.sin(frameCount * 0.15) : 0.18;
     ctx.fillStyle = h.color;
-    ctx.fillRect(-16, -13, 32, 26);
+    ctx.fillRect(-17, -11, 34, 22);
     ctx.restore();
   }
 }

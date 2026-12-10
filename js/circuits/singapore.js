@@ -77,7 +77,7 @@ CIRCUITS.singapore = {
   // tribunes : ligne droite des stands (Pit Grandstand) et virages emblématiques
   stands: { straights: [[-600, 120], [-150, 100]], corners: ["T1", "T3", "T7", "T10", "T14", "T18"] },
   // voie des stands à gauche (px par rapport à la ligne de départ)
-  pit: { s0: -340, s1: 1350, bay0: -230, bayGap: 36, building: -320, side: -1, fit: true },
+  pit: { s0: -340, s1: 1350, bay0: -160, bayGap: 56, building: -320, side: -1, fit: true },
   halfWidth: 40,                 // piste élargie pour le jeu (~22 m de large), murs en béton tout du long
   runoff: 0.15,                  // presque pas de dégagements : murs et grillages
   chunkReach: 500,               // gratte-ciel et baie dessinés plus loin autour de la piste

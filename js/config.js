@@ -31,7 +31,12 @@ const COMPOUNDS = [
 const WEAR_BASE = 1.6e-5;       // usure normale par mise à jour
 const WEAR_SLIP = 8.0e-5;       // usure en plus quand ça glisse / patine
 const WEAR_LAT = 1.2e-5;        // usure en plus dans les virages rapides
-const PIT_W = 34;               // largeur de la voie des stands (px)
+// Voie des stands, depuis le bord de la piste : muret | voie de circulation (toujours libre) | emplacements
+const PIT_W = 56;               // largeur totale au niveau des emplacements (px)
+const PIT_W_END = 34;           // largeur à l'entrée et à la sortie (voie de circulation seule)
+const PIT_FAST = 15;            // milieu de la voie de circulation (px depuis le bord de la piste)
+const PIT_BOX = 42;             // milieu des emplacements (27 px plus loin : on passe à côté d'une voiture arrêtée)
+const PIT_BAYS = 12;            // nombre d'emplacements
 const PIT_LIMIT = 1.3;          // limiteur de vitesse dans la voie (~78 km/h)
 const PIT_TIME = 2600;          // durée d'un arrêt (ms)
 // Repères de la voie des stands : valeurs par défaut, remplacées par applyCircuit() selon le circuit choisi
@@ -39,10 +44,16 @@ let PIT_S0 = -620;              // début de la voie des stands (px avant la lig
 let PIT_S1 = 700;               // fin de la voie des stands (px après la ligne)
 let PIT_SIDE = 1;              // côté de la voie des stands : 1 = à droite (sens de la course), -1 = à gauche
 let PIT_BAY0 = -300;            // position du premier emplacement
-let PIT_BAY_GAP = 36;           // espace entre deux emplacements
+let PIT_BAY_GAP = 56;           // espace entre deux emplacements
 const PIT_GATE = 220;           // longueur de l'entrée et de la sortie de la voie (ailleurs : muret entre piste et voie)
 const PIT_MARGIN = 380;         // longueur max de voie avant le 1er et après le dernier emplacement (voies raccourcies)
 
+// Largeur de la voie des stands à l'abscisse rs : elle s'élargit devant les emplacements
+function pitWidthAt(rs) {
+  const a = PIT_BAY0 - 40, b = PIT_BAY0 + (PIT_BAYS - 1) * PIT_BAY_GAP + 40;
+  const out = rs < a ? a - rs : rs > b ? rs - b : 0;             // distance à la zone des emplacements
+  return PIT_W - (PIT_W - PIT_W_END) * Math.min(1, out / 60);
+}
 // Muret des stands entre la piste et la voie, sauf à l'entrée et à la sortie
 function pitWallAt(rs) { return OPT.tyres && rs > PIT_S0 + PIT_GATE && rs < PIT_S1 - PIT_GATE; }
 const PEN_WARN_COOLDOWN = 4000; // délai minimum entre deux avertissements de limites de piste

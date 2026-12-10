@@ -319,14 +319,14 @@
         car.human = mine; car.bot = false; car.remote = !mine; car.netId = id;
         car.name = mine ? net.name : (net.names[id] || L("Player", "Joueur"));
         car.color = NET_COLORS[hi % NET_COLORS.length];
-        car.bay = k % 12;
+        car.bay = k % PIT_BAYS;
         car.comp = car.nextComp = mine ? startTyre : 1;
         if (mine) { car.hudId = "p1"; humans.push(car); }
       } else {
         const b = bots[bi++];
         car = createPlayer(spot.x, spot.y, spot.angle, "img/car_2.png");
         car.human = false; car.isBot = true; car.netId = b.netId; car.skill = b.skill;
-        car.name = b.name; car.color = b.color; car.bay = k % 12;
+        car.name = b.name; car.color = b.color; car.bay = k % PIT_BAYS;
         car.bot = net.host;                                // seul l'hôte fait rouler les bots
         car.remote = !net.host;                            // les autres PC reçoivent leur position
         if (net.host) {

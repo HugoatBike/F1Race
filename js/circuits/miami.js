@@ -54,7 +54,7 @@ CIRCUITS.miami = {
   // tribunes : [position en px par rapport à la ligne, nombre de points] et virages à entourer
   stands: { straights: [[-450, 110], [-100, 90]], corners: ["T1", "T11", "T17"] },
   // voie des stands (px par rapport à la ligne d'arrivée)
-  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 36, building: -520 },
+  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 56, building: -520 },
   halfWidth: 40,                 // piste un peu plus étroite que le défaut (épingles de 20 m de rayon)
   runoff: 0.25,                  // circuit semi-urbain : murs de béton proches (la ligne droite arrière passe à 27 m de T18-T19)
   chunkReach: 420,               // le décor (stade, autoroute, lacs) est dessiné plus loin autour de la piste

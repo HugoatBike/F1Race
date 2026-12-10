@@ -90,7 +90,7 @@ CIRCUITS.spa = {
   // tribunes : [position en px par rapport à la ligne, nombre de points] et virages à entourer
   stands: { straights: [[-450, 110], [-100, 90]], corners: ["La Source", "Les Combes", "Bruxelles", "Les Fagnes", "Campus", "Chicane"] },
   // voie des stands (px par rapport à la ligne d'arrivée)
-  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 36, building: -520 },
+  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 56, building: -520 },
 
   chunkReach: 300,               // la forêt est dessinée plus loin autour de la piste
 

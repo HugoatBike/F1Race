@@ -70,7 +70,7 @@ CIRCUITS.turkey = {
   // les vraies tribunes d'OpenStreetMap sont dessinées par le décor
   stands: { straights: [], corners: [] },
   // voie des stands (px par rapport à la ligne d'arrivée), à gauche de la piste comme en vrai
-  pit: { s0: -1100, s1: 820, bay0: -480, bayGap: 36, building: -880, side: -1, fit: true },
+  pit: { s0: -1100, s1: 820, bay0: -480, bayGap: 56, building: -880, side: -1, fit: true },
   halfWidth: 46,                 // piste large (14 à 21 m en vrai)
   runoff: 1,                     // grands dégagements en asphalte et en gravier
   chunkReach: 420,               // le décor (tribunes, collines, routes) est dessiné plus loin autour de la piste

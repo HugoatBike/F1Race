@@ -47,7 +47,7 @@ CIRCUITS.redbull = {
   // tribunes : [position en px par rapport à la ligne, nombre de points] et virages à entourer
   stands: { straights: [[-450, 110], [-100, 90]], corners: ["Niki Lauda", "Remus", "Schlossgold", "Rindt", "Red Bull Mobile"] },
   // voie des stands (px par rapport à la ligne d'arrivée)
-  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 36, building: -520 },
+  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 56, building: -520 },
   chunkReach: 320,               // le décor (forêt, prairies, campings) est dessiné plus loin autour de la piste
 
   // ambiance styrienne : prairies alpines d'un vert vif, forêt d'épicéas (dans le décor ci-dessous)

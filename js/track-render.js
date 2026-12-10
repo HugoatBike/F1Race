@@ -111,8 +111,10 @@ function prepareTrackPaths() {
 
   P.edgeL = loopPath(() => TRACK_HALF_W - 2, 1);
   P.edgeR = loopPath(() => TRACK_HALF_W - 2, -1);
-  P.armcoL = loopPath((i) => track.e3[i] + 3, 1);
-  P.armcoR = loopPath((i) => track.e3[i] + 3, -1);
+  // glissières : côté stands, elles passent derrière la voie des stands
+  const armco = (sg) => (i) => Math.max(track.e3[i] + 3, OPT.tyres && track.pitIdx[i] && sg === PIT_SIDE ? TRACK_HALF_W + track.pitW[i] + 7 : 0);
+  P.armcoL = loopPath(armco(1), 1);
+  P.armcoR = loopPath(armco(-1), -1);
   P.centre = loopPath(() => 0, 1);
 
   // piles de pneus dans les virages
@@ -120,6 +122,7 @@ function prepareTrackPaths() {
   for (const sg of [1, -1]) {
     for (let i = 0; i < N; i += 3) {
       if (track.cf[i] < 0.5) continue;
+      if (OPT.tyres && track.pitIdx[i] && sg === PIT_SIDE) continue;   // pas dans la voie des stands
       const o = (track.e3[i] + 8) * sg;
       const X = track.x[i] + track.nx[i] * o, Y = track.y[i] + track.ny[i] * o;
       P.tyres.moveTo(X + 3.5, Y);
@@ -139,9 +142,10 @@ function prepareTrackPaths() {
   }
   // bâtiment des stands (côté intérieur, le long de la ligne droite des stands)
   P.pits = new Path2D();
+  const pitsFrom = (i) => Math.max(track.e3[i] + 40, TRACK_HALF_W + PIT_W + 14);   // façade : toujours derrière les emplacements
   const i0 = idxS(circuit.pit.building), i1 = i0 + 190;
   for (let m = i0; m <= i1; m++) {
-    const i = (m + N) % N, o = (track.e3[i] + 40) * PIT_SIDE;
+    const i = (m + N) % N, o = pitsFrom(i) * PIT_SIDE;
     const X = track.x[i] + track.nx[i] * o, Y = track.y[i] + track.ny[i] * o;
     if (m === i0) P.pits.moveTo(X, Y); else P.pits.lineTo(X, Y);
   }
@@ -165,7 +169,7 @@ function prepareTrackPaths() {
     for (let k = 0; k < outer.length; k++) outer[k] = Math.min(cp[k], cp[Math.max(0, k - 3)], cp[Math.min(cp.length - 1, k + 3)]);
   }
   for (let m = i1; m >= i0; m--) {
-    const i = (m + N) % N, o = Math.max(track.e3[i] + 48, outer[m - i0]) * PIT_SIDE;
+    const i = (m + N) % N, o = Math.max(pitsFrom(i) + 8, outer[m - i0]) * PIT_SIDE;
     P.pits.lineTo(track.x[i] + track.nx[i] * o, track.y[i] + track.ny[i] * o);
   }
   P.pits.closePath();
@@ -199,12 +203,12 @@ function prepareTrackPaths() {
     if (n === 0) P.pitLane.moveTo(X, Y); else P.pitLane.lineTo(X, Y);
   });
   for (let n = laneIdx.length - 1; n >= 0; n--) {
-    const i = laneIdx[n], o = (TRACK_HALF_W + PIT_W) * PIT_SIDE;
+    const i = laneIdx[n], o = (TRACK_HALF_W + track.pitW[i]) * PIT_SIDE;
     P.pitLane.lineTo(track.x[i] + track.nx[i] * o, track.y[i] + track.ny[i] * o);
   }
   P.pitLane.closePath();
   laneIdx.forEach((i, n) => {
-    const o = (TRACK_HALF_W + PIT_W) * PIT_SIDE;
+    const o = (TRACK_HALF_W + track.pitW[i]) * PIT_SIDE;
     const X = track.x[i] + track.nx[i] * o, Y = track.y[i] + track.ny[i] * o;
     if (n === 0) P.pitOuter.moveTo(X, Y); else P.pitOuter.lineTo(X, Y);
   });
@@ -216,6 +220,15 @@ function prepareTrackPaths() {
     const o = (TRACK_HALF_W + 3) * PIT_SIDE;
     const X = track.x[i] + track.nx[i] * o, Y = track.y[i] + track.ny[i] * o;
     if (!wallOn) { P.pitWall.moveTo(X, Y); wallOn = true; } else P.pitWall.lineTo(X, Y);
+  });
+  // ligne entre la voie de circulation et les emplacements
+  P.pitSplit = new Path2D();
+  let splitOn = false;
+  laneIdx.forEach((i) => {
+    if (track.pitW[i] < PIT_W - 1) return;
+    const o = (TRACK_HALF_W + (PIT_FAST + PIT_BOX) / 2) * PIT_SIDE;
+    const X = track.x[i] + track.nx[i] * o, Y = track.y[i] + track.ny[i] * o;
+    if (!splitOn) { P.pitSplit.moveTo(X, Y); splitOn = true; } else P.pitSplit.lineTo(X, Y);
   });
   P.pitEntry = laneIdx[0];
   trackPaths = P;
@@ -236,10 +249,11 @@ function drawTrackLayers(g) {
   g.fillStyle = patternFor(g, "asphalt"); g.fill(P.asphalt, "evenodd");
   g.fillStyle = theme.kerbRed; g.fill(P.kerbRed);
   if (OPT.tyres) {
-    // voie des stands, ligne jaune, emplacements numérotés et flèche d'entrée
+    // voie de circulation, ligne jaune, emplacements à côté numérotés et flèche d'entrée
     g.fillStyle = patternFor(g, "asphalt"); g.fill(P.pitLane);
     g.fillStyle = "rgba(255,255,255,0.05)"; g.fill(P.pitLane);
     g.strokeStyle = "rgba(255,210,60,0.9)"; g.lineWidth = 1.8; g.stroke(P.pitOuter);
+    g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 1.5; g.setLineDash([10, 7]); g.stroke(P.pitSplit); g.setLineDash([]);
     g.lineCap = "round";
     g.strokeStyle = "#6f767e"; g.lineWidth = 6; g.stroke(P.pitWall);
     g.strokeStyle = "#e9ecef"; g.lineWidth = 3; g.stroke(P.pitWall);
@@ -248,12 +262,12 @@ function drawTrackLayers(g) {
     track.bays.forEach((b, kb) => {
       g.save();
       g.translate(b.x, b.y); g.rotate(b.angle);
-      g.strokeRect(-16, -13, 32, 26);
+      g.strokeRect(-17, -11, 34, 22);
       g.fillStyle = "rgba(255,255,255,0.7)"; g.fillText(String(kb + 1), 0, 4);
       g.restore();
     });
     {
-      const i = P.pitEntry, o = (TRACK_HALF_W + 17) * PIT_SIDE;
+      const i = P.pitEntry, o = (TRACK_HALF_W + PIT_FAST + 2) * PIT_SIDE;
       g.save();
       g.translate(track.x[i] + track.nx[i] * o, track.y[i] + track.ny[i] * o);
       g.rotate(Math.atan2(track.ty[i], track.tx[i]));

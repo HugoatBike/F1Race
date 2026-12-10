@@ -91,7 +91,7 @@ CIRCUITS.madrid = {
   // tribunes provisoires autour de la Monumental et sur la ligne droite
   stands: { straights: [[-450, 110], [-100, 90]], corners: ["T1", "La Monumental", "T17", "T22"] },
   // voie des stands (px par rapport à la ligne d'arrivée)
-  pit: { s0: -1150, s1: 760, bay0: -700, bayGap: 36, building: -950 },
+  pit: { s0: -1150, s1: 760, bay0: -700, bayGap: 56, building: -950 },
   halfWidth: 36,                 // piste semi-urbaine (~20 m de large dans le jeu)
   runoff: 0.4,                   // murs proches, quelques dégagements
   chunkReach: 500,               // le décor (halls, autoroutes) est dessiné plus loin autour de la piste

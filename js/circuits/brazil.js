@@ -69,7 +69,7 @@ CIRCUITS.brazil = {
   stands: { straights: [[-650, 110], [250, 60]], corners: ["S do Senna", "Descida do Lago", "Junção"] },
   // voie des stands à gauche (px par rapport à la ligne de départ) : entrée avant la ligne d'arrivée,
   // sortie après le S do Senna
-  pit: { s0: -1580, s1: 1440, bay0: -520, bayGap: 36, building: -600, side: -1, fit: true },
+  pit: { s0: -1580, s1: 1440, bay0: -520, bayGap: 56, building: -600, side: -1, fit: true },
   halfWidth: 42,                 // ~23 m de large dans le jeu
   runoff: 0.6,                   // dégagements en herbe et en asphalte, murs assez proches par endroits
   chunkReach: 450,

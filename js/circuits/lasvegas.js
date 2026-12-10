@@ -56,7 +56,7 @@ CIRCUITS.lasvegas = {
   // tribunes : face aux stands (Grand Prix Plaza) et virages emblématiques (épingle, Sphere, Strip, Harmon)
   stands: { straights: [[-650, 130]], corners: ["T1", "T4", "T7", "T12", "T14", "T17"] },
   // voie des stands à gauche, du virage 17 jusqu'avant le virage 1 (px par rapport à la ligne de départ)
-  pit: { s0: -800, s1: 700, bay0: -560, bayGap: 36, building: -620, side: -1, fit: true },
+  pit: { s0: -800, s1: 700, bay0: -560, bayGap: 56, building: -620, side: -1, fit: true },
   halfWidth: 44,                 // larges avenues de Las Vegas (~24 m), murs en béton tout du long
   runoff: 0.2,                   // circuit urbain : quelques dégagements aux virages 1, 12 et 14
   chunkReach: 700,               // casinos et lac du Bellagio dessinés plus loin autour de la piste

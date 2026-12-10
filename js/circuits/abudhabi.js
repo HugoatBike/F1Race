@@ -57,7 +57,7 @@ CIRCUITS.abudhabi = {
   // tribunes : principale (face aux stands), épingle du 5 (tribune nord) et virage 9 ; les autres viennent d'OSM
   stands: { straights: [[-520, 120]], corners: ["T5", "T9"] },
   // voie des stands à droite, de la sortie du 16 jusqu'avant le virage 1 (px par rapport à la ligne de départ)
-  pit: { s0: -560, s1: 1080, bay0: -420, bayGap: 36, building: -480, side: 1, fit: true },
+  pit: { s0: -560, s1: 1080, bay0: -380, bayGap: 56, building: -480, side: 1, fit: true },
   halfWidth: 46,                 // piste large (~25 m de grille)
   runoff: 0.9,                   // grands dégagements asphaltés (circuit moderne)
 

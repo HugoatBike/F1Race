@@ -14,7 +14,7 @@ function applyCircuit(c) {
   PIT_BAY0 = c.pit.bay0; PIT_BAY_GAP = c.pit.bayGap;
   // voie raccourcie : au plus PIT_MARGIN avant le 1er emplacement et après le dernier (12 emplacements)
   PIT_S0 = Math.max(c.pit.s0, PIT_BAY0 - PIT_MARGIN);
-  PIT_S1 = Math.min(c.pit.s1, PIT_BAY0 + 11 * PIT_BAY_GAP + PIT_MARGIN);
+  PIT_S1 = Math.min(c.pit.s1, PIT_BAY0 + (PIT_BAYS - 1) * PIT_BAY_GAP + PIT_MARGIN);
   PIT_SIDE = c.pit.side === -1 ? -1 : 1;
 }
 
@@ -199,14 +199,15 @@ function buildTrack() {
   }
   track.sRel = sRel;
   track.pitIdx = pitIdx;
+  track.pitW = Float64Array.from(sRel, pitWidthAt);   // largeur de la voie des stands en chaque point
   track.bays = [];
-  for (let kb = 0; kb < 12; kb++) {
+  for (let kb = 0; kb < PIT_BAYS; kb++) {
     const sb = PIT_BAY0 + kb * PIT_BAY_GAP;
     let ib = 0, bd = Infinity;
     for (let m = 0; m < N; m++) { const d = Math.abs(sRel[m] - sb); if (d < bd) { bd = d; ib = m; } }
     track.bays.push({
       i: ib, sRel: sb,
-      x: X[ib] + nx[ib] * (TRACK_HALF_W + 20) * PIT_SIDE, y: Y[ib] + ny[ib] * (TRACK_HALF_W + 20) * PIT_SIDE,
+      x: X[ib] + nx[ib] * (TRACK_HALF_W + PIT_BOX) * PIT_SIDE, y: Y[ib] + ny[ib] * (TRACK_HALF_W + PIT_BOX) * PIT_SIDE,
       angle: Math.atan2(ty[ib], tx[ib])
     });
   }
@@ -509,7 +510,7 @@ function locate(x, y, hint) {
   LOC.dist = dist;
   LOC.d = (x - track.x[best]) * track.nx[best] + (y - track.y[best]) * track.ny[best];
   LOC.zone = dist <= TRACK_HALF_W ? 0 : dist <= track.e1[best] ? 1 : dist <= track.e2[best] ? 2 : dist <= track.e3[best] - 5 ? 3 : 4;
-  if (OPT.tyres && track.pitIdx[best] && LOC.d * PIT_SIDE > 0 && dist > TRACK_HALF_W && dist <= TRACK_HALF_W + PIT_W) { LOC.zone = 0; LOC.pit = true; }   // voie des stands = asphalte
+  if (OPT.tyres && track.pitIdx[best] && LOC.d * PIT_SIDE > 0 && dist > TRACK_HALF_W && dist <= TRACK_HALF_W + track.pitW[best]) { LOC.zone = 0; LOC.pit = true; }   // voie des stands = asphalte
   return LOC;
 }
 

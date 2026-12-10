@@ -79,7 +79,7 @@ CIRCUITS.imola = {
   // les vraies tribunes sont dans le décor (OSM) ; tribunes provisoires en plus le long de la ligne droite
   stands: { straights: [[-1700, 90], [500, 90]], corners: [] },
   // voie des stands à droite (px par rapport à la ligne d'arrivée) : entrée après la Rivazza, sortie avant le Tamburello
-  pit: { s0: -1950, s1: 1770, bay0: -1000, bayGap: 36, building: -1250, fit: true },
+  pit: { s0: -1950, s1: 1770, bay0: -1000, bayGap: 56, building: -1250, fit: true },
   halfWidth: 36,                 // piste étroite (~20 m de large dans le jeu), à l'ancienne
   runoff: 0.7,                   // peu de dégagements : graviers courts, murs proches à la Piratella et à la Rivazza
   squeeze: true,                 // dégagements réduits là où deux portions se frôlent

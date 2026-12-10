@@ -104,7 +104,7 @@ CIRCUITS.monaco = {
   straightNames: {},
   hiddenCorners: ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "a12", "a13", "a14", "a15", "a16", "a17", "a18", "a19", "a20", "a21", "a22", "a23", "a24", "a25", "a26", "a27", "a28", "a29", "a30", "a31", "a32", "a33", "a34", "a35", "a36", "a37", "a38", "a39", "a40", "a41", "a42", "a43", "a44", "a45", "a46", "a47"],
   stands: { straights: [[-450, 110]], corners: ["Sainte Dévote"] },
-  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 36, building: -520, fit: true },   // fit : bâtiment des stands ajusté pour ne pas toucher le tronçon voisin
+  pit: { s0: -620, s1: 700, bay0: -300, bayGap: 56, building: -520, fit: true },   // fit : bâtiment des stands ajusté pour ne pas toucher le tronçon voisin
 
   // ambiance urbaine : bitume et trottoirs gris, aucun arbre de forêt (les palmiers sont dans le décor)
   theme: {
