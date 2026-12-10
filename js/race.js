@@ -189,16 +189,17 @@ function handleSectors(player, prefix) {
    Comme en F1 : dès que le premier pilote franchit la ligne d'arrivée, les autres ont FINISH_WINDOW pour finir.
    La course s'arrête quand ce délai est écoulé, ou plus tôt si tout le monde (bots compris) a fini.
    Les pilotes qui n'ont pas fini sont classés d'après la distance parcourue (voir endRace). */
-const FINISH_WINDOW = 30000;
+const FINISH_WINDOW = 30000, FINISH_WINDOW_DRIFT = 60000;      // drift : on joue les points, pas le temps
+const finishWindow = () => (DRIFT ? FINISH_WINDOW_DRIFT : FINISH_WINDOW);
 let firstFinishAt = null;             // instant où le premier pilote a fini (remis à zéro par resetRace)
 function checkRaceEnd() {
   if (raceOver) return;
   if (firstFinishAt === null) {
     if (!cars.some((c) => c.finished)) return;
     firstFinishAt = gameTime;
-    if (!humans.every((h) => h.finished)) toast(L(`The winner has crossed the line: ${FINISH_WINDOW / 1000} s to finish!`, `Le vainqueur a franchi la ligne : ${FINISH_WINDOW / 1000} s pour finir !`), "warn", 3500);
+    if (!humans.every((h) => h.finished)) toast(L(`The ${DRIFT ? "first car" : "winner"} has crossed the line: ${finishWindow() / 1000} s to finish!`, `Le ${DRIFT ? "premier" : "vainqueur"} a franchi la ligne : ${finishWindow() / 1000} s pour finir !`), "warn", 3500);
   }
-  if (cars.every((c) => c.finished || c.left) || gameTime - firstFinishAt >= FINISH_WINDOW) {
+  if (cars.every((c) => c.finished || c.left) || gameTime - firstFinishAt >= finishWindow()) {
     raceOver = true;
     raceOverAt = gameTime;
   }
@@ -206,7 +207,7 @@ function checkRaceEnd() {
 // Secondes restantes avant l'arrêt de la course (null tant que personne n'a fini)
 function finishCountdown() {
   if (firstFinishAt === null || raceOver) return null;
-  return Math.max(0, Math.ceil((FINISH_WINDOW - (gameTime - firstFinishAt)) / 1000));
+  return Math.max(0, Math.ceil((finishWindow() - (gameTime - firstFinishAt)) / 1000));
 }
 
 function endRace() {

@@ -140,7 +140,7 @@
     const s = active && loadState();
     if (!s) return;
     const diff = difficultyFor(s.diff);
-    const order = s.roster.slice().sort((p, q) => q.skill + (Math.random() - 0.5) * 0.1 - p.skill);   // qualifications
+    const order = s.roster.slice(0, maxBots()).sort((p, q) => q.skill + (Math.random() - 0.5) * 0.1 - p.skill);   // qualifications
     let k = 0;
     for (const car of cars) {
       if (!car.bot) { if (car === player1) car.name = ME; continue; }

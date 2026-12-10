@@ -17,7 +17,7 @@ let freeRide = false;             // balade libre en cours
 let freeNext = false;             // le prochain startGame() est un free ride
 
 const DR = {
-  GRIP: 0.0155, ENGINE: 0.0135, TOP: 4.3, BRAKE: 0.017, DRAG: 0.00045,
+  GRIP: 0.0205, ENGINE: 0.0165, TOP: 4.3, BRAKE: 0.017, DRAG: 0.00045,
   WHEELBASE: 9.5, LOCK: 0.55,
   ENTER_V: 0.5,                   // ~30 km/h : en dessous, pas de drift
   HOLD: 0.42,                     // angle tenu volant droit, plein gaz (rad, ~24°)
@@ -76,13 +76,23 @@ function updateDriftCar(p, controls, padIndex) {
   const spin = thr && !hand ? Math.max(0, F / (g * 0.85) - 1) : 0;       // patinage (piste mouillée, herbe)
   F = clamp(F, -g * 1.1, g * 0.85);
 
-  // ---------- Force latérale ----------
-  let lat = g * Math.min(1, Math.abs(d) / 0.14) * (D.on ? (hand ? 0.55 : 1 - 0.2 * thr) : 1);
-  if (lat > Math.abs(vL)) lat = Math.abs(vL);
   const dir0 = Math.atan2(p.vy, p.vx);
-  vF += F - DR.DRAG * vF * Math.abs(vF) - Math.sign(vF) * Math.min(Math.abs(vF), ROLL);
-  vL -= Math.sign(vL) * lat;
-  vF *= surf.drag; vL *= surf.drag;
+  if (D.on) {
+    // ---------- En glisse : l'angle règle le virage (plus d'angle = plus serré) et coûte de la vitesse ----------
+    const inward = Math.max(0, p.steer * Math.sign(d)) * 0.2;             // les roues avant aident un peu
+    const aN = Math.sign(d) * g * Math.min(1.1, Math.abs(d) / 0.85 + inward) * (hand ? 0.6 : 1);
+    const aT = F * Math.cos(d) - g * 0.28 * Math.min(1, Math.abs(d)) - DR.DRAG * v * v - ROLL;
+    const v2 = Math.max(0.05, v + aT), dir = dir0 + aN / Math.max(0.3, v);
+    const wx = Math.cos(dir) * v2, wy = Math.sin(dir) * v2;
+    vF = wx * cos + wy * sin; vL = -wx * sin + wy * cos;
+  } else {
+    // ---------- En adhérence ----------
+    const lat = Math.min(Math.abs(vL), g * Math.min(1, Math.abs(d) / 0.14));
+    vF += F - DR.DRAG * vF * Math.abs(vF) - Math.sign(vF) * Math.min(Math.abs(vF), ROLL);
+    vL -= Math.sign(vL) * lat;
+  }
+  const drag = Math.max(0.994, surf.drag);                // gravier moins collant qu'en F1 : on repart plus vite
+  vF *= drag; vL *= drag;
   p.vx = vF * cos - vL * sin; p.vy = vF * sin + vL * cos;
 
   // ---------- Rotation ----------
@@ -96,7 +106,7 @@ function updateDriftCar(p, controls, padIndex) {
   } else {
     const lock = Math.min(DR.LOCK, Math.atan(1.05 * DR.WHEELBASE * g / (v * v + 0.02)));
     yaw = (vF / DR.WHEELBASE) * Math.tan(p.steer * lock);
-    if (thr > 0.7 && Math.abs(p.steer) > 0.7 && v < DR.ENTER_V) {         // à basse vitesse, plein gaz braqué : donuts
+    if (hand && thr > 0.7 && Math.abs(p.steer) > 0.5 && v < DR.ENTER_V) { // presque à l'arrêt, gaz + volant + frein à main : donuts
       yaw = p.steer * 0.055;
       D.donut = 8;
     }
@@ -200,7 +210,7 @@ function updateDriftBot(p) {
   const j = (p.ti + Math.round((24 + v * 16) / DS)) % N;
   const aim = Math.atan2(track.y[j] + track.ny[j] * b.lane - p.y, track.x[j] + track.nx[j] * b.lane - p.x);
   dir += clamp(wrapA(aim - dir), -0.06, 0.06);
-  const vt = p.finished ? 0 : V[p.ti] * (0.8 + 0.22 * q) * slow;
+  const vt = p.finished ? 0 : V[p.ti] * (0.68 + 0.27 * q) * slow;
   v = Math.max(0, v + clamp(vt - v, -0.014, 0.009));
   p.thr = vt > v ? 1 : 0.5; p.brk = vt < v - 0.1 ? 0.6 : 0;
 
@@ -209,7 +219,7 @@ function updateDriftBot(p) {
   const side = Math.abs(ka) > 1 / 420 ? Math.sign(ka) : 0;
   if (side && side !== b.corner) {                            // nouveau virage : angle du moment, erreur possible
     b.slip = 0.85 + Math.random() * 0.3;
-    if (Math.random() < 0.3 - 0.22 * q) { b.slip = 0.25; loseDrift(p, ""); }
+    if (Math.random() < 0.4 - 0.3 * q) { b.slip = 0.25; loseDrift(p, ""); }
   }
   b.corner = side;
   const want = v > 0.4 && !p.finished ? side * (0.36 + 0.5 * q) * b.slip : 0;
@@ -272,7 +282,7 @@ function drawDriftWheels(p, w, h) {
 }
 // Compteur de combo, en haut de chaque vue (coordonnées écran)
 function drawDriftCombo(v) {
-  const p = v.p, D = driftOf(p), cx = v.x + v.w / 2, y = v.y + 128;
+  const p = v.p, D = driftOf(p), cx = v.x + v.w / 2, y = v.y + 172;
   const FONT = '"Trebuchet MS", "Segoe UI", Arial, sans-serif';
   const text = (t, yy, font, fill) => {
     ctx.font = font; ctx.lineWidth = 5; ctx.lineJoin = "round";

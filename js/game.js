@@ -6,7 +6,9 @@
    ========================================================= */
 
 /* ---------- Lecture des champs numériques du menu (valeur vide ou invalide corrigée) ---------- */
-function readBots() { return Math.max(0, Math.min(50, parseInt(botSelect.value, 10) || 0)); }    // 0 à 50 bots
+const lastBots = {};                                                                              // nombre de bots mémorisé par discipline
+function maxBots() { return discipline === "drift" ? 10 : 50; }
+function readBots() { return Math.max(0, Math.min(maxBots(), parseInt(botSelect.value, 10) || 0)); }    // 0 à 50 bots (10 en drift)
 function readDiff() { return botLevelOf(diffSelect.value); }                                       // 50 à 150
 // Valeur + texte d'explication sous la jauge (couleur : vert -> rouge)
 function updateDiffInfo() {
@@ -278,7 +280,11 @@ function selectCircuit(id) {
 const lastCircuit = {};            // dernier circuit choisi dans chaque discipline
 function setDiscipline(id) {
   if (circuitSelect.value) lastCircuit[discipline] = circuitSelect.value;
+  lastBots[discipline] = readBots();
   discipline = id;
+  botSelect.max = maxBots();
+  if (lastBots[id] !== undefined) botSelect.value = lastBots[id];
+  botSelect.value = readBots();
   try { localStorage.setItem(DISC_KEY, id); } catch (e) { /* ignore */ }
   menu.classList.toggle("driftMode", id === "drift");
   populateCircuits();
@@ -318,6 +324,8 @@ function loadSettings() {
   if (st) {
     Object.assign(lastCircuit, { f1: st.circuit }, st.circuits);          // un circuit mémorisé par discipline
     st.circuit = lastCircuit[discipline];
+    Object.assign(lastBots, { f1: st.bots }, st.botCounts);               // idem pour le nombre de bots
+    st.bots = lastBots[discipline];
     for (const [el, k] of [[circuitSelect, "circuit"], [lapSelect, "laps"], [weatherSelect, "weather"], [botSelect, "bots"], [diffSelect, "diff"], [tyreSelect, "tyre"]]) {
       if (el && st[k] !== undefined) el.value = k === "diff" ? botLevelOf(st[k]) : st[k];
     }
@@ -342,6 +350,7 @@ function loadSettings() {
   updateDiffInfo();
   if (circuitSelect) circuitSelect.value = selectedCircuitId();   // circuit mémorisé inconnu -> circuit par défaut
   lapSelect.value = readLaps();
+  botSelect.max = maxBots();
   botSelect.value = readBots();
   records = storeGet(RECORDS_KEY, {});
   // anciens records (une clé par ambiance) -> records de Silverstone
@@ -377,7 +386,8 @@ function syncOptionUI() {
 
 function saveSettings() {
   lastCircuit[discipline] = circuitSelect.value;
-  storeSet(SETTINGS_KEY, { circuit: lastCircuit.f1, circuits: { ...lastCircuit }, laps: readLaps(), weather: weatherSelect.value, bots: readBots(), diff: readDiff(), grid: readGridPref(), tyre: tyreSelect ? tyreSelect.value : "1", assist: ownAssist(), opts: optionBoxes() });
+  lastBots[discipline] = readBots();
+  storeSet(SETTINGS_KEY, { circuit: lastCircuit.f1, circuits: { ...lastCircuit }, laps: readLaps(), weather: weatherSelect.value, bots: lastBots.f1, botCounts: { ...lastBots }, diff: readDiff(), grid: readGridPref(), tyre: tyreSelect ? tyreSelect.value : "1", assist: ownAssist(), opts: optionBoxes() });
 }
 
 // Recommencer la course (mêmes réglages) : on recharge la page et on relance automatiquement
