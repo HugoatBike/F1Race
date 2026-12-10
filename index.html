@@ -40,8 +40,8 @@
     </header>
 
     <nav class="menuTabs" id="menuTabs" role="tablist">
-      <button type="button" role="tab" data-tab="quick" aria-selected="true">Quick race</button>
-      <button type="button" role="tab" data-tab="career" aria-selected="false">2027 Career</button>
+      <button type="button" role="tab" data-tab="quick" aria-selected="true"><span data-ico="flag"></span> Quick race</button>
+      <button type="button" role="tab" data-tab="career" aria-selected="false"><span data-ico="trophy"></span> 2027 Career</button>
     </nav>
 
     <!-- Onglet Carrière : emplacements de sauvegarde (rempli par js/career.js) -->
@@ -54,7 +54,7 @@
       <!-- ===== Colonne gauche : la course ===== -->
       <div class="menuCol quickOnly">
         <section class="card">
-          <h3 class="cardTitle">Race</h3>
+          <h3 class="cardTitle"><span data-ico="flag"></span> Race</h3>
           <aside id="circuitPreview" aria-label="Track preview">
             <canvas id="previewCanvas" role="img" aria-label="Track map"></canvas>
             <div id="previewInfo"></div>
@@ -93,7 +93,7 @@
         </section>
 
         <section class="card">
-          <h3 class="cardTitle">Opponents</h3>
+          <h3 class="cardTitle"><span data-ico="helmet"></span> Opponents</h3>
           <div class="fieldPair">
             <div class="field">
               <label for="botSelect">Number of bots</label>
@@ -135,7 +135,7 @@
           <p id="lobbyHint" class="help"></p>
           <button id="lobbyStart" hidden>Start the race</button>
           <details class="opts" id="netChampBox" hidden>
-            <summary>Online championship</summary>
+            <summary><span data-ico="trophy"></span> Online championship</summary>
             <p class="help" id="netChampHelp">Click the circuits in race order (each one only once). All players stay in
               the lobby between races; same bots in every race. Points:
               25-18-15-12-10-8-6-4-2-1, +1 for fastest lap (top 10).</p>
@@ -146,23 +146,23 @@
         </div>
 
         <section class="card quickOnly" id="playCard">
-          <h3 class="cardTitle">Play</h3>
+          <h3 class="cardTitle"><span data-ico="play"></span> Play</h3>
           <div class="modeGrid">
-            <button id="onePlayer" class="mode"><b>1 Player</b><small>against the bots</small></button>
-            <button id="twoPlayers" class="mode"><b>2 Players</b><small>on the same PC</small></button>
-            <button id="chronoBtn" class="mode"><b>Time trial</b><small>solo hot laps, online ranking</small></button>
-            <button id="champBtn" class="mode"><b>Championship</b><small>several races</small></button>
+            <button id="onePlayer" class="mode"><b><span data-ico="user"></span> 1 Player</b><small>against the bots</small></button>
+            <button id="twoPlayers" class="mode"><b><span data-ico="users"></span> 2 Players</b><small>on the same PC</small></button>
+            <button id="chronoBtn" class="mode"><b><span data-ico="timer"></span> Time trial</b><small>solo hot laps, online ranking</small></button>
+            <button id="champBtn" class="mode"><b><span data-ico="trophy"></span> Championship</b><small>several races</small></button>
           </div>
           <p id="menuError" role="status" aria-live="polite" hidden></p>
           <details class="opts" id="chronoBox">
-            <summary>Time trial leaderboard</summary>
+            <summary><span data-ico="timer"></span> Time trial leaderboard</summary>
             <p class="help">A single driver, the same tyres for everyone, unlimited laps, flying start. Leaving the track
               invalidates the lap. Circuit and conditions: those of the “Race” card. Times set with the steering
               assist go into a separate leaderboard: the main leaderboard is the one without assist.</p>
             <div id="chronoBoard"></div>
           </details>
           <details class="opts" id="champBox">
-            <summary>Championship (F1 points)</summary>
+            <summary><span data-ico="trophy"></span> Championship (F1 points)</summary>
             <p class="help">Click the circuits in race order (each one only once). Laps, conditions, number
               and skill of the bots: those set on the left. Points: 25-18-15-12-10-8-6-4-2-1, +1 for fastest lap (top 10).</p>
             <div id="champCircuits"></div>
@@ -173,7 +173,7 @@
         </section>
 
         <details class="card opts quickOnly" id="onlineBox">
-          <summary>Online multiplayer <small>several PCs</small></summary>
+          <summary><span data-ico="globe"></span> Online multiplayer <small>several PCs</small></summary>
           <label class="netField">Name <input type="text" id="netName" maxlength="12" autocomplete="off"
               placeholder="Your name" /></label>
           <button type="button" id="netCreate">Create a lobby</button>
@@ -190,7 +190,7 @@
         </details>
 
         <section class="card">
-          <h3 class="cardTitle">Settings</h3>
+          <h3 class="cardTitle"><span data-ico="sliders"></span> Settings</h3>
           <div class="field volBox">
             <label for="volMenu">Volume <small>(← →)</small></label>
             <span class="volCtrl">
@@ -242,7 +242,7 @@
         </section>
 
         <details class="card opts" id="keysBox">
-          <summary>Controls</summary>
+          <summary><span data-ico="gamepad"></span> Controls</summary>
           <table class="keys">
             <thead><tr><th></th><th>Keyboard</th><th>Controller</th></tr></thead>
             <tbody>

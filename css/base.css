@@ -44,3 +44,7 @@ body {
 /* repère « meilleur tour » (FL / MT) et icône haut-parleur */
 .flTag { display: inline-block; padding: 1px 4px; border-radius: 3px; background: #8a3ffc; color: #fff; font-size: 10px; font-weight: 800; line-height: 1.3; vertical-align: middle; }
 .volSvg { display: block; width: 20px; height: 20px; margin: auto; pointer-events: none; }
+
+/* Icônes simples du menu (js/icons.js) : au trait, couleur du texte */
+.ico { flex: none; width: 1.25em; height: 1.25em; vertical-align: -0.25em; margin-right: 0.15em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cardTitle .ico, details.card > summary .ico { width: 18px; height: 18px; margin: 0; color: #ff6b6b; }

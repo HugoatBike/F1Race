@@ -8,6 +8,7 @@
    ========================================================= */
 const GAME_SCRIPTS = [
   "i18n.js",                           // langue (anglais / français) : en premier
+  "icons.js",                          // icônes du menu
   "intro.js",                          // animation d'intro (une fois par session, on peut la passer)
   "config.js",
   // Circuits : un fichier par circuit (il suffit d'en ajouter une ligne ici)
